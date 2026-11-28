@@ -115,6 +115,16 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   Champions; your own: under Enter). It lists the stratagems that work there with what each does, how many you hold
   or what one costs (its worth in gold without cents), how long one still runs on your city or when it can be used on
   that city again, and a Use button. The Stratagem quests are offered again.
+- **Restart lord and Delete account** (the admin page, an account's page): Restart lord removes the lord (his cities
+  become barbarian cities, as abandoned ones do; his armies, alliance place, wars and market offers go; allied troops
+  with him go home) and keeps the account, whose next sign-in founds a new lord (a mute or freeze and the gifts he had
+  carry over). Delete account does that and removes the account, its sign-ins and the note on it, so the name and
+  e-mail can sign up again; it needs the name typed and refuses a banned account. Both are in the audit log.
+- **Hero Enhancement Materials Package**: gives a Thoroughbred, 4 Delicate gems, 8 Iron Ore, 2 Wood, 8 Fabric, 4
+  Flawless gems and 3 Crude Gemstones (it gave an Amulet prize), and every new lord starts with one beside the Newbies
+  Package and the Package for Lords.
+- **E-mail domains**: Grok Bot's addresses (grokbot.com) can't sign up, and banning every account at a domain on the
+  Bans tab also refuses new sign-ups from it (and its subdomains) until the tab lets them in again.
 - **Historic Cities** show their introductions from the client's own city list. Each of the 16 states has its capital,
   8 level 14s and 121 level 12s (every 18 tiles from 9,9: Olathe at 99,99 beside Washington, D.C.), and every Historic
   City has flats on all sides, except where another Historic City is (`rules.historic.flatRing`).

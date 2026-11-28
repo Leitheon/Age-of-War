@@ -53,6 +53,11 @@ const OVERRIDES = {
   // The Devil token and the Angel token: one of those items, picked at random.
   'player.box.present.money.142': [77, 74, 75, 76].map(n => [{ kind: 'item', id: `player.box.present.money.${n}`, min: 1, max: 1 }]),
   'player.box.present.money.143': [70, 71, 72].map(n => [{ kind: 'item', id: `player.box.present.money.${n}`, min: 1, max: 1 }]),
+  // Hero Enhancement Materials Package: its description names no contents, so it gave an Amulet prize (Fox, Nov 28 2026,
+  // with the live game's Acquired window): a Thoroughbred, 4 Delicate gems, 8 Iron Ore, 2 Wood, 8 Fabric, 4 Flawless
+  // gems and 3 Crude Gemstones.
+  'player.box.present.age2new': [[['equipment.tech.upgrade.4', 1], ['enhanced.star.1', 4], ['equipment.tech.upgrade.1', 8], ['equipment.tech.upgrade.2', 2],
+    ['equipment.tech.upgrade.5', 8], ['enhanced.star.2', 4], ['equipment.tech.upgrade.3', 3]].map(([id, n]) => ({ kind: 'item', id, min: n, max: n }))],
 };
 // Troop names as descriptions write them (singular and plural).
 const TROOP_WORDS = {

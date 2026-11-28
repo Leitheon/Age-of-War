@@ -902,7 +902,8 @@ const DEFAULTS = {
     blockTor: 'all',
     // Throwaway e-mail services (Nov 28 2026, security.emailBlocked): no sign-up with an address at one of these or a
     // domain under it. To add more, put them in moreBlockedEmailDomains in data/rules.json (this list stays).
-    blockedEmailDomains: ['agentmail.to', 'mailinator.com', 'guerrillamail.com', 'guerrillamail.net', 'guerrillamail.org',
+    // (grokbot.com: Grok's AI agent's addresses, mail.grokbot.com; Fox, Nov 28 2026: "looks like we have a new bot")
+    blockedEmailDomains: ['agentmail.to', 'grokbot.com', 'mailinator.com', 'guerrillamail.com', 'guerrillamail.net', 'guerrillamail.org',
       'guerrillamail.de', 'guerrillamailblock.com', 'sharklasers.com', 'grr.la', 'pokemail.net', 'spam4.me', '10minutemail.com',
       '10minutemail.net', 'temp-mail.org', 'temp-mail.io', 'tempmail.com', 'tempmail.dev', 'tempmailo.com', 'tmpmail.org',
       'tmpmail.net', 'tempail.com', 'yopmail.com', 'yopmail.net', 'yopmail.fr', 'trashmail.com', 'trashmail.de', 'getnada.com',

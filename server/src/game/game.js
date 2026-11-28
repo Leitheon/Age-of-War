@@ -42,7 +42,9 @@ const { CLASS } = require('./combat');
 
 const CLIENT_VERSION = '091103_11';
 const OK = 1;
-const STARTER_PACKS = ['player.box.present.2', 'player.box.present.4'];   // Newbies Package, Package for Lords
+// Newbies Package, Package for Lords, and the Hero Enhancement Materials Package (Fox, Nov 28 2026: "every new account
+// starts with a hero enhancement package in addition to the newbies package and package for lords")
+const STARTER_PACKS = ['player.box.present.2', 'player.box.present.4', 'player.box.present.age2new'];
 const LOGIN = { BAD_USER: -2, FULL: -3, NEED_PLAYER: -4 };
 // Reads that are safe to answer with an empty result until they are implemented.
 // (an "is" check must be isSomething: issueCommissionQuest is an action)
@@ -405,6 +407,67 @@ class Game {
     else { level = Math.max(1, Math.min(10, c.flatLevel || world.naturalTile(this.db.seed, id, c.createdAt || now).level || 1)); this.db.tiles[id] = { type: world.T.NPC, level }; }
     this.store.touch();
     return { level };
+  }
+  // Take an account's lord out of the world (the admin page's Restart lord and Delete account; Fox, Nov 28 2026: "how
+  // can I delete someone's account so they can restart?"). He's signed out; his armies are gone wherever they are;
+  // each of his cities is given up as an abandoned one is (abandonCastle: a barbarian city, its heroes, troops and
+  // stores gone, prisoners held there sent home, its valleys, colonies and trades ended); allied troops stationed with
+  // him go home; he leaves his alliance (the next in rank becomes Host, or it disbands); his wars, web market offers and
+  // deliveries, alliance applications and commission bids end. The account stays with no lord: its next sign-in founds
+  // a new one, which keeps a live mute or freeze and the gifts he already had (gifts.js gives each lord a gift once).
+  // Returns { name, cities } (what went), or null if the account had no lord.
+  removeLord(a, now = this.now()){
+    const p = a?.playerId != null ? this.db.players[a.playerId] : null;
+    if (!p){ if (a) a.playerId = null; return null; }
+    this.security.kick(a, 'Your lord has been removed by the server admin. Sign in again to start a new one.');
+    const armies = this.armies.list(), foes = new Set();
+    for (const [id, x] of Object.entries(armies)) if (x.playerId === p.id){ const q = this.targetLord(x); if (q) foes.add(q); delete armies[id]; }
+    const cities = this.castlesOf(p).map(c => ({ name: c.name, ...world.xy(c.fieldId) }));
+    for (const c of [...this.castlesOf(p)]) this.abandonCastle(p, c, now);
+    const al = this.alliances.of(p);
+    this.alliances.dropPending(p);
+    if (al){
+      const wasHost = (p.allianceLevel || 0) === 4;
+      this.alliances.leave(al, p);
+      if (!al.members.length) this.alliances.disband(al);
+      else {
+        if (wasHost){
+          const next = al.members.map(id => this.db.players[id]).filter(Boolean).sort((x, y) => (x.allianceLevel || 8) - (y.allianceLevel || 8))[0];
+          if (next){ next.allianceLevel = 4; this.alliances.event(al, `${next.name} is the Host now.`, now); this.pushPlayerInfo(next); }
+        }
+        this.alliances.event(al, `${p.name} has left the alliance.`, now);
+      }
+    }
+    this.armies.checkGuests(now);
+    for (const q of foes) if (this.db.players[q.id]) this.pushEnemies(q);
+    const wars = this.war.list();
+    for (const [k, r] of Object.entries(wars)) if (r.from === p.id || r.to === p.id) delete wars[k];
+    const wm = this.db.webMarket;
+    if (wm){ wm.offers = (wm.offers || []).filter(o => o.playerId !== p.id); wm.shipments = (wm.shipments || []).filter(s => s.playerId !== p.id); }
+    for (const q of Object.values(this.db.commissions || {})) if (Array.isArray(q.bidders)) q.bidders = q.bidders.filter(b => b.playerId !== p.id);
+    const carry = {};
+    for (const f of ['adminMute', 'frozen']) if (this.security.live(p[f], now)) carry[f] = JSON.parse(JSON.stringify(p[f]));
+    if (p.gifts?.length) carry.gifts = [...p.gifts];
+    delete this.db.players[p.id];
+    this.online.delete(p.id);
+    a.playerId = null;
+    if (Object.keys(carry).length) a.carry = carry; else delete a.carry;
+    this.store.touch();
+    this.log.warn(`Removed the lord ${p.name} (account ${a.name}) and ${cities.length} cit${cities.length === 1 ? 'y' : 'ies'}; the account's next sign-in founds a new lord`);
+    return { name: p.name, cities };
+  }
+  // Delete an account altogether (the admin page): its lord as removeLord does, then the account, its sign-ins, its
+  // password reset link and the admin's note on it, so the name and e-mail are free to sign up again. The audit and
+  // activity logs and any bans of its addresses and browsers stay.
+  deleteAccount(a, now = this.now()){
+    const r = this.removeLord(a, now), key = a.name.toLowerCase();
+    for (const [k, s] of Object.entries(this.db.sessions || {})) if (s.account === key) delete this.db.sessions[k];
+    for (const [k, x] of Object.entries(this.db.resets || {})) if (x.account === key) delete this.db.resets[k];
+    if (this.security.db?.notes) delete this.security.db.notes[key];
+    delete this.db.accounts[key];
+    this.store.touch();
+    this.log.warn(`Deleted the account ${a.name}`);
+    return r;
   }
   // A Historic City never moves (handlers/city.js, 0.1.68), but before that a teleporter could move a lord's: each one
   // away from a Historic City's spot goes back to one, the Historic City of its name or else the nearest of its size

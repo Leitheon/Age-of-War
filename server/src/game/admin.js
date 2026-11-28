@@ -110,7 +110,7 @@ class AdminPage {
     const a = this.acct(name), p = a?.playerId ? g.db.players[a.playerId] : null, reason = String(q.get('reason') || '').trim().slice(0, 300);
     const back = (note, extra = {}) => ({ redirect: this.url({ view: q.get('back') || (a ? 'player' : 'home'), ...(a ? { name: a.name } : {}), ...extra, note }) });
     const [, label, ms] = this.duration(q.get('dur')), until = ms == null ? null : now + ms, span = ms == null ? 'permanently' : `for ${label.toLowerCase()}`;
-    const needA = ['ban', 'unban', 'mute', 'unmute', 'freeze', 'unfreeze', 'kick', 'takeback', 'note', 'reset'];
+    const needA = ['ban', 'unban', 'mute', 'unmute', 'freeze', 'unfreeze', 'kick', 'takeback', 'note', 'reset', 'restartlord', 'deleteaccount'];
     if (needA.includes(action) && !a) return back(`There is no account called ${name}.`);
     if (['mute', 'unmute', 'freeze', 'unfreeze', 'takeback'].includes(action) && !p) return back(`${a.name} has no lord yet.`);
     switch (action){
@@ -124,6 +124,12 @@ class AdminPage {
       }
       case 'unban': S.unban(a); S.audit('lifted the ban on', a.name); return back(`${a.name} can sign in again.`);
       // Every account at an e-mail domain (Fox, Nov 28 2026: ten bot accounts @agentmail.to), with their browsers.
+      case 'unblockdomain': {
+        const dom = String(q.get('domain') || '').trim().toLowerCase();
+        if (!S.db.blockedDomains?.[dom]) return back(`${dom} isn't blocked from here.`);
+        delete S.db.blockedDomains[dom]; S.touch(); S.audit('let sign-ups in again from', dom);
+        return back(`Sign-ups with an e-mail at ${dom} are let in again${S.emailBlocked('x@' + dom) ? ' (it is still on the server\'s own throwaway list)' : ''}.`);
+      }
       case 'bandomain': {
         const dom = String(q.get('domain') || '').trim().toLowerCase().replace(/^.*@/, '');
         if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(dom)) return back('Enter an e-mail domain, such as agentmail.to.');
@@ -133,14 +139,33 @@ class AdminPage {
           S.ban(x, until, reason || `E-mail at ${dom}`, now);
           if (q.get('devices')) for (const d of Object.keys(x.seen?.devices || {})){ S.banKey('device', d, until, reason || `E-mail at ${dom}`, now); browsers++; }
         }
+        // and new sign-ups from it are refused from now on (Fox, Nov 28 2026: a Grok Bot address got through)
+        const newBlock = !S.emailBlocked('x@' + dom);
+        if (newBlock){ (S.db.blockedDomains ??= {})[dom] = { at: now, reason: reason || '' }; S.touch(); }
         S.audit('banned every account at', dom, `${hit.length} account${hit.length === 1 ? '' : 's'} ${span}${browsers ? `, with ${browsers} browser${browsers === 1 ? '' : 's'}` : ''}${reason ? ': ' + reason : ''}${hit.length ? ` (${hit.slice(0, 30).map(x => x.name).join(', ')}${hit.length > 30 ? ' ...' : ''})` : ''}`);
-        return back(hit.length ? `Banned ${hit.length} account${hit.length === 1 ? '' : 's'} at ${dom} ${span}${browsers ? `, with ${browsers} browser${browsers === 1 ? '' : 's'}` : ''}.` : `No account at ${dom} is left to ban.`);
+        const blockNote = newBlock ? ` New sign-ups with an e-mail at ${dom} are refused now.` : '';
+        return back((hit.length ? `Banned ${hit.length} account${hit.length === 1 ? '' : 's'} at ${dom} ${span}${browsers ? `, with ${browsers} browser${browsers === 1 ? '' : 's'}` : ''}.` : `No account at ${dom} is left to ban.`) + blockNote);
       }
       case 'mute': S.mute(p, until, reason, now); S.audit('muted', a.name, `${span}${reason ? ': ' + reason : ''}`); return back(`${p.name} is muted ${span}.`);
       case 'unmute': S.unmute(p); S.audit('unmuted', a.name); return back(`${p.name} can chat again.`);
       case 'freeze': S.freeze(p, until, reason, now); S.audit('froze', a.name, `${span}${reason ? ': ' + reason : ''}`); return back(`${p.name} is frozen ${span}: no transports, reinforcements or market trades with other lords.`);
       case 'unfreeze': S.unfreeze(p); S.audit('unfroze', a.name); return back(`${p.name} can trade again.`);
       case 'kick': S.kick(a, 'You have been signed out by the server admin.'); S.audit('signed out', a.name); return back(`${a.name} is signed out.`);
+      // Restart lord / Delete account (game.removeLord, game.deleteAccount; Fox, Nov 28 2026: "how can I delete someone's
+      // account so they can restart?" ... "do both").
+      case 'restartlord': {
+        if (!p) return back(`${a.name} has no lord to remove.`);
+        const r = g.removeLord(a, now), n = r.cities.length;
+        S.audit('restarted the lord of', a.name, `${r.name}, ${n} cit${n === 1 ? 'y' : 'ies'}: ${r.cities.map(c => `${c.name} (${c.x},${c.y})`).join(', ')}`);
+        return back(`${a.name}'s lord ${r.name} is gone, and ${n === 1 ? 'its city is a barbarian city' : `its ${n} cities are barbarian cities`} now. The next sign-in founds a new lord.`);
+      }
+      case 'deleteaccount': {
+        if (String(q.get('confirm') || '').trim().toLowerCase() !== a.name.toLowerCase()) return back(`Type the account name (${a.name}) in the box to delete it.`);
+        if (S.banOf(a, now)) return back(`${a.name} is banned. Lift the ban first if you really want the name free to sign up again.`);
+        const r = g.deleteAccount(a, now);
+        S.audit('deleted the account', a.name, r ? `with its lord ${r.name} and ${r.cities.length} cit${r.cities.length === 1 ? 'y' : 'ies'}` : 'it had no lord');
+        return { redirect: this.url({ view: 'accounts', note: `The account ${a.name} is deleted${r ? `, with its lord ${r.name}` : ''}. The name and e-mail can sign up again.` }) };
+      }
       case 'note': { const t = String(q.get('text') || '').slice(0, 4000); if (t) S.db.notes[a.name.toLowerCase()] = { text: t, at: now }; else delete S.db.notes[a.name.toLowerCase()]; S.touch(); S.audit('wrote a note on', a.name); return back('Note saved.'); }
       case 'takeback': {
         const c = g.castlesOf(p).find(x => x.id === Number(q.get('city')));
@@ -357,6 +382,9 @@ class AdminPage {
         ${this.form('kick', { name: a.name }, '<button class="ghost">Sign him out now</button>', { inline: true })}
         ${this.form('reset', { name: a.name }, '<button class="ghost">Password reset link</button>', { inline: true })}
         ${p ? `<a class="btn ghost" href="/coins?user=${encodeURIComponent(p.name)}">Debug menu</a>` : ''}</div>
+      <h3>Restart or delete</h3><div class="acts">
+        ${p ? this.form('restartlord', { name: a.name }, `<b>Restart lord</b> <button class="red">Restart lord</button> <span class="dim">${esc(p.name)} and his cities go (the cities become barbarian cities, as abandoned ones do; his armies, alliance place and market offers go too). The account stays: the same name, password and e-mail sign in and found a new lord. A mute or freeze and the gifts he already had carry over.</span>`, { confirm: `Remove ${p.name} and all of his cities? This can't be undone (short of a backup).` }) : '<p class="dim">No lord: this account founds one when it signs in.</p>'}
+        ${this.form('deleteaccount', { name: a.name }, `<b>Delete account</b> <input name="confirm" placeholder="type ${esc(a.name)}" size="18" autocomplete="off"> <button class="red">Delete account</button> <span class="dim">${p ? 'His lord goes as above, and then' : 'The account,'} its sign-ins and the note on it go, so the name and e-mail can sign up again. The audit and activity logs stay, and so do bans of his addresses and browsers.</span>`, { confirm: `Delete the account ${a.name}${p ? ` and its lord ${p.name}` : ''}? This can't be undone (short of a backup).` })}</div>
       ${p ? `<h3 id="takeback">Take back</h3>${this.form('takeback', { name: a.name }, `From <select name="city">${cities.map(c => `<option value="${c.id}"${String(c.id) === q.get('tb_city') ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
           ${RES.map(k => `<label>${k === 'wood' ? 'lumber' : k} <input name="r_${k}" size="11" value="${pre(k)}"></label>`).join(' ')}<br>
           <label>troops <select name="troop"><option value=""></option>${Object.values(g.data.troops).map(t => `<option value="${t.field}">${esc(t.name)}</option>`).join('')}</select></label> <input name="tn" size="11" placeholder="how many">
@@ -412,7 +440,9 @@ class AdminPage {
       <h2>E-mail domains</h2>
       <p>Sign-ups with a throwaway e-mail service are refused (${num((this.g.rules.security?.blockedEmailDomains || []).length + (this.g.rules.security?.moreBlockedEmailDomains || []).length)} domains, such as agentmail.to: rules.security.blockedEmailDomains; add more as moreBlockedEmailDomains in data/rules.json). Accounts made before that are still there: ban them here.</p>
       ${doms.length ? `<table><tr><th>Domain (accounts made this week)</th><th>Accounts</th><th>Banned</th><th></th></tr>${doms.map(([d, n, b, blocked]) => `<tr><td>${esc(d)}${blocked ? ' <span class="b bad">throwaway</span>' : ''}</td><td>${num(n)}</td><td>${num(b)}</td><td>${n > b && (blocked || n - b >= 2) && !/^(gmail|googlemail|yahoo|outlook|hotmail|live|icloud|me|aol|proton|protonmail)\./.test(d) ? this.form('bandomain', { domain: d, dur: 'perm', devices: '1', back: 'bans' }, `<button class="red">Ban all ${num(n - b)}</button>`, { inline: true, confirm: `Ban every account with an e-mail at ${d} (${n - b}) for good, with their browsers?` }) : ''}</td></tr>`).join('')}</table>` : '<p class="dim">No accounts were made this week.</p>'}
-      ${this.form('bandomain', { back: 'bans' }, `<input name="domain" placeholder="e-mail domain, such as agentmail.to" size="30"> ${this.durSelect('dur', 'perm')} <input name="reason" placeholder="Reason" size="20"> <label><input type="checkbox" name="devices" value="1" checked> and their browsers</label> <button class="red">Ban every account at it</button>`, { confirm: 'Ban every account with an e-mail at this domain?' })}
+      ${this.form('bandomain', { back: 'bans' }, `<input name="domain" placeholder="e-mail domain, such as agentmail.to" size="30"> ${this.durSelect('dur', 'perm')} <input name="reason" placeholder="Reason" size="20"> <label><input type="checkbox" name="devices" value="1" checked> and their browsers</label> <button class="red">Ban every account at it</button>`, { confirm: 'Ban every account with an e-mail at this domain, and refuse new sign-ups from it?' })}
+      <p class="dim">Banning every account at a domain also refuses new sign-ups from it (and from its subdomains, such as mail.example.com).</p>
+      ${Object.keys(S.db.blockedDomains || {}).length ? `<table><tr><th>Sign-ups refused from here</th><th>Since (UTC)</th><th>Reason</th><th></th></tr>${Object.entries(S.db.blockedDomains).map(([d, b]) => `<tr><td>${esc(d)}</td><td>${when(b.at)}</td><td>${esc(b.reason || '')}</td><td>${this.form('unblockdomain', { domain: d, back: 'bans' }, '<button class="ghost">Let sign-ups in</button>', { inline: true })}</td></tr>`).join('')}</table>` : ''}
       <h2>Tor</h2>
       <p>${torMode ? `Tor can't ${torMode === 'signup' ? 'make accounts here (it can still sign in)' : 'sign up or sign in here'}` : '<span class="bad">Tor is let in</span>'} (rules.security.blockTor: 'all', 'signup' or false). The server knows <b>${num(tor?.size || 0)}</b> Tor exit addresses${tor?.at ? `, from ${when(tor.at)} UTC` : ''}; it fetches Tor's own list every hour. With Cloudflare's IP Geolocation on (Network in its dashboard), it also sees the visitors Cloudflare marks as Tor.</p>
       <h2>Allowed</h2>${allows.length ? `<table><tr><th>What</th><th>Since (UTC)</th><th>Why</th><th></th></tr>${allows.map(([k, v]) => {

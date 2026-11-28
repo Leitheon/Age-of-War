@@ -152,7 +152,8 @@ class Security {
   emailBlocked(email){
     const d = String(email || '').toLowerCase().split('@').pop().trim();
     if (!d) return null;
-    for (const x of [...(this.rules.blockedEmailDomains || []), ...(this.rules.moreBlockedEmailDomains || [])]){
+    // (and those the admin page blocks: its Bans tab, db.blockedDomains)
+    for (const x of [...(this.rules.blockedEmailDomains || []), ...(this.rules.moreBlockedEmailDomains || []), ...Object.keys(this.db.blockedDomains || {})]){
       const b = String(x).toLowerCase().trim().replace(/^@/, '');
       if (b && (d === b || d.endsWith('.' + b))) return b;
     }

@@ -1593,6 +1593,21 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       const lords = reader.sets('player.box.present.4')[0] || [];
       ok(lords.some(e => e.kind === 'troop' && e.key === 'peasants' && e.min === 250) && lords.some(e => e.id === 'consume.changeflag.1') && lords.some(e => e.id === 'consume.1.a' && e.min === 40),
         'chest descriptions are read, typos and all (Package for Lords: 250 workers, a "Natinal Flag", 40 speakers)');
+      {
+        // The Hero Enhancement Materials Package gives its materials and gems (Fox, Nov 28 2026), and every new lord starts
+        // with one beside the Newbies Package and the Package for Lords.
+        const HEP = 'player.box.present.age2new', want = { 'equipment.tech.upgrade.4': 1, 'enhanced.star.1': 4, 'equipment.tech.upgrade.1': 8, 'equipment.tech.upgrade.2': 2, 'equipment.tech.upgrade.5': 8, 'enhanced.star.2': 4, 'equipment.tech.upgrade.3': 3 };
+        const before = Object.fromEntries(Object.keys(want).map(id => [id, me.items[id] || 0]));
+        me.items[HEP] = 1;
+        const op = await c.call('shop.useGoods', { castleId: castle.id, itemId: HEP, num: 1 });
+        const gotAll = Object.entries(want).every(([id, n]) => (me.items[id] || 0) - before[id] === n);
+        const acNew = { name: 'PackCheck', createdAt: G.now(), playerId: null }; G.db.accounts.packcheck = acNew;
+        const np = G.createPlayer(acNew), starts = ['player.box.present.2', 'player.box.present.4', HEP].every(id => np.items[id] === 1);
+        ok(op.ok === 1 && gotAll && !me.items[HEP] && starts,
+          'the Hero Enhancement Materials Package gives a Thoroughbred, 4 Delicate gems, 8 Iron Ore, 2 Wood, 8 Fabric, 4 Flawless gems and 3 Crude Gemstones; a new lord starts with it, the Newbies Package and the Package for Lords'
+          + (op.ok === 1 ? '' : ': ' + op.errorMsg));
+        G.removeLord(acNew); delete G.db.accounts.packcheck;
+      }
       const xmas = reader.sets('player.box.present.money.111');
       ok(xmas.length === 3 && xmas[1].some(e => e.id === 'player.more.castle.1.a'), 'a chest offering a choice of sets gives one of them (Thanksgiving War Chest)');
       // The description the client shows (itemDesc) is what's inside (Fox: Stygandr's Tools).
@@ -4215,10 +4230,11 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         const t1 = reg(fake('192.0.2.50', dev(1)), 'AgentBot1', 'idbtrcffs0vr@agentmail.to'), t2 = reg(fake('192.0.2.51', dev(2)), 'AgentBot2', 'x@inbox.mailinator.com');
         R.security = { ...keep.sec, moreBlockedEmailDomains: ['badmail.example'] };
         const t3 = reg(fake('192.0.2.52', dev(3)), 'AgentBot3', 'x@badmail.example'), t4 = reg(fake('192.0.2.53', dev(4)), 'RealPerson', 'real.person@example.test');
+        const t5 = reg(fake('192.0.2.54', dev(5)), 'AgentBot5', '6pp6w948@mail.grokbot.com');   // (Grok Bot's addresses; Fox, Nov 28 2026)
         R.security = { ...keep.sec };
-        const refusedEv = S.events({ types: ['refused'] })[0];
-        ok([t1, t2, t3].every(r => r.ok < 0 && /e-mail service isn't accepted/.test(r.errorMsg)) && t4.ok === 1 && !G.db.accounts.agentbot1 && /throwaway e-mail \(badmail\.example\)/.test(refusedEv?.why || ''),
-          `a sign-up with a throwaway e-mail service (agentmail.to, a mailinator.com subdomain, one the admin added) is refused ("${t1.errorMsg}"), and noted in the activity log; an ordinary address signs up`);
+        const refusedEv = S.events({ types: ['refused'] }).find(e => /badmail/.test(e.why || ''));
+        ok([t1, t2, t3, t5].every(r => r.ok < 0 && /e-mail service isn't accepted/.test(r.errorMsg)) && t4.ok === 1 && !G.db.accounts.agentbot1 && /throwaway e-mail \(badmail\.example\)/.test(refusedEv?.why || ''),
+          `a sign-up with a throwaway e-mail service (agentmail.to, a mailinator.com subdomain, mail.grokbot.com, one the admin added) is refused ("${t1.errorMsg}"), and noted in the activity log; an ordinary address signs up`);
         const torPath = path.join(dataDir, 'tor-test.txt'); fs.writeFileSync(torPath, '# exits\n192.0.2.60\n2001:db8:99::7\nnot-an-address\n');
         const { TorExits } = require('../src/tor.js'), T = new TorExits(torPath, { info(){}, warn(){} }), keepTor = G.tor;
         G.tor = T;
@@ -4247,6 +4263,17 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           && banned.every(b => b && b.until == null) && devs.every(Boolean) && !S.banOf(G.db.accounts.realperson) && /banned every account at/.test(S.db.audit.at(-1).action),
           `the admin page's Bans tab lists this week's e-mail domains and bans every account at one at once, with their browsers ("${note}"); the Tor status is shown`);
         for (const n of [1, 2, 3]) S.unban(G.db.accounts['dombot' + n]); for (const d of botsAt) delete S.db.bans.device[d];
+        {
+          // Banning every account at a domain also refuses new sign-ups from it (Fox, Nov 28 2026); the Bans tab lets them in again.
+          S.tries.clear(); S.db.tries = {};
+          const later = reg(fake('192.0.2.80', dev(80)), 'DomBot4', 'x@botmail.example'), tab = String((await get('/admin?view=bans')).body);
+          const un = await post({ t: G.adminToken, action: 'unblockdomain', domain: 'botmail.example', back: 'bans' });
+          S.tries.clear(); S.db.tries = {};
+          const after = reg(fake('192.0.2.81', dev(81)), 'DomPerson', 'x@botmail.example');
+          ok(/New sign-ups with an e-mail at botmail\.example are refused now/.test(note) && later.ok < 0 && /e-mail service isn't accepted/.test(later.errorMsg) && /Sign-ups refused from here/.test(tab)
+            && un.status === 303 && !S.db.blockedDomains?.['botmail.example'] && after.ok === 1,
+            'banning every account at a domain also refuses new sign-ups from it, until the Bans tab lets them in again');
+        }
         // Cloudflare Turnstile on sign-up (turnstile.js; Fox, Nov 28 2026). Off without keys; with them, /welcome hands the
         // page the site key (never the secret), and a sign-up needs a token Cloudflare says is good (asked here of a
         // stand-in that takes only the test token). Cloudflare not answering refuses; the server's own computer skips it.
@@ -4342,6 +4369,43 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       ok(Object.values(parts).every(Boolean),
         'the admin page shows the overview, a player\'s addresses, browsers and linked accounts; a form with the page\'s token bans (and his browsers), one without it does nothing; the ban is in the audit log' + (Object.values(parts).every(Boolean) ? '' : ` (off: ${Object.keys(parts).filter(k => !parts[k]).join(', ')}; ${home.status} ${page.status} ${acted.status} ${String(home.body).slice(0, 200)})`));
       S.unban(altAcc); S.unbanKey('device', DEV1);
+      {
+        // Restart lord and Delete account (Fox, Nov 28 2026: "how can I delete someone's account so they can restart?"
+        // ... "do both"). Leaver hosts an alliance with Stayer, has an army marching at Stayer, a war with him, a web
+        // market offer and a gift already had.
+        const mk = name => { const ac = { name, createdAt: G.now(), playerId: null }; G.db.accounts[name.toLowerCase()] = ac; const lp = G.createPlayer(ac); return { ac, p: lp, c: G.castlesOf(lp)[0] }; };
+        const L = mk('Leaver'), St = mk('Stayer'), now0 = G.now();
+        L.c.buildings[20] = { typeId: 28, level: 2, status: 0, startTime: 0, endTime: 0 }; L.c.res.gold = 50000;
+        const al = G.alliances.create(L.p, L.c, 'Leavers', now0).alliance; G.alliances.enter(al, St.p);
+        const arm = G.armies.list(); arm[987654] = { id: 987654, playerId: L.p.id, castleId: L.c.id, from: L.c.fieldId, target: St.c.fieldId, direction: 1, mission: 5, troops: { militia: 10 }, startTime: now0, reachTime: now0 + 3600000 };
+        G.war.list().wtest = { id: 'wtest', from: L.p.id, to: St.p.id, declaredAt: now0 };
+        const wm = (G.db.webMarket ??= { seq: 0, offers: [], shipments: [] }); wm.offers.push({ id: 424242, playerId: L.p.id, castleId: L.c.id, giveResource: 'food', giveAmount: 10, wantResource: 'gold', wantAmount: 1, filledGive: 0, filledWant: 0 });
+        L.p.gifts = [77];
+        const field = L.c.fieldId, oldId = L.p.id;
+        const rs = await postAdmin({ t: G.adminToken, action: 'restartlord', name: 'Leaver' });
+        const acc = G.db.accounts.leaver, tile = world.tileAt(G.store, field);
+        const restarted = { redirect: rs.status === 303, account: !!acc && acc.playerId === null, gone: !G.db.players[oldId] && !G.db.castles[L.c.id], tile: tile.type === world.T.NPC,
+          army: !arm[987654], war: !G.war.list().wtest, offer: !wm.offers.some(o => o.id === 424242), host: G.alliances.of(St.p) === al && St.p.allianceLevel === 4 && !al.members.includes(oldId),
+          carry: acc?.carry?.gifts?.[0] === 77, audit: S.db.audit.some(x => x.action === 'restarted the lord of' && x.target === 'Leaver') };
+        const again = G.createPlayer(acc);
+        restarted.fresh = again.id !== oldId && G.castlesOf(again).length === 1 && again.gifts?.[0] === 77 && acc.playerId === again.id;
+        ok(Object.values(restarted).every(Boolean), 'Restart lord removes the lord (his city a barbarian city, his army, war and market offer gone, the next in rank Host), keeps the account, and its next sign-in founds a new lord that keeps the gifts he had'
+          + (Object.values(restarted).every(Boolean) ? '' : ' ' + JSON.stringify(restarted)));
+        // Delete account: only with the name typed, never a banned account; then the account and its sign-ins are gone.
+        G.db.sessions ??= {}; G.db.sessions.testsess = { account: 'leaver', at: now0 };
+        const nf = G.castlesOf(again)[0].fieldId;
+        const noName = await postAdmin({ t: G.adminToken, action: 'deleteaccount', name: 'Leaver', confirm: 'nope' }), keptNoName = !!G.db.accounts.leaver;
+        S.ban(acc, null, 'test', G.now());
+        const whileBanned = await postAdmin({ t: G.adminToken, action: 'deleteaccount', name: 'Leaver', confirm: 'Leaver' });
+        const keptBanned = !!G.db.accounts.leaver; S.unban(acc);
+        const del = await postAdmin({ t: G.adminToken, action: 'deleteaccount', name: 'Leaver', confirm: 'leaver' });
+        const deleted = { refusedName: keptNoName && /Type the account name/.test(new URLSearchParams((noName.location || '').split('?')[1] || '').get('note') || ''), refusedBan: keptBanned,
+          gone: !G.db.accounts.leaver && !G.db.players[again.id] && !G.db.sessions.testsess && world.tileAt(G.store, nf).type === world.T.NPC, toList: /view=accounts/.test(del.location || ''),
+          audit: S.db.audit.some(x => x.action === 'deleted the account' && x.target === 'Leaver'), stayer: !!G.db.players[St.p.id] };
+        ok(Object.values(deleted).every(Boolean), 'Delete account needs the name typed and refuses a banned account; it removes the lord, the account and its sign-ins'
+          + (Object.values(deleted).every(Boolean) ? '' : ' ' + JSON.stringify(deleted)));
+        G.alliances.quit(St.p, G.now());
+      }
       {
         // The banner from the admin page: saved in the world, served at /welcome (and /welcome.js) at once; a bad link
         // is refused; "Use config.json's" goes back. The game page loads /welcome, which the service worker never keeps.
