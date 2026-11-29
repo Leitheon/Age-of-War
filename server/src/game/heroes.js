@@ -1,6 +1,6 @@
 'use strict';
 // Heroes: the Inn's offers, hiring, the Feasting Hall, the mayor, attribute points and levels.
-// From the client: hiring costs level x 1,000 gold, salary is level x 20 gold an hour, an Inn of level N
+// From the client: hiring costs level x 1,000 gold, salary is level x 20 gold an hour (2 here: rules.heroSalaryPerLevel), an Inn of level N
 // shows N heroes and a Feasting Hall of level N holds N heroes.
 const INN = 21, FEASTING_HALL = 27;
 const STATUS = { FREE: 0, CHIEF: 1, GUARD: 2, SENT: 3, SEIZED: 4, BACK: 5 };

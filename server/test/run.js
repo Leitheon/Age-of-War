@@ -2735,6 +2735,9 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       const flee = await c.call('hero.getFleeHeroList', { castleId: castle.id });
       ok(show.ok === 1 && show.selectheroids.some(x => x.selectshowheroid === hero.id) && seen.heros.length === 1 && seen.heros[0].id === hero.id && hide.selectheroids.length === 0 && none.heros.length === 0
         && nobody.ok < 0 && flee.ok === 1 && flee.heros.length === 0, 'Champions: a lord picks the heroes other lords see; Hero Ransom stays empty (no salary penalty on Age II)');
+      { // Hero upkeep is 2 gold an hour per level (Fox, Nov 29 2026: 90% less than the client's 20), what the web client shows.
+        const hc = G.castlesOf(me)[0], hs = G.heroes.list(hc).filter(h => h.status !== 4), want = hs.reduce((a, h) => a + h.level * 2, 0);
+        ok(G.rules.heroSalaryPerLevel === 2 && hs.length > 0 && G.heroes.salary(hc) === want && G.logic.rates(hc, me, G.now()).salary === want, `hero upkeep is level x 2 gold an hour (${want} for this city's ${hs.length} heroes)`); }
       { // Fox (Nov 24 2026): at most 3 champions; the web client asks for its own list and names the lord as userName.
         const cs = G.castlesOf(me)[0], extra = [1, 2, 3].map(() => ({ ...G.heroes.makeHero(1, null, new Set()), id: srv.store.id(), status: 0 }));
         G.heroes.list(cs).push(...extra);

@@ -190,7 +190,9 @@ const DEFAULTS = {
     sheetDefines: false,                          // true: only the sheet's heroes, under its names (the mod)
   },
   heroFemaleChance: 0.25,          // UNVERIFIED: share of Inn heroes who are women (the client has 25 male and 9 female portraits)
-  heroSalaryPerLevel: 20,          // gold an hour per hero level (the client's HeroConstants.SALARY_PRE_LEVEL)
+  // gold an hour per hero level: the Flash client's HeroConstants.SALARY_PRE_LEVEL is 20; Age of War's is 90% less
+  // (Fox, Nov 29 2026: "reduce hero upkeep by 90%"), what the web client's Inn and hero window show (level x 2)
+  heroSalaryPerLevel: 2,
   heroHireCostPerLevel: 1000,      // gold, as the Inn window shows
   persuadeGoldPerLevel: 1000,      // gold to persuade a captured hero, a level (the client's confirm text)
   innRefreshMinutes: 60,           // the Inn offers new heroes on its own this often (game time)
