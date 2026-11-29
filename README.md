@@ -125,6 +125,14 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   Package and the Package for Lords.
 - **E-mail domains**: Grok Bot's addresses (grokbot.com) can't sign up, and banning every account at a domain on the
   Bans tab also refuses new sign-ups from it (and its subdomains) until the tab lets them in again.
+- **Zodiac amulets** (`rules.amulets`, `rules.battleDrops`): the Virgo, Cancer, Leo and Gemini Amulets spin the
+  Wheel of Fortune for 5,000-25,000 food, lumber, stone or iron (by 5,000), found at lakes, grasslands and swamps,
+  forests, deserts and hills; the Aquarius Amulet for 5,000-25,000 of any of the four, at any valley (10% at level 1
+  to 100% at 10); the Taurus Amulet for 100,000-250,000 of any of the four and the Pisces Amulet for Beginner to
+  Master Guidelines, at NPC cities 5-10 (5% to 30%). Each prize is as likely as the others; their descriptions say
+  so. A drop can be limited to kinds of valley (`valleyTypes`).
+- **Wheel of Fortune**: the Aries wheel has no Bronze Key (`rules.wheel.exclude`), and every board fills the
+  client's 24 places exactly (it left four blank, and a prize won could be off the board).
 - **Historic Cities** show their introductions from the client's own city list. Each of the 16 states has its capital,
   8 level 14s and 121 level 12s (every 18 tiles from 9,9: Olathe at 99,99 beside Washington, D.C.), and every Historic
   City has flats on all sides, except where another Historic City is (`rules.historic.flatRing`).

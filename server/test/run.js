@@ -1530,6 +1530,29 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       ok(spin.ok === 1 && board.length === 24 && board.filter(b => b.kind === 1).length === 1 && board.some(b => b.id === won.id && b.count === won.count) && paidOut,
         `an Aries Amulet spins the Wheel of Fortune: 24 prizes, as on the live board, and one paid out (${won && G.data.items[won.id]?.name} x${won?.count})`);
       {
+        // The amulets with their own prizes (rules.amulets; Fox, Nov 29 2026): each spins the wheel with only its prizes on
+        // the board, and pays one (resources to the city, as the wheel's are). The Aries wheel has no Bronze Key.
+        const spinOf = async id => { give(id, 1); const f0 = { ...city.res }, i0 = { ...me.items }, r = await c.call('shop.useGoods', { castleId: castle.id, itemId: id, num: 1 }); return { r, f0, i0 }; };
+        const v = await spinOf('player.box.gambling.8'), vw = v.r.itemBeans?.[0], vb = v.r.gamblingItemsBeans || [];
+        const vPaid = Math.round(city.res.food - v.f0.food);
+        const a = await spinOf('player.box.gambling.1'), aw = a.r.itemBeans?.[0], ab = a.r.gamblingItemsBeans || [];
+        const p2 = await spinOf('player.box.gambling.2'), pw2 = p2.r.itemBeans?.[0], pb = p2.r.gamblingItemsBeans || [];
+        const GUIDE = ['consume.2.a', 'consume.2.b', 'consume.2.b.1', 'consume.2.c', 'consume.2.c.1'];
+        const tb = []; for (let i = 0; i < 40; i++) tb.push(...G.itemUse.amuletSpin(G.rules.amulets['player.box.gambling.4']).board);
+        let key = 0; for (let i = 0; i < 300; i++) if (G.itemUse.spin().board.some(t => t.id === 'consume.key.1')) key++;
+        // Boards fill the client's places exactly (1 grand prize, 3 middles, 4 corners, 16 others), so no tile is blank
+        // and the prize won is always on the board (Fox, Nov 29 2026: four blank tiles).
+        const kinds = b => [1, 2, 3, 4].map(k => b.filter(t => t.kind === k).length).join();
+        let shapes = true; for (let i = 0; i < 100; i++){ const x = G.itemUse.spin(), y = G.itemUse.amuletSpin(G.rules.amulets['player.box.gambling.1']); shapes = shapes && kinds(x.board) === '1,3,4,16' && kinds(y.board) === '1,3,4,16' && x.board.includes(x.won) && y.board.includes(y.won); }
+        ok(shapes, 'every wheel board has 1 grand prize, 3 middle, 4 corner and 16 other tiles, the prize won among them');
+        ok(v.r.ok === 1 && vb.length === 24 && vb.every(t => t.id === 'player.box.gambling.food' && t.count % 5000 === 0 && t.count >= 5000 && t.count <= 25000) && vw?.id === 'player.box.gambling.food' && Math.abs(vPaid - vw.count) <= 5
+          && a.r.ok === 1 && ab.length === 24 && ab.every(t => /^player\.box\.gambling\.(food|wood|stone|iron)$/.test(t.id) && t.count <= 25000) && new Set(ab.map(t => t.id)).size === 4
+          && p2.r.ok === 1 && pb.every(t => GUIDE.includes(t.id) && t.count === 1) && GUIDE.includes(pw2?.id) && (me.items[pw2.id] || 0) === (p2.i0[pw2.id] || 0) + 1
+          && tb.every(t => [100000, 150000, 200000, 250000].includes(t.count)) && key === 0
+          && /5,000, 10,000, 15,000, 20,000 or 25,000 food\. Found in battles won at lakes, grasslands and swamps/.test(G.data.items['player.box.gambling.8'].desc),
+          `the Virgo, Aquarius, Taurus and Pisces Amulets spin their own prizes (Virgo: ${vw?.count} food; Pisces: ${pw2 && G.data.items[pw2.id]?.name}); the Aries wheel never offers a Bronze Key`);
+      }
+      {
         // Like the live boards: 1,000,000 of a resource, cents and gear materials by 5 turn up.
         const seen = new Set(); let full = true;
         for (let i = 0; i < 60; i++){ const b = G.itemUse.spin().board; full = full && b.length === 24 && b.every(x => G.data.items[x.id]); b.forEach(x => seen.add(`${x.id}*${x.count}`)); }
@@ -1552,7 +1575,8 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         ok(!speaker && G.art.has('images/items/laba.png'), 'items without an icon are left off the wheel');
       }
       const today = await c.call('gamblingranking.getGamblingRankingToday', { pageNo: 1, pageSize: 10 });
-      ok(today.gamblingRankingBeans[0]?.playerName === 'Tester' && today.gamblingRankingBeans[0].count === 3, 'the Wheel of Fortune billboard counts the spins');
+      // (3 Aries spins and the Virgo, Aquarius and Pisces Amulets', which count as spins too)
+      ok(today.gamblingRankingBeans[0]?.playerName === 'Tester' && today.gamblingRankingBeans[0].count === 6, 'the Wheel of Fortune billboard counts the spins, the other amulets\' too');
 
       // Chests with listed contents.
       give('hero.compensation.package.lv1');
@@ -2019,14 +2043,22 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         const want = (list) => list.slice().sort().join(', ');
         const n1 = names('npc', 1), n10 = names('npc', 10), v1 = names('valley', 1), v10 = names('valley', 10), h14 = names('historic', 14), h13 = names('historic', 13), pvp = names('pvp', 0);
         ok(n1 === want(['Cross Medal', 'Rose Medal', 'Delicate gem', 'Flawless gem'])
-          && n10 === want(['Courage Medal', 'Wisdom Medal', 'Freedom Medal', 'Justice Medal', 'Nation Medal', 'Delicate gem', 'Flawless gem', 'The Lost Armor Script', "Michelangelo's Script"])
-          && v1 === want(['Cross Medal', 'Rose Medal', 'Iron Ore', 'Wood', 'Crude Gemstone', 'Fabric', 'Thoroughbred', 'Delicate gem'])
-          && v10 === want(['Courage Medal', 'Wisdom Medal', 'Freedom Medal', 'Iron Ore', 'Wood', 'Crude Gemstone', 'Fabric', 'Thoroughbred', 'Delicate gem'])
+          && n10 === want(['Courage Medal', 'Wisdom Medal', 'Freedom Medal', 'Justice Medal', 'Nation Medal', 'Delicate gem', 'Flawless gem', 'The Lost Armor Script', "Michelangelo's Script", 'Taurus Amulet', 'Pisces Amulet'])
+          && v1 === want(['Cross Medal', 'Rose Medal', 'Iron Ore', 'Wood', 'Crude Gemstone', 'Fabric', 'Thoroughbred', 'Delicate gem', 'Aquarius Amulet'])
+          && v10 === want(['Courage Medal', 'Wisdom Medal', 'Freedom Medal', 'Iron Ore', 'Wood', 'Crude Gemstone', 'Fabric', 'Thoroughbred', 'Delicate gem', 'Aquarius Amulet'])
           && h14 === want(['Justice Medal', 'Nation Medal', 'The Lost Armor Script', "Michelangelo's Script"]) && h13 === names('historic', 12)
           && pvp === want(['Aries Amulet', 'Adv City Teleporter', 'War Teleporter', 'Stygandr’s Tools of the Destroyer']),
           `the drop table: NPC 1 ${n1}; NPC 10 ${n10}; valley 1 ${v1}; valley 10 ${v10}; Historic 14 ${h14}; lords ${pvp}`);
         // The chances themselves: at NPC 10 a roll of 0.55 finds only what has more than 55% (Delicate gem, 60%);
         // the achievements' treasure bonus raises them.
+        // Amulets only from their own kinds of valley (Fox, Nov 29 2026): Virgo lakes, grasslands and swamps, Cancer forests,
+        // Leo deserts, Gemini hills; Aquarius any valley; Taurus and Pisces NPC cities 5 and up.
+        const AMU = id => /Amulet/.test(G.items.name(id)), at = (v, lv = 10) => A.treasure('valley', lv, () => 0, 0, v).filter(f => AMU(f.id)).map(f => G.items.name(f.id)).sort().join(', ');
+        ok(at('lake') === 'Aquarius Amulet, Virgo Amulet' && at('swamp') === 'Aquarius Amulet, Virgo Amulet' && at('grassland') === 'Aquarius Amulet, Virgo Amulet' && at('forest') === 'Aquarius Amulet, Cancer Amulet'
+          && at('desert') === 'Aquarius Amulet, Leo Amulet' && at('hill') === 'Aquarius Amulet, Gemini Amulet' && at('flat') === 'Aquarius Amulet'
+          && A.treasure('valley', 1, () => 0.099, 0, 'hill').filter(f => AMU(f.id)).length === 2 && A.treasure('valley', 1, () => 0.1, 0, 'hill').filter(f => AMU(f.id)).length === 0
+          && !A.treasure('npc', 4, () => 0).some(f => AMU(f.id)) && A.treasure('npc', 5, () => 0.049).filter(f => AMU(f.id)).length === 2 && A.treasure('npc', 5, () => 0.05).filter(f => AMU(f.id)).length === 0,
+          'amulets drop from their own kinds of valley (10% at level 1 to 100% at 10), Taurus and Pisces from NPC cities 5-10 (5% to 30%)');
         ok(names('npc', 10, 0.55) === 'Delicate gem' && names('npc', 10, 0.999) === '' && names('pvp', 0, 0.099) === 'Aries Amulet' && names('pvp', 0, 0.1) === ''
           && A.treasure('npc', 10, () => 0.59, 10).length === 1 && A.treasure('npc', 10, () => 0.65, 10).length === 1 && A.treasure('npc', 10, () => 0.67, 10).length === 0,
           'each item drops at its own chance from the table, raised by the treasure bonus');

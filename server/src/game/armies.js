@@ -5,6 +5,8 @@
 // and a march between your own cities is sped up by the Relief Station; food = 2 x upkeep x troops x hours
 // on the road. (Cavalry, speed 1,500, take 40 seconds a tile.)
 const world = require('./world');
+// A valley's kind by its tile type (world.T), as rules.battleDrops' valleyTypes names it.
+const VALLEY_KIND = { 1: 'forest', 2: 'desert', 3: 'hill', 4: 'swamp', 5: 'grassland', 6: 'lake', 10: 'flat' };
 const { battleXml, scoutXml, REPORT_TYPE, stamp } = require('./reports');
 const { HERO_STATUS } = require('./heroes');
 const { TYPE, addTroops } = require('./castle');
@@ -1063,10 +1065,13 @@ class ArmyLogic {
   // What a won battle turns up (rules.battleDrops, Fox's drop table): [{ id, n }], each item rolled on its own.
   // kind: 'valley' | 'npc' | 'historic' | 'pvp'; level: the valley's or NPC city's 1-10, the Historic City's 12-18
   // (a level between the table's columns uses the one below). bonus: the achievements' treasure bonus, in %.
-  treasure(kind, level, rnd = Math.random, bonus = 0){
+  // valley: the valley's kind (forest, desert, hill, swamp, grassland, lake, flat), for the items found only at some
+  // (an item's valleyTypes).
+  treasure(kind, level, rnd = Math.random, bonus = 0, valley = null){
     const cfg = this.g.rules.battleDrops || {}, out = [];
     if (cfg.enabled === false) return out;
     for (const [id, t] of Object.entries(cfg.items || {})){
+      if (kind === 'valley' && Array.isArray(t.valleyTypes) && !t.valleyTypes.includes(valley)) continue;
       const row = t[kind];
       let pc = 0;
       if (typeof row === 'number') pc = row;
@@ -1092,7 +1097,7 @@ class ArmyLogic {
       full = Object.values(g.npc.full(tile, now).troops || {}).reduce((a, n) => a + (n || 0), 0);
     }
     if (killed <= 0 || killed < (cfg.minKillShare ?? 0.1) * full) return [];
-    return this.treasure(kind, level, Math.random, g.effort.bonus(p, 'drops'));
+    return this.treasure(kind, level, Math.random, g.effort.bonus(p, 'drops'), kind === 'valley' ? VALLEY_KIND[tile.type] || null : null);
   }
   // Take up to `cap` resources, evenly, from what's available.
   take(store, cap, avail){

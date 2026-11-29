@@ -62,11 +62,30 @@ const PRIZES = {
       ['player.box.hero.a', 1, 1], ['consume.key.1', 1, 1]],
 };
 const TIER_ODDS = [[1, 0.02], [2, 0.08], [3, 0.30], [4, 0.60]];
+// The web client's 24-tile wheel places tiles by kind: 1 the grand prize's place (top middle), 2 the other three
+// middles, 3 the four corners, 4 the other sixteen. A board with more of a kind than places leaves prizes off it (one
+// of them could be the one won) and places empty (Fox, Nov 29 2026: four blank tiles), so boards have exactly these.
+const WHEEL_PLACES = { 1: 1, 2: 3, 3: 4, 4: 16 };
+const wheelPlaces = slots => slots === 24 ? WHEEL_PLACES : (() => { const p = { 1: 1, 2: Math.round(slots * 0.15), 3: Math.round(slots * 0.3) }; p[4] = Math.max(1, slots - p[1] - p[2] - p[3]); return p; })();
 // The Wheel of Fortune's own prizes, as on the live boards: the client's wheel items for 1,000,000 of a
 // resource (paid to the city) and for cents ("Cent game coin(s)"), plus gear materials by 5. Amounts in
 // rules.wheel; resources and 100 cents sit with tier 3, the rest with tier 4.
 const WHEEL_RES = { 'player.box.gambling.food': 'food', 'player.box.gambling.wood': 'wood', 'player.box.gambling.stone': 'stone', 'player.box.gambling.iron': 'iron', 'player.box.gambling.gold': 'gold' };
 const WHEEL_CENTS = 'player.box.gambling.medal.10';
+const RES_TILE = Object.fromEntries(Object.entries(WHEEL_RES).map(([id, r]) => [r, id]));
+// "5,000, 10,000 or 15,000"; "a, b and c".
+const listOf = (xs, last = 'or') => xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} ${last} ${xs.at(-1)}`;
+const VALLEY_NAMES = { lake: 'lakes', grassland: 'grasslands', swamp: 'swamps', forest: 'forests', desert: 'deserts', hill: 'hills', flat: 'flats' };
+// What an amulet with its own prizes gives, and where it's found (its battleDrops row: first level with a chance).
+function amuletText(a, drop, items){
+  const gives = a.res ? `${listOf(a.amounts.map(n => n.toLocaleString('en-US')))} ${a.res.length > 1 ? 'of food, lumber, stone or iron' : RES_NAME[a.res[0]]}`
+    : listOf((a.items || []).map(id => String(items[id]?.name || id).trim()));
+  const from = [];
+  const first = row => Array.isArray(row) ? row.findIndex(x => x > 0) + 1 : 0;
+  if (drop?.valley){ const l = first(drop.valley); from.push(`${drop.valleyTypes ? listOf(drop.valleyTypes.map(t => VALLEY_NAMES[t] || t), 'and') : 'valleys'}${l > 1 ? ` of level ${l} and higher` : ''}`); }
+  if (drop?.npc){ const l = first(drop.npc); from.push(`NPC cities${l > 1 ? ` of level ${l} and higher` : ''}`); }
+  return `Spin the Wheel of Fortune for ${gives}.${from.length ? ` Found in battles won at ${listOf(from, 'and')}.` : ''}`;
+}
 const MATERIALS = ['equipment.tech.upgrade.1', 'equipment.tech.upgrade.2', 'equipment.tech.upgrade.3', 'equipment.tech.upgrade.4', 'equipment.tech.upgrade.5'];
 
 class ItemUse {
@@ -74,6 +93,10 @@ class ItemUse {
     this.g = game;
     const items = game.data.items;
     // The royal helms say what they give (rules.royalHero; the game's text said 85 in each attribute).
+    // The amulets with their own prizes say what they give and where they're found (rules.amulets, rules.battleDrops;
+    // the game's text was "Acquires one item randomly once applied."). The web client's item list has the same text
+    // (patch-amulets.py).
+    for (const [id, a] of Object.entries(game.rules?.amulets || {})) if (items[id]) items[id].desc = amuletText(a, game.rules.battleDrops?.items?.[id], items);
     const rh = game.rules?.royalHero;
     if (rh?.base != null) for (const id of ['player.box.hero.king', 'player.box.hero.queen']) if (items[id])
       items[id].desc = `It offers a King or Queen (a Queen for a lord, a King for a lady) at level 1, with ${rh.base} in each attribute and leadership ${rh.leadership ?? 1}.`;
@@ -170,14 +193,14 @@ class ItemUse {
     let pool = this.prizes[tier].filter(([id]) => !MATERIALS.includes(id));
     if (tier === 3){ if (res > 0) pool.push(...Object.keys(WHEEL_RES).map(id => [id, res, res])); if (c3 > 0) pool.push([CENTS, c3, c3]); }
     if (tier === 4){ if (c1 > 0) pool.push([CENTS, c1, c1]); if (c2 > 0) pool.push([CENTS, c2, c2], [CENTS, c2, c2]); if (mat > 0) pool.push(...MATERIALS.map(id => [id, mat, mat])); }
-    return pool.filter(([id]) => items[id] && !this.g.art?.has(items[id].icon));
+    // (rules.wheel.exclude: prizes the wheel leaves out though chests may give them: the Bronze Key, Fox, Nov 29 2026)
+    const skip = new Set(cfg.exclude || []);
+    return pool.filter(([id]) => items[id] && !skip.has(id) && !this.g.art?.has(items[id].icon));
   }
   // A board of prizes (GamblingItemBean: id, count, kind 1-4) and the one won, which is always on the board.
   spin(rnd = Math.random){
     const cfg = this.g.rules.wheel || {}, slots = cfg.slots || 24;
-    const per = { 1: 1, 2: Math.round(slots * 0.15), 3: Math.round(slots * 0.3) };
-    per[4] = Math.max(1, slots - per[1] - per[2] - per[3]);
-    const board = [];
+    const per = wheelPlaces(slots), board = [];
     for (const tier of [1, 2, 3, 4]){
       const pool = this.wheelPool(tier);
       for (let i = 0; i < per[tier] && pool.length; i++){
@@ -187,15 +210,36 @@ class ItemUse {
     }
     // The client's wheel has 24 tiles and shows a placeholder in any tile left without a prize, so fill
     // every slot (repeats are fine: the live boards repeat cents and resources too).
-    const spare = [...this.wheelPool(4).map(e => [e, 4]), ...this.wheelPool(3).map(e => [e, 3])];
-    while (board.length < slots && spare.length){
-      const [[id, a, b], kind] = spare[Math.floor(rnd() * spare.length)];
-      board.push({ id, count: rint(a, b, rnd), kind });
+    // (each kind up to its places, from its own pool, else the commonest prizes)
+    for (const tier of [1, 2, 3, 4]){
+      const pool = this.wheelPool(tier).length ? this.wheelPool(tier) : this.wheelPool(4);
+      while (board.filter(t => t.kind === tier).length < per[tier] && pool.length){
+        const [id, a, b] = pool[Math.floor(rnd() * pool.length)];
+        board.push({ id, count: rint(a, b, rnd), kind: tier });
+      }
     }
     for (let i = board.length - 1; i > 0; i--){ const j = Math.floor(rnd() * (i + 1)); [board[i], board[j]] = [board[j], board[i]]; }
     const tier = this.tierPick(rnd, [...new Set(board.map(s => s.kind))]);
     const options = board.filter(s => s.kind === tier);
     return { board, won: options[Math.floor(rnd() * options.length)] };
+  }
+
+  // An amulet with its own prizes (rules.amulets): every prize equally likely; the board holds them all, then repeats
+  // to fill the wheel, the bigger prizes in the better places (a tile's kind: 1 the grand prize's place, then 4, 7
+  // and the rest, as the shared wheel's tiers).
+  amuletSpin(a, rnd = Math.random){
+    const slots = this.g.rules.wheel?.slots || 24;
+    const prizes = a.res ? a.res.flatMap(r => a.amounts.map(n => ({ id: RES_TILE[r], count: n, rank: n })))
+      : (a.items || []).filter(id => this.g.data.items[id]).map((id, i) => ({ id, count: 1, rank: i }));
+    if (!prizes.length) return null;
+    const won = prizes[Math.floor(rnd() * prizes.length)];
+    const tiles = [];
+    for (let i = 0; tiles.length < Math.max(slots, prizes.length); i++) tiles.push({ ...prizes[i % prizes.length] });
+    tiles.sort((x, y) => y.rank - x.rank);
+    const w = wheelPlaces(slots), per = [w[1], w[2], w[3]];
+    const board = tiles.map((t, i) => ({ id: t.id, count: t.count, kind: i < per[0] ? 1 : i < per[0] + per[1] ? 2 : i < per[0] + per[1] + per[2] ? 3 : 4 }));
+    for (let i = board.length - 1; i > 0; i--){ const j = Math.floor(rnd() * (i + 1)); [board[i], board[j]] = [board[j], board[i]]; }
+    return { board, won: board.find(t => t.id === won.id && t.count === won.count) };
   }
 
   // ---------- using an item from the inventory (shop.useGoods) ----------
@@ -214,7 +258,7 @@ class ItemUse {
     // Amulets: spin the wheel.
     if (/^player\.box\.gambling\.\d+$/.test(itemId)){
       this.items.take(p, itemId); out.items.add(itemId);
-      const { board, won } = this.spin(rnd);
+      const own = this.g.rules.amulets?.[itemId], { board, won } = (own && this.amuletSpin(own, rnd)) || this.spin(rnd);
       const res = WHEEL_RES[won.id];
       if (res){ c.res[res] = (c.res[res] || 0) + won.count; out.res = true; }
       else if (won.id === WHEEL_CENTS){ p.coins = (p.coins || 0) + won.count; out.coins = true; }

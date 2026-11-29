@@ -871,6 +871,15 @@ const DEFAULTS = {
     'player.more.castle.1.a': { pvp: 5 },                                                                      // Adv City Teleporter
     'player.more.castle.1.c': { pvp: 5 },                                                                      // War Teleporter
     'player.box.present.money.300': { pvp: 1 },                                                                // Stygandr's Tools of the Destroyer
+    // The amulets with their own prizes (rules.amulets; Fox, Nov 29 2026). valleyTypes: only valleys of these kinds
+    // (forest, desert, hill, swamp, grassland, lake, flat); without it, any valley (a flat too).
+    'player.box.gambling.1': { valley: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100] },                            // Aquarius Amulet: any valley
+    'player.box.gambling.8': { valley: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100], valleyTypes: ['lake', 'grassland', 'swamp'] },   // Virgo Amulet
+    'player.box.gambling.6': { valley: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100], valleyTypes: ['forest'] },  // Cancer Amulet
+    'player.box.gambling.7': { valley: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100], valleyTypes: ['desert'] },  // Leo Amulet
+    'player.box.gambling.5': { valley: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100], valleyTypes: ['hill'] },    // Gemini Amulet
+    'player.box.gambling.4': { npc: [0, 0, 0, 0, 5, 10, 15, 20, 25, 30] },                                     // Taurus Amulet: NPC cities 5+
+    'player.box.gambling.2': { npc: [0, 0, 0, 0, 5, 10, 15, 20, 25, 30] },                                     // Pisces Amulet: NPC cities 5+
   } },
   // Hero gear research in the Workshop, minutes of game time for levels 1-10. UNVERIFIED: the client has
   // no times for these.
@@ -928,7 +937,23 @@ const DEFAULTS = {
   // Like the live boards (Fox's screenshots), it mixes items with 1,000,000 of a resource (`resources`),
   // 10, 30 or 100 cents (`cents`) and gear materials by 5 (`materials`). Which prizes and how often each
   // is won are UNVERIFIED (itemUse.js PRIZES and TIER_ODDS).
-  wheel: { slots: 24, resources: 1000000, cents: [10, 30, 100], materials: 5 },
+  // exclude: prizes the wheel leaves out (Fox, Nov 29 2026: "Remove the bronze key from the Aries amulet loot table").
+  wheel: { slots: 24, resources: 1000000, cents: [10, 30, 100], materials: 5, exclude: ['consume.key.1'] },
+  // Amulets with their own prizes (Fox, Nov 29 2026: "All of these amulets function the same as the aries amulet, but
+  // with different drop tables"): each spins the Wheel of Fortune, whose board shows only its prizes, and lands on one
+  // of them, each as likely as the others. res: the resources it can give (paid to the city, as the wheel's are) in one
+  // of `amounts`; items: the items it can give, one at a time. Where they're found: rules.battleDrops. An amulet not
+  // named here (the Aries Amulet) spins the shared wheel (itemUse.js PRIZES).
+  amulets: {
+    'player.box.gambling.8': { res: ['food'], amounts: [5000, 10000, 15000, 20000, 25000] },                              // Virgo Amulet
+    'player.box.gambling.6': { res: ['wood'], amounts: [5000, 10000, 15000, 20000, 25000] },                              // Cancer Amulet
+    'player.box.gambling.7': { res: ['stone'], amounts: [5000, 10000, 15000, 20000, 25000] },                             // Leo Amulet
+    'player.box.gambling.5': { res: ['iron'], amounts: [5000, 10000, 15000, 20000, 25000] },                              // Gemini Amulet
+    'player.box.gambling.1': { res: ['food', 'wood', 'stone', 'iron'], amounts: [5000, 10000, 15000, 20000, 25000] },     // Aquarius Amulet
+    'player.box.gambling.4': { res: ['food', 'wood', 'stone', 'iron'], amounts: [100000, 150000, 200000, 250000] },       // Taurus Amulet
+    // Pisces Amulet: Beginner, Primary, Intermediate, Senior or Master Guidelines
+    'player.box.gambling.2': { items: ['consume.2.a', 'consume.2.b', 'consume.2.b.1', 'consume.2.c', 'consume.2.c.1'] },
+  },
 
   // World map
   zones: ['FRIESLAND', 'SAXONY', 'NORTH MARCH', 'BOHEMIA', 'LOWER LORRAINE', 'FRANCONIA', 'THURINGIA', 'MORAVIA',
