@@ -89,8 +89,30 @@ class HeroLogic {
     const maxL = Math.max(1, innLevel * this.rules.innMaxLevelPerInnLevel);
     const level = Math.max(1, Math.round(1 + Math.pow(Math.random(), 1.8) * (maxL - 1)));
     const sex = Math.random() < (this.rules.heroFemaleChance ?? 0.25);
-    return this.splitLevelPoints({ name: this.freshName(sex, taken), level, exp: 0, base: this.baseStats(level), added: { pol: 0, atk: 0, int: 0 }, points: 0,
+    return this.addLevelPoints({ name: this.freshName(sex, taken), level, exp: 0, base: this.innBase(), added: { pol: 0, atk: 0, int: 0 }, points: 0,
       loyalty: this.rules.heroStartLoyalty, face: this.face(sex), sex });
+  }
+  // An Inn hero's level-1 (base) stats: each one rolled evenly from 20 to 75 (rules.innHeroBase; Fox, Nov 29 2026:
+  // "the highest base stat for an Inn hero should be 75. So base stat range is 20-75 for each stat"). They were a
+  // total of about 60 + 1.5 x level, spread over the three, less the level's points (captured NPC heroes still are).
+  innBase(rnd = Math.random){
+    const r = this.rules.innHeroBase || { min: 20, max: 75 }, lo = Math.round(Number(r.min) || 0), hi = Math.max(lo, Math.round(Number(r.max) || 0));
+    const roll = () => lo + Math.floor(rnd() * (hi - lo + 1));
+    return { pol: roll(), atk: roll(), int: roll() };
+  }
+  // The points an Inn hero's level brought ((level - 1) x pointsPerLevel) go on top of his base, into added, in
+  // proportion to his base stats, so his best stat grows most; base stays his level-1 stats (Holy Water gives the
+  // points back to spend again).
+  addLevelPoints(h){
+    h.lv1 = 1; h.added = h.added || { pol: 0, atk: 0, int: 0 };
+    const ks = ['pol', 'atk', 'int'], n = Math.max(0, Math.round((Math.max(1, h.level || 1) - 1) * this.pointsPerLevel(h)));
+    const w = ks.map(k => Math.max(1, h.base[k] || 0)), sw = w[0] + w[1] + w[2];
+    if (!n) return h;
+    const share = w.map(x => n * x / sw), take = share.map(Math.floor);
+    let left = n - take.reduce((a, b) => a + b, 0);
+    for (const i of [0, 1, 2].sort((a, b) => (share[b] - take[b]) - (share[a] - take[a]))){ if (left <= 0) break; take[i]++; left--; }
+    ks.forEach((k, i) => { h.added[k] = (h.added[k] || 0) + take[i]; });
+    return h;
   }
   // Level-1 stats (Fox, Nov 24 2026: the Inn and the Feasting Hall show each stat's level-1 value beside it). An
   // ordinary hero's stats are rolled for the level he turns up at; the points that level brought ((level - 1) x

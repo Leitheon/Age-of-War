@@ -78,7 +78,7 @@ const listOf = (xs, last = 'or') => xs.length < 2 ? xs.join('') : `${xs.slice(0,
 const VALLEY_NAMES = { lake: 'lakes', grassland: 'grasslands', swamp: 'swamps', forest: 'forests', desert: 'deserts', hill: 'hills', flat: 'flats' };
 // What an amulet with its own prizes gives, and where it's found (its battleDrops row: first level with a chance).
 function amuletText(a, drop, items){
-  const gives = a.res ? `${listOf(a.amounts.map(n => n.toLocaleString('en-US')))} ${a.res.length > 1 ? 'of food, lumber, stone or iron' : RES_NAME[a.res[0]]}`
+  const gives = a.res ? `${listOf(a.amounts.map(n => n.toLocaleString('en-US')))} ${a.res.length > 1 ? `of ${listOf(a.res.map(r => RES_NAME[r]))}` : RES_NAME[a.res[0]]}`
     : listOf((a.items || []).map(id => String(items[id]?.name || id).trim()));
   const from = [];
   const first = row => Array.isArray(row) ? row.findIndex(x => x > 0) + 1 : 0;
@@ -232,9 +232,17 @@ class ItemUse {
     const prizes = a.res ? a.res.flatMap(r => a.amounts.map(n => ({ id: RES_TILE[r], count: n, rank: n })))
       : (a.items || []).filter(id => this.g.data.items[id]).map((id, i) => ({ id, count: 1, rank: i }));
     if (!prizes.length) return null;
-    const won = prizes[Math.floor(rnd() * prizes.length)];
+    const wi = Math.floor(rnd() * prizes.length), won = prizes[wi];
+    // More prizes than tiles (Aquarius: five resources at five amounts, 25 on 24 tiles): the board shows the one won
+    // and as many of the others as fit, picked at random, so the prize won is always on it.
+    let shown = prizes;
+    if (prizes.length > slots){
+      const rest = prizes.filter((_, i) => i !== wi);
+      for (let i = rest.length - 1; i > 0; i--){ const j = Math.floor(rnd() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+      shown = [won, ...rest.slice(0, slots - 1)];
+    }
     const tiles = [];
-    for (let i = 0; tiles.length < Math.max(slots, prizes.length); i++) tiles.push({ ...prizes[i % prizes.length] });
+    for (let i = 0; tiles.length < slots; i++) tiles.push({ ...shown[i % shown.length] });
     tiles.sort((x, y) => y.rank - x.rank);
     const w = wheelPlaces(slots), per = [w[1], w[2], w[3]];
     const board = tiles.map((t, i) => ({ id: t.id, count: t.count, kind: i < per[0] ? 1 : i < per[0] + per[1] ? 2 : i < per[0] + per[1] + per[2] ? 3 : 4 }));

@@ -1567,11 +1567,24 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         let shapes = true; for (let i = 0; i < 100; i++){ const x = G.itemUse.spin(), y = G.itemUse.amuletSpin(G.rules.amulets['player.box.gambling.1']); shapes = shapes && kinds(x.board) === '1,3,4,16' && kinds(y.board) === '1,3,4,16' && x.board.includes(x.won) && y.board.includes(y.won); }
         ok(shapes, 'every wheel board has 1 grand prize, 3 middle, 4 corner and 16 other tiles, the prize won among them');
         ok(v.r.ok === 1 && vb.length === 24 && vb.every(t => t.id === 'player.box.gambling.food' && t.count % 5000 === 0 && t.count >= 5000 && t.count <= 25000) && vw?.id === 'player.box.gambling.food' && Math.abs(vPaid - vw.count) <= 5
-          && a.r.ok === 1 && ab.length === 24 && ab.every(t => /^player\.box\.gambling\.(food|wood|stone|iron)$/.test(t.id) && t.count <= 25000) && new Set(ab.map(t => t.id)).size === 4
+          && a.r.ok === 1 && ab.length === 24 && ab.every(t => /^player\.box\.gambling\.(food|wood|stone|iron|gold)$/.test(t.id) && t.count <= 25000) && new Set(ab.map(t => t.id)).size === 5
           && p2.r.ok === 1 && pb.every(t => GUIDE.includes(t.id) && t.count === 1) && GUIDE.includes(pw2?.id) && (me.items[pw2.id] || 0) === (p2.i0[pw2.id] || 0) + 1
           && tb.every(t => [100000, 150000, 200000, 250000].includes(t.count)) && key === 0
           && /5,000, 10,000, 15,000, 20,000 or 25,000 food\. Found in battles won at lakes, grasslands and swamps/.test(G.data.items['player.box.gambling.8'].desc),
           `the Virgo, Aquarius, Taurus and Pisces Amulets spin their own prizes (Virgo: ${vw?.count} food; Pisces: ${pw2 && G.data.items[pw2.id]?.name}); the Aries wheel never offers a Bronze Key`);
+        // Aquarius and Taurus, the amulets of any resource, give gold too (Fox, Nov 29 2026), paid to the city as the
+        // wheel's gold is. Aquarius has 25 prizes for 24 tiles: the board shows the one won and 23 of the others.
+        const goldOf = id => { give(id, 1); const g0 = city.res.gold, out = G.itemUse.use(me, city, id, Date.now(), () => 0.999); return { out, paid: Math.round(city.res.gold - g0) }; };
+        const aq = goldOf('player.box.gambling.1'), ta = goldOf('player.box.gambling.4');
+        let aqGold = 0, taGold = 0, onBoard = true;
+        for (let i = 0; i < 400; i++){
+          const x = G.itemUse.amuletSpin(G.rules.amulets['player.box.gambling.1']), y = G.itemUse.amuletSpin(G.rules.amulets['player.box.gambling.4']);
+          aqGold += x.won.id === 'player.box.gambling.gold'; taGold += y.won.id === 'player.box.gambling.gold';
+          onBoard = onBoard && x.board.length === 24 && y.board.length === 24 && x.board.includes(x.won) && y.board.includes(y.won) && x.board.some(t => t.id === 'player.box.gambling.gold');
+        }
+        ok(aq.paid === 25000 && ta.paid === 250000 && aq.out.awards?.[0]?.id === 'player.box.gambling.gold' && onBoard && aqGold > 40 && aqGold < 130 && taGold > 40 && taGold < 130
+          && /of food, lumber, stone, iron or gold\. Found in battles won at valleys/.test(G.data.items['player.box.gambling.1'].desc) && /250,000 of food, lumber, stone, iron or gold/.test(G.data.items['player.box.gambling.4'].desc),
+          `the Aquarius and Taurus Amulets can give gold, paid to the city (${aq.paid.toLocaleString('en-US')} and ${ta.paid.toLocaleString('en-US')} on their top tiles; gold won ${aqGold} and ${taGold} times in 400 spins, about a fifth); every board 24 tiles with the prize won on it`);
       }
       {
         // Like the live boards: 1,000,000 of a resource, cents and gear materials by 5 turn up.
@@ -1596,8 +1609,8 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         ok(!speaker && G.art.has('images/items/laba.png'), 'items without an icon are left off the wheel');
       }
       const today = await c.call('gamblingranking.getGamblingRankingToday', { pageNo: 1, pageSize: 10 });
-      // (3 Aries spins and the Virgo, Aquarius and Pisces Amulets', which count as spins too)
-      ok(today.gamblingRankingBeans[0]?.playerName === 'Tester' && today.gamblingRankingBeans[0].count === 6, 'the Wheel of Fortune billboard counts the spins, the other amulets\' too');
+      // (3 Aries spins and the Virgo, Aquarius, Pisces, gold Aquarius and gold Taurus Amulets', which count as spins too)
+      ok(today.gamblingRankingBeans[0]?.playerName === 'Tester' && today.gamblingRankingBeans[0].count === 8, 'the Wheel of Fortune billboard counts the spins, the other amulets\' too');
 
       // Chests with listed contents.
       give('hero.compensation.package.lv1');
@@ -4733,7 +4746,8 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       // base is his level-1 stats; the points his level brought are in added (his totals as before).
       { const HL = G.heroes, sum = o => o.pol + o.atk + o.int;
         const offers = Array.from({ length: 40 }, () => HL.makeHero(10, null, new Set()));
-        const okSplit = offers.every(o => o.lv1 && sum(o.added) === Math.min(o.level - 1, sum(o.base) + sum(o.added) - 15) && ['pol', 'atk', 'int'].every(k => o.base[k] >= 5));
+        const okSplit = offers.every(o => o.lv1 && sum(o.added) === o.level - 1 && ['pol', 'atk', 'int'].every(k => o.base[k] >= 20 && o.base[k] <= 75));
+        const rolls = Array.from({ length: 3000 }, () => HL.makeHero(10, null, new Set()).base).flatMap(o => [o.pol, o.atk, o.int]);
         const old = { name: 'Old', level: 35, base: { pol: 30, atk: 50, int: 25 }, added: { pol: 4, atk: 0, int: 0 }, points: 0 }, before = ['pol', 'atk', 'int'].map(k => HL.total(old, k));
         HL.splitLevelPoints(old, HL.rolledLevel(old));
         const b = HL.bean({ ...offers[0], id: 1, status: 0, loyalty: 70 });
@@ -4742,8 +4756,8 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'assets', fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
         ok(okSplit && HL.rolledLevel({ level: 35, base: { pol: 30, atk: 50, int: 25 } }) === 30 && sum(old.base) === 105 - 29 && ['pol', 'atk', 'int'].map(k => HL.total(old, k)).join() === before.join()
           && b.management - b.managementAdded === offers[0].base.pol && b.power - b.powerAdded === offers[0].base.atk && HL.splitLevelPoints(hist) === hist && hist.base.pol === 90
-          && sum(one.added) === one.level - 1 && (js.match(/aowLv1\(/g) || []).length === 7,
-          `an ordinary hero's base is his level-1 stats, his level's points in added (a level 35 hero rolled for 30: 29 points moved, totals the same); historic heroes as they were; the Inn and the Feasting Hall show the level-1 values`); }
+          && sum(one.added) === one.level - 1 && (js.match(/aowLv1\(/g) || []).length === 7 && Math.min(...rolls) === 20 && Math.max(...rolls) === 75,
+          `an ordinary hero's base is his level-1 stats, his level's points in added (a level 35 hero rolled for 30: 29 points moved, totals the same); an Inn hero's base stats are each 20 to 75 (Fox, Nov 29 2026), his level's points on top; historic heroes as they were; the Inn and the Feasting Hall show the level-1 values`); }
       // The Inn restocks a hired hero's place at once (rules.innRestock).
       { G.rules.innRestock = true;
         city.buildings[22] = { typeId: 21, level: 5, status: 0, startTime: 0, endTime: 0 };   // Inn 5

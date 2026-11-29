@@ -198,6 +198,7 @@ const DEFAULTS = {
   innRefreshMinutes: 60,           // the Inn offers new heroes on its own this often (game time)
   innRefreshGold: 1000,            // gold to refresh the Inn without a Hero Hunting (Fox, Nov 28 2026); 0: the Hero Hunting's shop price
   innMaxLevelPerInnLevel: 8,       // UNVERIFIED: an Inn of level L offers heroes up to level 8 x L
+  innHeroBase: { min: 20, max: 75 },   // each level-1 (base) stat of an Inn hero, rolled evenly (Fox, Nov 29 2026)
   heroStartLoyalty: 70,            // UNVERIFIED
   heroPointsPerLevel: 1,
   // A hero levels up by himself once he has the experience (heroes.js autoLevel); the Flash client has a Level Up
@@ -947,13 +948,14 @@ const DEFAULTS = {
   // of them, each as likely as the others. res: the resources it can give (paid to the city, as the wheel's are) in one
   // of `amounts`; items: the items it can give, one at a time. Where they're found: rules.battleDrops. An amulet not
   // named here (the Aries Amulet) spins the shared wheel (itemUse.js PRIZES).
+  // (Aquarius and Taurus, the amulets of any resource, give gold too: Fox, Nov 29 2026)
   amulets: {
     'player.box.gambling.8': { res: ['food'], amounts: [5000, 10000, 15000, 20000, 25000] },                              // Virgo Amulet
     'player.box.gambling.6': { res: ['wood'], amounts: [5000, 10000, 15000, 20000, 25000] },                              // Cancer Amulet
     'player.box.gambling.7': { res: ['stone'], amounts: [5000, 10000, 15000, 20000, 25000] },                             // Leo Amulet
     'player.box.gambling.5': { res: ['iron'], amounts: [5000, 10000, 15000, 20000, 25000] },                              // Gemini Amulet
-    'player.box.gambling.1': { res: ['food', 'wood', 'stone', 'iron'], amounts: [5000, 10000, 15000, 20000, 25000] },     // Aquarius Amulet
-    'player.box.gambling.4': { res: ['food', 'wood', 'stone', 'iron'], amounts: [100000, 150000, 200000, 250000] },       // Taurus Amulet
+    'player.box.gambling.1': { res: ['food', 'wood', 'stone', 'iron', 'gold'], amounts: [5000, 10000, 15000, 20000, 25000] },   // Aquarius Amulet
+    'player.box.gambling.4': { res: ['food', 'wood', 'stone', 'iron', 'gold'], amounts: [100000, 150000, 200000, 250000] },     // Taurus Amulet
     // Pisces Amulet: Beginner, Primary, Intermediate, Senior or Master Guidelines
     'player.box.gambling.2': { items: ['consume.2.a', 'consume.2.b', 'consume.2.b.1', 'consume.2.c', 'consume.2.c.1'] },
   },

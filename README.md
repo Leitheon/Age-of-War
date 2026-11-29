@@ -127,8 +127,8 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   Bans tab also refuses new sign-ups from it (and its subdomains) until the tab lets them in again.
 - **Zodiac amulets** (`rules.amulets`, `rules.battleDrops`): the Virgo, Cancer, Leo and Gemini Amulets spin the
   Wheel of Fortune for 5,000-25,000 food, lumber, stone or iron (by 5,000), found at lakes, grasslands and swamps,
-  forests, deserts and hills; the Aquarius Amulet for 5,000-25,000 of any of the four, at any valley (10% at level 1
-  to 100% at 10); the Taurus Amulet for 100,000-250,000 of any of the four and the Pisces Amulet for Beginner to
+  forests, deserts and hills; the Aquarius Amulet for 5,000-25,000 of any of the four or gold, at any valley (10% at level
+  1 to 100% at 10); the Taurus Amulet for 100,000-250,000 of any of the four or gold and the Pisces Amulet for Beginner to
   Master Guidelines, at NPC cities 5-10 (5% to 30%). Each prize is as likely as the others; their descriptions say
   so. A drop can be limited to kinds of valley (`valleyTypes`).
 - **Wheel of Fortune**: the Aries wheel has no Bronze Key (`rules.wheel.exclude`), and every board fills the
@@ -304,7 +304,8 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   finish the work, whatever the lord owns; Instant Complete uses only the lord's own items.
 - **Level-1 stats**: the Inn and the Feasting Hall show each hero's level-1 politics, attack and intelligence in
   brackets, without points or gear ("140 (90)"). An ordinary hero's base is his level-1 stats and the points his
-  level brought are his to spend again with Holy Water, as a historic hero's.
+  level brought are his to spend again with Holy Water, as a historic hero's. An Inn hero's base stats are each 20 to
+  75, rolled evenly (`rules.innHeroBase`), his level's points on top in proportion.
 - **Recruit Hero**: the pink gem button above the two beside the lord's portrait opens Recruit Hero, as in the live
   game: pick the hero's portrait, name him, roll politics, attack and intelligence (lock up to two, reset 3 times a
   day free, then gold), and a Legendary Ring makes the hero. The Acquire Historic City quests (City Expansion) give a Legendary Ring each for capturing a
