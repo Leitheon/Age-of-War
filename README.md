@@ -140,6 +140,7 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   spreadsheet. Valleys a lord holds can count or not; a taken tile is never the one found.
 - **Hero upkeep** (`rules.heroSalaryPerLevel`): 2 gold an hour per hero level, 90% less than the client's 20, as the
   web client's Inn and hero window show.
+- **Holy Water** sells for 100 gold each (`rules.webShop.prices`; it was 200,000).
 - **Historic Cities** show their introductions from the client's own city list. Each of the 16 states has its capital,
   8 level 14s and 121 level 12s (every 18 tiles from 9,9: Olathe at 99,99 beside Washington, D.C.), and every Historic
   City has flats on all sides, except where another Historic City is (`rules.historic.flatRing`).

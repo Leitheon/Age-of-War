@@ -552,6 +552,7 @@ const DEFAULTS = {
       // Fox's prices for items the shop sold at the table's (Nov 27 2026): the medal boxes (were 800,000, 1,400,000 and
       // 2,400,000 gold), The Lost Armor Script (was 80,000), the three hero books, two teleporters, Bernini's Hammer and
       // Speech Text.
+      'hero.reset.1': 0.01,              // Holy Water: 100 gold (Fox, Nov 29 2026; was 20 coins, 200,000 gold)
       'player.box.special.1': 50,        // Junior Medal Box (500,000 gold)
       'player.box.special.2': 200,       // Medium Medal Box (2,000,000)
       'player.box.special.3': 500,       // Senior Medal Box (5,000,000)
