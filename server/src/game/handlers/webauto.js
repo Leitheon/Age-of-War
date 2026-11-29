@@ -6,7 +6,9 @@
 //   city, marching and queued together) gets an even share of what the city can pay for, across its Barracks.
 //
 // Coordinated Attacks (automation.*): an attack preset (troops of each type) for each valley level and NPC city
-//   level, and the levels ticked to farm. While it's on, each free army slot of the Rally Spot sends the preset with
+//   level, shared by all of the lord's cities (p.autoPresets; Fox, Nov 29 2026: "Attack presets for the automated
+//   attack function should be shared between cities"), and each city's own levels ticked to farm, on/off, heroes
+//   left out and options. While it's on, each free army slot of the city's Rally Spot sends the preset with
 //   a free hero (not one left out) at the nearest unheld valley (of the types allowed) or NPC city of a ticked level.
 //   Its reports go to the Automation tab (or nowhere, with No Report), a valley it takes can be given up at once,
 //   and it finds less treasure (rules.automation.dropShare).
@@ -102,12 +104,22 @@ module.exports = (game, H) => {
   };
 
   // ---------- coordinated attacks ----------
-  const auto = c => c.automation || (c.automation = { valley: [], npc: [], checked: [], autoAbandonValley: false, noReport: false, enabled: false, excluded: [] });
-  const presetOf = (a, slot) => slot < 10 ? row12(a.valley[slot], MAX_PRESET) : row12(a.npc[slot - 10], MAX_PRESET);
+  const auto = c => c.automation || (c.automation = { checked: [], autoAbandonValley: false, noReport: false, enabled: false, excluded: [] });
+  // The lord's presets. Before they were shared each city kept its own: the first time, each level takes the first
+  // city's (in founding order) that has one for it, and the cities' copies go.
+  const presets = p => {
+    if (!p.autoPresets){
+      const cities = game.castlesOf(p), pick = (k, i) => (cities.map(c => c.automation?.[k]?.[i]).find(r => Array.isArray(r) && r.some(x => Number(x) > 0)) || []);
+      p.autoPresets = { valley: Array.from({ length: 10 }, (_, i) => row12(pick('valley', i), MAX_PRESET)), npc: Array.from({ length: 10 }, (_, i) => row12(pick('npc', i), MAX_PRESET)) };
+      for (const c of cities) if (c.automation){ delete c.automation.valley; delete c.automation.npc; }
+    }
+    return p.autoPresets;
+  };
+  const presetOf = (p, slot) => { const s = presets(p); return slot < 10 ? row12(s.valley[slot], MAX_PRESET) : row12(s.npc[slot - 10], MAX_PRESET); };
   const sum = r => r.reduce((s, x) => s + x, 0);
   const autoReply = (c, p) => {
-    const a = auto(c);
-    return { valley: Array.from({ length: 10 }, (_, i) => row12(a.valley[i], MAX_PRESET)), npc: Array.from({ length: 10 }, (_, i) => row12(a.npc[i], MAX_PRESET)),
+    const a = auto(c), s = presets(p);
+    return { valley: Array.from({ length: 10 }, (_, i) => row12(s.valley[i], MAX_PRESET)), npc: Array.from({ length: 10 }, (_, i) => row12(s.npc[i], MAX_PRESET)),
       checked: Array.from({ length: 20 }, (_, i) => (a.checked[i] ? 1 : 0)), autoAbandonValley: !!a.autoAbandonValley, noReport: !!a.noReport, enabled: !!a.enabled,
       marchLimit: game.armies.rallyLevel(c) ? game.armies.troopLimit(c, p, false, game.now()) : 0,
       heroes: game.heroes.list(c).filter(h => h.status !== HERO_STATUS.SEIZED).map(h => ({ id: h.id, name: h.name, level: h.level, excluded: (a.excluded || []).includes(h.id) })),
@@ -117,15 +129,18 @@ module.exports = (game, H) => {
   H['automation.saveConfig'] = (conn, d, cmd) => {
     const c = game.castleOr(conn, cmd, d.castleId); if (!c) return;
     const a = auto(c), p = conn.player;
-    if (Array.isArray(d.valley)) a.valley = Array.from({ length: 10 }, (_, i) => row12(d.valley[i], MAX_PRESET));
-    if (Array.isArray(d.npc)) a.npc = Array.from({ length: 10 }, (_, i) => row12(d.npc[i], MAX_PRESET));
+    const s = presets(p);
+    if (Array.isArray(d.valley)) s.valley = Array.from({ length: 10 }, (_, i) => row12(d.valley[i], MAX_PRESET));
+    if (Array.isArray(d.npc)) s.npc = Array.from({ length: 10 }, (_, i) => row12(d.npc[i], MAX_PRESET));
     if (Array.isArray(d.checked)) a.checked = Array.from({ length: 20 }, (_, i) => !!Number(d.checked[i]));
     if (d.autoAbandonValley !== undefined) a.autoAbandonValley = !!d.autoAbandonValley;
     if (d.noReport !== undefined) a.noReport = !!d.noReport;
     if (Array.isArray(d.valleyTypesOff)) p.autoValleyTypesOff = [...new Set(d.valleyTypesOff.map(Number).filter(t => VALLEY_TYPES.includes(t)))];
-    // A ticked level needs a preset, within the march limit.
+    // A ticked level needs a preset, within this city's march limit; a preset emptied unticks its level in every city
+    // (one too big for another city's Rally Spot stays ticked there and waits: findTarget passes it over).
     const limit = game.armies.rallyLevel(c) ? game.armies.troopLimit(c, p, false, game.now()) : 0;
-    a.checked = a.checked.map((on, i) => on && sum(presetOf(a, i)) > 0 && (!limit || sum(presetOf(a, i)) <= limit));
+    a.checked = a.checked.map((on, i) => on && sum(presetOf(p, i)) > 0 && (!limit || sum(presetOf(p, i)) <= limit));
+    for (const x of game.castlesOf(p)) if (x !== c && x.automation?.checked) x.automation.checked = x.automation.checked.map((on, i) => on && sum(presetOf(p, i)) > 0);
     game.store.touch();
     game.reply(conn, cmd, autoReply(c, p));
   };
@@ -154,7 +169,7 @@ module.exports = (game, H) => {
     const limit = game.armies.troopLimit(c, p, false, now), off = new Set(p.autoValleyTypesOff || []);
     const ready = Array.from({ length: 20 }, (_, i) => {
       if (!a.checked[i]) return null;
-      const pre = presetOf(a, i), n = sum(pre);
+      const pre = presetOf(p, i), n = sum(pre);
       if (!n || n > limit || pre.some((x, k) => x > (c.troops[field(ORDER[k])] || 0))) return null;
       return pre;
     });

@@ -5041,6 +5041,24 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       const ex = ask('automation.setHeroExcluded', { heroId: hero.id, excluded: true });
       ok(ex.ok === 1 && G.castlesOf(pa)[0].automation.excluded.includes(hero.id), 'a hero can be left out of Coordinated Attacks');
       ask('automation.setEnabled', { enabled: false });
+      // The presets are the lord's, shared by all his cities (Fox, Nov 29 2026: "Attack presets for the automated attack
+      // function should be shared between cities"); each city keeps its own ticks, on/off and heroes left out.
+      { const c2 = G.createCastle(pa, { name: 'Autoy Two' });
+        const ask2 = (cmd, data) => { replies.length = 0; G.handle(conn, cmd, { ...data, castleId: c2.id, packageId: 1 }); return replies.find(r => r.cmd === cmd)?.data; };
+        const seen2 = ask2('automation.getConfig', {});
+        const vp = Array.from({ length: 10 }, (_, i) => i === 2 ? [0, 0, 0, 0, 0, 150, 0, 0, 0, 0, 0, 0] : Array(12).fill(0));
+        const sv2 = ask2('automation.saveConfig', { valley: vp, npc: npcPreset, checked: Array(20).fill(0) });
+        const seen1 = ask('automation.getConfig', {});
+        // emptying a preset in one city unticks that level in the others
+        const cleared = ask2('automation.saveConfig', { npc: Array.from({ length: 10 }, () => Array(12).fill(0)) }), c1ticks = city.automation.checked[10];
+        ok(seen2.npc[0][1] === 100 && sv2.ok === 1 && seen1.valley[2][5] === 150 && seen1.npc[0][1] === 100 && seen1.checked[10] === 1 && seen2.checked[10] === 0
+          && !city.automation.excluded.includes(undefined) && city.automation.excluded.includes(hero.id) && !(c2.automation.excluded || []).length && cleared.ok === 1 && c1ticks === false,
+          'Coordinated Attacks presets are shared by all of a lord\'s cities: a preset saved in one shows in the other; each city keeps its own ticked levels and heroes left out; a preset emptied unticks its level everywhere');
+        // a lord whose cities each had their own presets: each level takes the first city's that has one
+        city.automation.valley = vp; city.automation.npc = []; c2.automation.valley = [];
+        c2.automation.npc = Array.from({ length: 10 }, (_, i) => i === 3 ? [0, 0, 0, 0, 0, 0, 0, 0, 0, 900, 0, 0] : Array(12).fill(0));
+        delete pa.autoPresets; const mig = ask('automation.getConfig', {});
+        ok(mig.valley[2][5] === 150 && mig.npc[3][9] === 900 && !('valley' in city.automation) && !('npc' in c2.automation), 'presets kept per city before carry over to the shared ones (each level from the first city that had one)'); }
 
       // The Battle Calculator, raising a barbarian city on a held flat, castle skins, mail attachments, the banner.
       const calc = ask('army.calcBattle', { attacker: { troops: { archer: 3000 }, mt: 10, heroAtt: 80, heroLdr: 60 }, defender: { troops: { militia: 200 }, walls: 3, forts: { trap: 50 } } });
