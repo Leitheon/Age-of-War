@@ -1228,6 +1228,16 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         ok(!ep && (city.valleys || []).includes(flat) && !oc.valleys.includes(flat) && /took/.test(rp?.title || ''),
           `No Capture leaves battles with lords alone: a flat another lord holds is taken as usual (${rp?.title})` + (ep ? ': ' + ep : ''));
         city.valleys = city.valleys.filter(v => v !== flat); delete db.tiles[flat]; }
+      // Giving up a valley leaves it full again at once (Fox, Nov 29 2026: "manually abandoning a valley should also
+      // reset the troops in it"), not with the garrison the battle that took it left.
+      { city.troops.lightCavalry = 10000; if (db.npc) delete db.npc[flat];
+        const rc = await c.call('army.newArmy', { castleId: city.id, newArmyBean: { missionType: 5, heroId: hero.id, targetPoint: flat, troops: { lightCavalry: 10000 }, resource: {}, restTime: 0 } });
+        for (let i = 0; i < 200 && Object.values(db.armies).some(a => a.playerId === me.id); i++) await new Promise(res => setTimeout(res, 100));
+        const took = (city.valleys || []).includes(flat), beaten = !!db.npc?.[flat];
+        const gu = await c.call('field.giveUpField', { fieldId: flat });
+        const st3 = G.npc.state(db, world.tileAt(srv.store, flat), Date.now()), full3 = G.npc.full(world.tileAt(srv.store, flat), Date.now());
+        ok(rc.ok === 1 && took && beaten && gu.ok === 1 && !(city.valleys || []).includes(flat) && !db.npc?.[flat] && st3.fresh && JSON.stringify(st3.troops) === JSON.stringify(full3.troops),
+          'a valley given up is at full strength again at once, not left with the garrison the battle that took it left' + (rc.ok === 1 ? '' : ': ' + rc.errorMsg)); }
       // At loyalty 0 the city isn't taken: its hero is a prisoner in the attacking city, and the city starts afresh.
       let other = null;
       for (let d = 1; d < 40 && other == null; d++) for (let dy = -d; dy <= d && other == null; dy++) for (let dx = -d; dx <= d && other == null; dx++){

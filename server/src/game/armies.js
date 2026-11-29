@@ -1139,6 +1139,10 @@ class ArmyLogic {
     const t = world.tileAt(this.g.store, fieldId);
     c.valleys = c.valleys.filter(v => v !== fieldId);
     delete this.db.tiles[fieldId];
+    // A valley given up is full again at once: its troops and defenses as a fresh valley's, not what the battle that
+    // took it left (which would grow back over an hour) (Fox, Nov 29 2026: "manually abandoning a valley should also
+    // reset the troops in it").
+    if (this.db.npc) delete this.db.npc[fieldId];
     return { bean: this.fieldBean(t) };
   }
   fieldBean(t){ return { id: t.id, type: t.type, level: t.level, name: t.type === world.T.FLAT ? 'Flat' : VALLEY_NAME[t.type] || 'Valley', statu: 0, armys: [] }; }

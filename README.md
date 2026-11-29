@@ -143,6 +143,8 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
 - **Holy Water** sells for 100 gold each (`rules.webShop.prices`; it was 200,000).
 - **Coordinated Attacks** leave a valley or NPC city they beat full again for the next wave (troops, defenses and
   goods), as No Capture does; they still take valleys and, at 0 loyalty, NPC cities.
+- **Giving up a valley** (or a flat) leaves it at full strength at once, not with the garrison the battle that took it
+  left.
 - **Academy tooltips** open just under the mouse (above it near the bottom of the screen) and follow it, scaled with
   the game's UI, and show each research's bonus now and at the next level as the server applies it (Agriculture
   +10% then +20%; Military Science and Metal Casting as training time taken off, -19% then -27.1%). Required
