@@ -17,6 +17,7 @@
 const world = require('./world');
 const { netOf } = require('./security');
 const { centsRate, centsText } = require('./nocents');
+const mapscan = require('./mapscan');
 // The item table's categories (the shop's tabs: webshop.js), in English.
 const ITEM_KIND = { '宝物': 'Items', '加速': 'Speed-ups', '生产': 'Production', '宝箱': 'Chests', '计谋': 'Stratagems', '材料': 'Materials' };
 const KINDS = ['Items', 'Speed-ups', 'Production', 'Chests', 'Stratagems', 'Materials', 'Hero items', 'Equipment', 'Other'];
@@ -494,6 +495,46 @@ class AdminPage {
       ${pages > 1 ? `<p>Pages: ${Array.from({ length: pages }, (_, i) => nav(i + 1)).join(' ')}</p>` : ''}`;
   }
   // The same list as a spreadsheet file (UTF-8 with a byte-order mark, so Excel reads the names right).
+  // The Map scanner (mapscan.js; Fox, Nov 29 2026: "I need a map scanner. I need to find a flat that has an adjacent
+  // level 1 forest and level 1 hill"). A form (a free flat next to a level 1 forest and a level 1 hill, by default);
+  // nothing is scanned until it's sent.
+  mapOpts(q){
+    const fresh = !q.get('go'), cond = n => ({ kind: q.get(`n${n}k`) ?? (fresh ? ['forest', 'hill', ''][n - 1] : ''), level: q.get(`n${n}l`) ?? (fresh && n < 3 ? '1' : '') });
+    const num0 = k => { const v = String(q.get(k) ?? '').trim(); return v === '' ? null : Math.floor(Number(v)); };
+    const x = num0('x'), y = num0('y');
+    return { go: !fresh, find: q.get('find') || 'flat', findLevel: q.get('flv') || '', near: [1, 2, 3].map(cond), radius: q.get('radius') || '1', days: q.get('days') || '10',
+      held: !!q.get('held'), from: Number.isFinite(x) && Number.isFinite(y) ? { x: ((x % 800) + 800) % 800, y: ((y % 800) + 800) % 800 } : null, within: q.get('within') || '' };
+  }
+  mapView(q, now){
+    const o = this.mapOpts(q), K = mapscan.KIND_NAMES;
+    const kindSel = (name, v, blank) => `<select name="${name}">${blank ? `<option value="">${blank}</option>` : ''}${Object.entries(K).map(([k, l]) => `<option value="${k}"${k === v ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
+    const lvSel = (name, v) => `<select name="${name}"><option value="">any level</option>${Array.from({ length: 10 }, (_, i) => `<option value="${i + 1}"${String(i + 1) === String(v) ? ' selected' : ''}>level ${i + 1}</option>`).join('')}</select>`;
+    const form = `<form method="get"><input type="hidden" name="view" value="map"><input type="hidden" name="go" value="1">
+      <p>Find a free ${kindSel('find', o.find)} ${lvSel('flv', o.findLevel)}</p>
+      <p>with, ${`<select name="radius">${[[1, 'next to it'], [2, 'within 2 tiles'], [3, 'within 3 tiles']].map(([v, l]) => `<option value="${v}"${String(v) === String(o.radius) ? ' selected' : ''}>${l}</option>`).join('')}</select>`}:</p>
+      ${o.near.map((c, i) => `<p style="margin-left:18px">${kindSel(`n${i + 1}k`, c.kind, i ? '(nothing more)' : '(nothing)')} ${lvSel(`n${i + 1}l`, c.level)}</p>`).join('')}
+      <p>on <select name="days"><option value="1"${o.days === '1' ? ' selected' : ''}>today</option><option value="10"${o.days !== '1' ? ' selected' : ''}>any day in the next 10</option></select>
+        <label><input type="checkbox" name="held" value="1"${o.held ? ' checked' : ''}> count valleys a lord holds</label></p>
+      <p>Nearest to X <input name="x" size="4" value="${o.from ? o.from.x : ''}"> Y <input name="y" size="4" value="${o.from ? o.from.y : ''}"> within <input name="within" size="4" value="${esc(o.within)}" placeholder="any"> tiles (all blank: the whole map)</p>
+      <button>Scan the map</button></form>
+      <p class="dim">Free valleys and flats go up a level every day at the daily reset (10 back to 1), all together, so two valleys whose levels differ today always differ, and ones that match are at a given level once every 10 days: "any day" finds those and says when. Valleys a lord holds keep their level. A tile that's taken (a city or a held valley) is never the one found.</p>`;
+    if (!o.go) return `<h2>Map scanner</h2>${form}`;
+    const t0 = Date.now(), r = mapscan.scan(this.g, { ...o, near: o.near.filter(c => c.kind) }, now), ms = Date.now() - t0;
+    const whenTxt = x => x.day === 0 ? 'Now' : `From ${when(x.at)} UTC (in ${x.day} day${x.day === 1 ? '' : 's'})`;
+    const asked = o.near.filter(c => c.kind).map(c => `${c.level ? `a level ${c.level} ` : 'a '}${K[c.kind].toLowerCase()}`).join(' and ');
+    return `<h2>Map scanner</h2>${form}
+      <h3>${num(r.total)} free ${K[o.find].toLowerCase()}${r.total === 1 ? '' : 's'}${asked ? ` ${r.radius === 1 ? 'next to' : `within ${r.radius} tiles of`} ${asked}` : ''}${o.days === '1' ? ' today' : ' on a day in the next 10'}</h3>
+      <p class="dim">${r.total > r.results.length ? `The ${o.from ? 'nearest' : 'first'} ${num(r.results.length)} are shown. ` : ''}Scanned in ${num(ms)} ms. <a href="${esc(this.url({ ...Object.fromEntries(q), format: 'csv' }))}">Download them all as a spreadsheet file (.csv)</a></p>
+      ${r.results.length ? `<table><tr><th>${esc(K[o.find])}</th><th>State</th>${o.from ? '<th>Distance</th>' : ''}<th>Around it</th><th>When</th></tr>${r.results.map(x => `<tr><td class="nw"><b>${x.x},${x.y}</b>${o.findLevel ? ` <span class="dim">level ${x.level}</span>` : ''}</td><td>${esc(x.zone)}</td>${o.from ? `<td>${x.dist.toFixed(1)}</td>` : ''}
+        <td>${x.tiles.map(t => `${esc(t.kind)} ${t.level} at ${t.x},${t.y}${t.held ? ' <span class="b bad">held</span>' : ''}`).join('<br>')}</td><td class="nw">${whenTxt(x)}</td></tr>`).join('')}</table>` : '<p>None found. Try any day in the next 10, a wider radius, or another level.</p>'}`;
+  }
+  mapCsv(q){
+    const o = this.mapOpts(q), r = mapscan.scan(this.g, { ...o, near: o.near.filter(c => c.kind), limit: 1000 }, this.g.now());
+    const cell = v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
+    const lines = [['X', 'Y', 'State', 'Distance', 'Around it', 'From (UTC)'].join(',')];
+    for (const x of r.results) lines.push([x.x, x.y, x.zone, x.dist == null ? '' : x.dist.toFixed(1), x.tiles.map(t => `${t.kind} ${t.level} at ${t.x},${t.y}`).join('; '), x.day === 0 ? 'now' : when(x.at)].map(cell).join(','));
+    return { body: lines.join('\r\n') + '\r\n', type: 'text/csv; charset=utf-8', filename: 'age-of-war-map-scan.csv' };
+  }
   itemsCsv(q){
     const cell = v => { const t = String(v ?? ''); return /[",\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
     const lines = [['ID', 'Name', 'Kind', 'What it does', 'Opens to', 'Gold shop price'].join(',')];
@@ -587,6 +628,7 @@ class AdminPage {
   page(q){
     const g = this.g, now = g.now(), ok = q.get('t') === this.tok;
     if (q.get('view') === 'items' && q.get('format') === 'csv' && !q.get('_post')) return this.itemsCsv(q);
+    if (q.get('view') === 'map' && q.get('format') === 'csv' && !q.get('_post')) return this.mapCsv(q);
     let note = q.get('note') ? `<p class="note">${esc(q.get('note'))}</p>` : '';
     if (q.get('_post')){
       if (!ok) note = '<p class="note bad">That form had expired (the server restarted). Try again.</p>';
@@ -601,8 +643,8 @@ class AdminPage {
     }
     const view = q.get('view') || 'home';
     const body = view === 'accounts' ? this.accounts(q, now) : view === 'player' ? this.player(q, now) : view === 'alts' ? this.alts(now)
-      : view === 'activity' ? this.activity(q) : view === 'bans' ? this.bans(now) : view === 'audit' ? this.audit() : view === 'wipe' ? this.wipe() : view === 'backups' ? this.backupsView() : view === 'gifts' ? this.giftsView(q, now) : view === 'items' ? this.itemsView(q) : this.home(now);
-    const nav = [['home', 'Overview'], ['accounts', 'Accounts'], ['alts', 'Linked accounts'], ['activity', 'Activity'], ['bans', 'Bans'], ['audit', 'Audit log'], ['items', 'Items'], ['gifts', 'Gifts'], ['backups', 'Backups'], ['wipe', 'Fresh start']]
+      : view === 'activity' ? this.activity(q) : view === 'bans' ? this.bans(now) : view === 'audit' ? this.audit() : view === 'wipe' ? this.wipe() : view === 'backups' ? this.backupsView() : view === 'gifts' ? this.giftsView(q, now) : view === 'items' ? this.itemsView(q) : view === 'map' ? this.mapView(q, now) : this.home(now);
+    const nav = [['home', 'Overview'], ['accounts', 'Accounts'], ['alts', 'Linked accounts'], ['activity', 'Activity'], ['bans', 'Bans'], ['audit', 'Audit log'], ['items', 'Items'], ['map', 'Map'], ['gifts', 'Gifts'], ['backups', 'Backups'], ['wipe', 'Fresh start']]
       .map(([v, l]) => this.link({ view: v }, l, v === view ? 'tab on' : 'tab')).join('');
     return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Server admin</title><style>
       body{font:14px Arial,sans-serif;background:#1d1a16;color:#eee;margin:0;padding:20px 24px 60px}h1{margin:0 0 4px;font-size:22px}h2{color:#e6c27a;font-size:18px;margin:26px 0 10px}h3{color:#e6c27a;font-size:15px;margin:22px 0 8px}

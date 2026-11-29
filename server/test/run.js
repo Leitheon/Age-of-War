@@ -2059,6 +2059,9 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           && A.treasure('valley', 1, () => 0.099, 0, 'hill').filter(f => AMU(f.id)).length === 2 && A.treasure('valley', 1, () => 0.1, 0, 'hill').filter(f => AMU(f.id)).length === 0
           && !A.treasure('npc', 4, () => 0).some(f => AMU(f.id)) && A.treasure('npc', 5, () => 0.049).filter(f => AMU(f.id)).length === 2 && A.treasure('npc', 5, () => 0.05).filter(f => AMU(f.id)).length === 0,
           'amulets drop from their own kinds of valley (10% at level 1 to 100% at 10), Taurus and Pisces from NPC cities 5-10 (5% to 30%)');
+        // Coordinated Attacks (automation) find half as much: each thing found is kept half the time (Fox, Nov 29 2026).
+        { const many = Array.from({ length: 4000 }, () => ({ id: 'player.box.gambling.1', n: 1 })), kept = A.autoShare({ auto: {} }, many).length, own = A.autoShare({}, many).length;
+          ok(kept > 1800 && kept < 2200 && own === 4000, `a Coordinated Attack keeps about half of what it finds (${kept} of 4,000), a lord's own attack all of it`); }
         ok(names('npc', 10, 0.55) === 'Delicate gem' && names('npc', 10, 0.999) === '' && names('pvp', 0, 0.099) === 'Aries Amulet' && names('pvp', 0, 0.1) === ''
           && A.treasure('npc', 10, () => 0.59, 10).length === 1 && A.treasure('npc', 10, () => 0.65, 10).length === 1 && A.treasure('npc', 10, () => 0.67, 10).length === 0,
           'each item drops at its own chance from the table, raised by the treasure bonus');
@@ -4402,6 +4405,20 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         'the admin page shows the overview, a player\'s addresses, browsers and linked accounts; a form with the page\'s token bans (and his browsers), one without it does nothing; the ban is in the audit log' + (Object.values(parts).every(Boolean) ? '' : ` (off: ${Object.keys(parts).filter(k => !parts[k]).join(', ')}; ${home.status} ${page.status} ${acted.status} ${String(home.body).slice(0, 200)})`));
       S.unban(altAcc); S.unbanKey('device', DEV1);
       {
+        // The Map scanner (Fox, Nov 29 2026: "I need to find a flat that has an adjacent level 1 forest and level 1 hill"):
+        // what it finds checks out tile by tile, on the day it says, and a lord's city isn't found.
+        const form = String((await get('/admin?view=map')).body);
+        const scanUrl = '/admin?view=map&go=1&find=flat&n1k=forest&n1l=1&n2k=hill&n2l=1&radius=1&days=10&x=400&y=400';
+        const page = String((await get(scanUrl)).body), csv = await get(scanUrl + '&format=csv');
+        const res = require('../src/game/mapscan').scan(G, { find: 'flat', near: [{ kind: 'forest', level: 1 }, { kind: 'hill', level: 1 }], radius: 1, days: 10, from: { x: 400, y: 400 } });
+        const okTiles = res.results.slice(0, 30).every(r => { const at = G.now() + r.day * 86400000, me = world.tileAt(G.store, world.idOf(r.x, r.y), at);
+          return me.type === world.T.FLAT && !G.db.tiles[me.id] && r.tiles.length === 2 && r.tiles.every(t => { const n = world.tileAt(G.store, world.idOf(t.x, t.y), at), d = Math.max(Math.min(Math.abs(t.x - r.x), 800 - Math.abs(t.x - r.x)), Math.min(Math.abs(t.y - r.y), 800 - Math.abs(t.y - r.y)));
+            return d === 1 && n.level === 1 && n.type === (t.kind === 'Forest' ? world.T.FOREST : world.T.HILL); }); });
+        const city0 = Object.values(G.db.castles)[0], cxy = world.xy(city0.fieldId);
+        const onCity = require('../src/game/mapscan').scan(G, { find: 'flat', near: [], radius: 1, days: 1, from: cxy, within: 0.5 }).results;
+        ok(/Map scanner/.test(form) && !/free flats? next to/.test(form) && /free flats next to a level 1 forest and a level 1 hill on a day in the next 10/.test(page) && res.total > 0 && okTiles
+          && /^X,Y,State,Distance,Around it,From/.test(String(csv.body)) && /attachment/.test(csv.headers['content-disposition'] || '') && !onCity.some(r => r.x === cxy.x && r.y === cxy.y),
+          `the Map scanner finds free flats next to a level 1 forest and a level 1 hill on the day it says (${res.total} on this map), lists them nearest first and as a spreadsheet; a city's spot isn't one`);
         // Restart lord and Delete account (Fox, Nov 28 2026: "how can I delete someone's account so they can restart?"
         // ... "do both"). Leaver hosts an alliance with Stayer, has an army marching at Stayer, a war with him, a web
         // market offer and a gift already had.

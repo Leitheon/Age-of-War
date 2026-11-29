@@ -684,8 +684,7 @@ class ArmyLogic {
     // Treasure (rules.battleDrops, Fox's drop table): medals, gear materials, gems and scripts from NPC cities,
     // Historic Cities and valleys, amulets and teleporters from lords' cities.
     // (Coordinated Attacks find less: rules.automation.dropShare of what a lord's own attack would)
-    const share = a.auto ? Math.max(0, Math.min(1, g.rules.automation?.dropShare ?? 0.5)) : 1;
-    const found = this.battleTreasure(p, tile, dc, r, now).filter(() => share >= 1 || Math.random() < share);
+    const found = this.autoShare(a, this.battleTreasure(p, tile, dc, r, now));
     if (found.length){ for (const f of found) g.items.add(p, f.id, f.n); g.pushItems(p, found.map(f => f.id)); }
     if (dc) this.repairForts(dp, defender.forts, fortsAfter);
     if (!dc && tile.type === world.T.NPC) Object.assign(fortsAfter, g.npc.repair(tile, defender.forts || {}, fortsAfter));
@@ -1061,6 +1060,12 @@ class ArmyLogic {
       const need = [won.hh.needQuest && 'accept the hero\'s quest at the Inn', won.hh.needPortrait && 'hold the hero\'s portrait (Enquire Details at the Inn)'].filter(Boolean);
       add(`${won.hh.hero.name} got away`, `${won.hh.hero.name} has left for another NPC city. To capture a historic hero, ${need.join(' and ')} before you take the city.`);
     } else if (won.hh?.full || won.npcHero) add(`${(won.hh?.hero || won.npcHero).name} got away`, g.rules.prisonersNeedNoSeat ? 'Holding a prisoner takes a Feasting Hall, and there was none to hold the hero.' : 'Your Feasting Halls had no empty seat to hold the hero.');
+  }
+  // A Coordinated Attack keeps each thing found only rules.automation.dropShare of the time (0.5: every drop rate halved;
+  // Fox, Nov 29 2026: "all drop rates are 1/2 if the user is using the automation farming feature").
+  autoShare(a, found, rnd = Math.random){
+    const share = a?.auto ? Math.max(0, Math.min(1, this.g.rules.automation?.dropShare ?? 0.5)) : 1;
+    return share >= 1 ? found : found.filter(() => rnd() < share);
   }
   // What a won battle turns up (rules.battleDrops, Fox's drop table): [{ id, n }], each item rolled on its own.
   // kind: 'valley' | 'npc' | 'historic' | 'pvp'; level: the valley's or NPC city's 1-10, the Historic City's 12-18

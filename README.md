@@ -134,6 +134,10 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
 - **Wheel of Fortune**: the Aries wheel has no Bronze Key (`rules.wheel.exclude`), and every board fills the
   client's 24 places exactly (it left four blank, and a prize won could be off the board), and its amulet
   picker lists them in two columns that fit the window.
+- **Map scanner** (the admin page's Map tab): finds free flats (or any kind of tile, at a level) with tiles of the
+  kinds and levels asked for next to them (or within 2 or 3 tiles), today or on any day in the next 10 (free valleys
+  and flats go up a level a day together, so it says on which day they match), nearest first from a point, also as a
+  spreadsheet. Valleys a lord holds can count or not; a taken tile is never the one found.
 - **Historic Cities** show their introductions from the client's own city list. Each of the 16 states has its capital,
   8 level 14s and 121 level 12s (every 18 tiles from 9,9: Olathe at 99,99 beside Washington, D.C.), and every Historic
   City has flats on all sides, except where another Historic City is (`rules.historic.flatRing`).
