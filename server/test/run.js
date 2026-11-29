@@ -738,6 +738,11 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       const js = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
       const a = js.indexOf('const r1=1,i1=2'), END = 'return{type:a,level:r,power:4,name:""}}', b = js.indexOf(END, a) + END.length;
       const cl = new Function(js.slice(a, b) + ';return { v1, av };')();
+      // The web client's troop stats (Barracks and troop tooltips) are the game data the battles use (Fox, Nov 29 2026:
+      // "Cataphracts should have 80 range, not 100"; five troops were wrong).
+      { const tm = js.match(/cv=(\{2:\{life:[^;]*?pop:8\}\})/), cv = tm && new Function('return ' + tm[1])();
+        const wrong = cv ? Object.values(srv.game.data.troops).filter(t => { const c = cv[t.id] || {}; return c.life !== t.life || c.atk !== t.attack || c.def !== t.defence || c.rng !== t.range || c.pop !== t.population; }).map(t => t.name.trim()) : ['(table not found)'];
+        ok(!wrong.length && cv[10].rng === 80, `the web client shows every troop's stats as battles use them (Cataphract range ${cv?.[10]?.rng}, life ${cv?.[10]?.life})` + (wrong.length ? ': wrong for ' + wrong.join(', ') : '')); }
       ok(js.includes('(ue==="server.CastleUpdate"||ue==="server.CastleFieldUpdate")&&(clearTimeout(Y),Y=setTimeout(ae,250))'),
         'the web map asks for the city\'s valleys again when one is taken, lost or given up (server.CastleFieldUpdate), so it shows at once');
       cl.v1({ seed: String(srv.store.db.seed), size: world.SIZE, resetDay: 0, historic: [...world.historicEntries()].map(([, h]) => ({ x: h.x, y: h.y, level: h.level, power: h.powerLevel, name: h.name })), flatRing: world.flatRing() });
