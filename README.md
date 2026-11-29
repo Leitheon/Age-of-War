@@ -143,6 +143,10 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
 - **Holy Water** sells for 100 gold each (`rules.webShop.prices`; it was 200,000).
 - **Coordinated Attacks** leave a valley or NPC city they beat full again for the next wave (troops, defenses and
   goods), as No Capture does; they still take valleys and, at 0 loyalty, NPC cities.
+- **Academy tooltips** open just under the mouse (above it near the bottom of the screen) and follow it, scaled with
+  the game's UI, and show each research's bonus now and at the next level as the server applies it (Agriculture
+  +10% then +20%; Military Science and Metal Casting as training time taken off, -19% then -27.1%). Required
+  buildings show their names (Farm Lv2, not Building 7).
 - **Historic Cities** show their introductions from the client's own city list. Each of the 16 states has its capital,
   8 level 14s and 121 level 12s (every 18 tiles from 9,9: Olathe at 99,99 beside Washington, D.C.), and every Historic
   City has flats on all sides, except where another Historic City is (`rules.historic.flatRing`).

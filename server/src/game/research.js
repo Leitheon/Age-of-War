@@ -23,15 +23,29 @@ class ResearchLogic {
     }
     return { buildings, techs, items: [], food: d.food, wood: d.wood, stone: d.stone, iron: d.iron, gold: d.gold, population: 0, time: this.seconds(p, techId, Math.min(L, 10), this.mayorBonus ? this.mayorBonus(c) : 0), destructTime: 0 };
   }
-  bean(c, p, techId){
+  // What a level of a research does, in percent, as this server applies it (the web Academy's tooltip shows the
+  // current and next level's, Fox, Nov 29 2026): Military Science and Metal Casting take a step off the training
+  // time a level (rules.militaryScienceStep 0.9: 10%, 19%, 27.1% ...), Construction off the build time, Stockpile
+  // multiplies the Warehouses' capacity by its step a level (1.1: +10%, +21% ...); the others add the research
+  // table's effect (Agriculture +10% a level, Military Tradition +5% ...).
+  effectOf(techId, L){
+    if (!(L > 0)) return 0;
+    const R = this.rules, step = { 8: R.militaryScienceStep, 5: R.metalCastingStep ?? R.militaryScienceStep, 17: R.constructionStep, 15: R.stockpileStep }[techId];
+    if (step) return Math.round((techId === 15 ? Math.pow(step, L) - 1 : 1 - Math.pow(step, L)) * 1000) / 10;
+    return Number(this.data.techs[techId]?.levels[Math.min(L, 10) - 1]?.effect) || 0;
+  }
+  // o.effects: also the current and next level's effect (effect, nextEffect: null at level 10), for the web client.
+  bean(c, p, techId, o = {}){
     const L = this.castle.techLevel(p, techId), r = p.research, busy = !!r;
     const cond = this.condition(c, p, techId, Math.min(L + 1, 10));
     const met = cond.buildings.every(b => b.successFlag) && cond.techs.every(t => t.successFlag);
     const mine = r && r.techId === techId;
-    return { typeId: techId, level: L, avalevel: this.castle.level(c, TYPE.ACADEMY), castleId: mine ? r.castleId : c.id, permition: met && !busy && L < 10,
+    const b = { typeId: techId, level: L, avalevel: this.castle.level(c, TYPE.ACADEMY), castleId: mine ? r.castleId : c.id, permition: met && !busy && L < 10,
       conditionBean: cond, upgradeing: !!mine, startTime: mine ? r.startTime : 0, endTime: mine ? r.endTime : 0, help: 0, enhancedstarlv: 0 };
+    if (o.effects){ b.effect = this.effectOf(techId, L); b.nextEffect = L < 10 ? this.effectOf(techId, L + 1) : null; }
+    return b;
   }
-  list(c, p){ return Object.keys(this.data.techs).map(Number).sort((a, b) => a - b).map(id => this.bean(c, p, id)); }
+  list(c, p, o = {}){ return Object.keys(this.data.techs).map(Number).sort((a, b) => a - b).map(id => this.bean(c, p, id, o)); }
 
   start(c, p, techId, now){
     if (!this.data.techs[techId]) return [-1, 'Unknown research.'];

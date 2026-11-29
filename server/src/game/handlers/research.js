@@ -4,7 +4,7 @@ module.exports = (game, H) => {
   const { research } = game;
   H['tech.getResearchList'] = (conn, d, cmd) => {
     const c = game.castleOr(conn, cmd, d.castleId); if (!c) return;
-    game.reply(conn, cmd, { academyCount: game.logic.level(c, 25) ? 1 : 0, acailableResearchBeans: research.list(c, conn.player) });
+    game.reply(conn, cmd, { academyCount: game.logic.level(c, 25) ? 1 : 0, acailableResearchBeans: research.list(c, conn.player, { effects: !!conn.web }) });
   };
   H['tech.research'] = (conn, d, cmd) => {
     const c = game.castleOr(conn, cmd, d.castleId); if (!c) return;

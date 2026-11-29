@@ -593,6 +593,16 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       const s0 = at(0), s100 = at(100), s1000 = at(1000);
       G.logic.hooks.mayor = hook; pl.techs = saved;
       ok(Math.round(s0) === 78 && Math.round(s100) === 68 && Math.round(s1000) === 19, `a mayor's attack speeds training, 13% per 100 points (swordsmen ${s0.toFixed(0)} s, ${s100.toFixed(0)} s, ${s1000.toFixed(0)} s)`);
+      // The web Academy's tooltip: each topic's current and next level's bonus as the server applies it (Fox, Nov 29
+      // 2026); the Flash client's list stays as it was.
+      const wr = [], webList = () => { wr.length = 0; G.handle({ id: 'rt-web', web: true, player: pl, ip: 'test', closed: false, send: (cmd, data) => wr.push({ cmd, data }), close(){} }, 'tech.getResearchList', { castleId: castle.id }); return wr.find(m => m.cmd === 'tech.getResearchList')?.data.acailableResearchBeans || []; };
+      pl.techs = { ...saved, 8: 2, 15: 1, 9: 10 };
+      const wl = webList(), wb = id => wl.find(t => t.typeId === id) || {};
+      pl.techs = saved;
+      ok(wb(1).effect === 10 && wb(1).nextEffect === 20 && wb(8).effect === 19 && wb(8).nextEffect === 27.1 && wb(15).effect === 10 && wb(15).nextEffect === 21
+        && wb(17).effect === 0 && wb(17).nextEffect === 10 && wb(9).effect === 50 && wb(9).nextEffect === null && wb(5).effect === 0 && wb(5).nextEffect === 10
+        && !('effect' in list[0]) && !('nextEffect' in list[0]),
+        `the web Academy gets each research's bonus now and at the next level (Agriculture 1: ${wb(1).effect}% then ${wb(1).nextEffect}%; Military Science 2 takes ${wb(8).effect}% off training, 3 would take ${wb(8).nextEffect}%; Stockpile 1: +${wb(15).effect}% then +${wb(15).nextEffect}%; Military Tradition 10: ${wb(9).effect}%, no next); the Flash client's list has no such fields`);
     }
 
     // Building requirements from the wiki's building pages: Town Hall 3 needs Walls 1, the Walls need a level 2
