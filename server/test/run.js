@@ -289,7 +289,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
     {
       // m3.76: the debug menu sets research, gear levels and gear stars.
       const G = srv.game, eq = G.equipment, me = srv.store.db.players[p.playerInfo.id], had = new Set(c.inbox);
-      const saved = { techs: { ...(me.techs || {}) }, gear: me.gear ? JSON.parse(JSON.stringify(me.gear)) : undefined, research: me.research, gearResearch: me.gearResearch };
+      const saved = { techs: { ...(me.techs || {}) }, gear: me.gear ? JSON.parse(JSON.stringify(me.gear)) : undefined, researches: JSON.parse(JSON.stringify(me.researches || {})), gearResearch: me.gearResearch };
       const maxed = (await get(`/coins?from=game&user=Tester&tech=all&tl=10&gear=all&gl=10&star=all&sl=15`)).body.toString();
       ok(Object.keys(G.data.techs).every(id => me.techs[id] === 10) && eq.types().length === 14 && eq.types().every(t => eq.level(me, t) === 10 && eq.star(me, t) === (t === 3 ? 0 : 15))
         && eq.setStars(me) === 15 && /Star set: <b>15<\/b>/.test(maxed) && /Max everything/.test(maxed),
@@ -476,7 +476,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       ok(/<h2>Server speed<\/h2>/.test(speed) && /keeping up|held things up/.test(speed) && sum.all.n > cmdsBefore && sum.cmds.some(x => x.cmd === 'tech.getResearchList')
         && sum.sent.n > 0 && perf.art.missing === miss0 + 2 && sum.loop && sum.tick.n > 0,
         `the debug menu shows Server speed: commands answered and how fast, stalls, the tick, saving, messages sent and art (${sum.all.n} commands, slowest ${Math.round(sum.all.max)} ms)`);
-      me.techs = saved.techs; if (saved.gear) me.gear = saved.gear; else delete me.gear; me.research = saved.research ?? null; me.gearResearch = saved.gearResearch ?? null;
+      me.techs = saved.techs; if (saved.gear) me.gear = saved.gear; else delete me.gear; me.researches = saved.researches || {}; me.gearResearch = saved.gearResearch ?? null;
       c.inbox = c.inbox.filter(m => had.has(m) || !['server.ResourceUpdate', 'server.HeroUpdate'].includes(m.cmd));
     }
 
@@ -603,6 +603,27 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         && wb(17).effect === 0 && wb(17).nextEffect === 10 && wb(9).effect === 50 && wb(9).nextEffect === null && wb(5).effect === 0 && wb(5).nextEffect === 10
         && !('effect' in list[0]) && !('nextEffect' in list[0]),
         `the web Academy gets each research's bonus now and at the next level (Agriculture 1: ${wb(1).effect}% then ${wb(1).nextEffect}%; Military Science 2 takes ${wb(8).effect}% off training, 3 would take ${wb(8).nextEffect}%; Stockpile 1: +${wb(15).effect}% then +${wb(15).nextEffect}%; Military Tradition 10: ${wb(9).effect}%, no next); the Flash client's list has no such fields`);
+      // Each city's Academy researches on its own (Fox, Nov 29 2026: "cant research in 2nd city acts like something is
+      // already being researched"): one topic at a time in a city, a topic in one city at a time.
+      { const R = G.research, keepR = JSON.parse(JSON.stringify(pl.researches || {})), keepB = JSON.parse(JSON.stringify(cc.buildings)), res0 = { ...cc.res }, techs0 = { ...pl.techs };
+        cc.buildings[6].level = 5; cc.buildings[1990] = { typeId: 7, level: 5, status: 0 }; cc.buildings[1991] = { typeId: 4, level: 5, status: 0 };   // Academy 5, a Farm and a Sawmill
+        const c2 = { ...JSON.parse(JSON.stringify(cc)), id: cc.id + 777777, name: 'Second' };
+        for (const x of [cc, c2]) Object.assign(x.res, { food: 1e7, wood: 1e7, stone: 1e7, iron: 1e7, gold: 1e7 });
+        pl.researches = {}; pl.techs = { ...techs0, 1: 1, 2: 0 };
+        const now = Date.now(), name = id => G.data.techs[id].name.trim();
+        const a1 = R.start(cc, pl, 2, now), a2 = R.start(c2, pl, 1, now);   // Lumbering in the first city, Agriculture in the second
+        const c3 = { ...JSON.parse(JSON.stringify(c2)), id: cc.id + 888888 }, same = R.start(c3, pl, 2, now), busy = R.start(cc, pl, 3, now);
+        const l2 = R.list(c2, pl), by2 = id => l2.find(t => t.typeId === id) || {};
+        const shown = by2(2).upgradeing && by2(2).castleId === cc.id && by2(1).upgradeing && by2(1).castleId === c2.id && !by2(3).permition;
+        const cancel2 = R.cancel(pl, { [c2.id]: c2 }, c2.id), left = R.running(pl).map(r => r.techId).join();
+        R.inCity(pl, cc.id).endTime = now - 1; const done = R.completeDue(pl, now);
+        ok(!a1 && !a2 && /Lumbering is already being researched in another/.test(same?.[1]) && /already researching Lumbering/.test(busy?.[1]) && shown && !cancel2 && left === '2'
+          && done.length === 1 && pl.techs[2] === 1 && !R.running(pl).length,
+          `each city's Academy researches on its own: ${name(2)} in one city and ${name(1)} in another at once; the same topic in a second city and a second topic in a busy city are refused; the other cities' research shows as under way; cancelling or finishing one leaves the other`);
+        pl.researches = keepR; cc.buildings = keepB; Object.assign(cc.res, res0); pl.techs = techs0;
+        // (an older save's single research moves into the city list)
+        const old = { techs: {}, research: { techId: 3, level: 1, castleId: 5, startTime: 1, endTime: 2, cost: {} } }; R.all(old);
+        ok(!('research' in old) && old.researches[5]?.techId === 3, 'a research saved before this version carries over'); }
     }
 
     // Building requirements from the wiki's building pages: Town Hall 3 needs Walls 1, the Walls need a level 2

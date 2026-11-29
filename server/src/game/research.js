@@ -1,5 +1,8 @@
 'use strict';
-// Academy research. Research is shared by all of a lord's cities and runs one topic at a time.
+// Academy research. What a lord learns counts in every city, and each city's Academy researches on its own: one
+// topic at a time in a city, a topic in one city at a time (Fox, Nov 29 2026: a second city couldn't research while
+// the first was; the client's Academy lists the lord's other cities' research projects beside its own, as live ran
+// them side by side). p.researches: { castleId: { techId, level, castleId, startTime, endTime, cost } }.
 // Costs, times and effects come from the client's research table.
 const { TYPE } = require('./castle');
 
@@ -34,22 +37,35 @@ class ResearchLogic {
     if (step) return Math.round((techId === 15 ? Math.pow(step, L) - 1 : 1 - Math.pow(step, L)) * 1000) / 10;
     return Number(this.data.techs[techId]?.levels[Math.min(L, 10) - 1]?.effect) || 0;
   }
+  // The lord's research under way, by city (an older save's single p.research moves into it).
+  all(p){
+    if (p.research){ p.researches = { ...(p.researches || {}), [p.research.castleId]: p.research }; }
+    if ('research' in p) delete p.research;
+    return p.researches || (p.researches = {});
+  }
+  running(p){ return Object.values(this.all(p)); }
+  inCity(p, castleId){ return this.all(p)[castleId] || null; }
+  ofTech(p, techId){ return this.running(p).find(r => Number(r.techId) === Number(techId)) || null; }
   // o.effects: also the current and next level's effect (effect, nextEffect: null at level 10), for the web client.
+  // A topic under way anywhere shows as researching, in its own city (castleId); this city's Academy takes no other
+  // topic while it researches one.
   bean(c, p, techId, o = {}){
-    const L = this.castle.techLevel(p, techId), r = p.research, busy = !!r;
+    const L = this.castle.techLevel(p, techId), here = this.inCity(p, c.id), r = this.ofTech(p, techId);
     const cond = this.condition(c, p, techId, Math.min(L + 1, 10));
     const met = cond.buildings.every(b => b.successFlag) && cond.techs.every(t => t.successFlag);
-    const mine = r && r.techId === techId;
-    const b = { typeId: techId, level: L, avalevel: this.castle.level(c, TYPE.ACADEMY), castleId: mine ? r.castleId : c.id, permition: met && !busy && L < 10,
-      conditionBean: cond, upgradeing: !!mine, startTime: mine ? r.startTime : 0, endTime: mine ? r.endTime : 0, help: 0, enhancedstarlv: 0 };
+    const b = { typeId: techId, level: L, avalevel: this.castle.level(c, TYPE.ACADEMY), castleId: r ? r.castleId : c.id, permition: met && !here && !r && L < 10,
+      conditionBean: cond, upgradeing: !!r, startTime: r ? r.startTime : 0, endTime: r ? r.endTime : 0, help: 0, enhancedstarlv: 0 };
     if (o.effects){ b.effect = this.effectOf(techId, L); b.nextEffect = L < 10 ? this.effectOf(techId, L + 1) : null; }
     return b;
   }
   list(c, p, o = {}){ return Object.keys(this.data.techs).map(Number).sort((a, b) => a - b).map(id => this.bean(c, p, id, o)); }
 
   start(c, p, techId, now){
+    techId = Number(techId);
     if (!this.data.techs[techId]) return [-1, 'Unknown research.'];
-    if (p.research) return [-17, 'Your scholars are already researching something.'];
+    const here = this.inCity(p, c.id), there = this.ofTech(p, techId), name = id => String(this.data.techs[id]?.name || 'research').trim();
+    if (here) return [-17, `This city's Academy is already researching ${name(here.techId)}.`];
+    if (there) return [-17, `${name(techId)} is already being researched in another of your cities.`];
     const L = this.castle.techLevel(p, techId) + 1;
     if (L > 10) return [-36, 'That research is complete.'];
     const cond = this.condition(c, p, techId, L);
@@ -57,21 +73,26 @@ class ResearchLogic {
     if (miss) return [-8, miss.typeId ? `Requires ${this.castle.typeName(miss.typeId)} level ${miss.level}.` : `Requires ${this.data.techs[miss.id].name} level ${miss.level}.`];
     for (const k of ['food', 'wood', 'stone', 'iron', 'gold']) if (c.res[k] < cond[k]) return [-1, `Not enough ${k === 'wood' ? 'lumber' : k}.`];
     for (const k of ['food', 'wood', 'stone', 'iron', 'gold']) c.res[k] -= cond[k];
-    p.research = { techId, level: L, castleId: c.id, startTime: now, endTime: now + cond.time * 1000, cost: cond };
+    this.all(p)[c.id] = { techId, level: L, castleId: c.id, startTime: now, endTime: now + cond.time * 1000, cost: cond };
     return null;
   }
-  cancel(p, castlesById){
-    const r = p.research; if (!r) return [-26, 'Nothing is being researched.'];
+  // Cancel a city's research (castleId; without one, the only one under way), part of its cost back to that city.
+  cancel(p, castlesById, castleId = null){
+    const all = this.all(p), list = Object.values(all);
+    const r = castleId != null ? all[castleId] : list.length === 1 ? list[0] : null;
+    if (!r) return [-26, 'Nothing is being researched.'];
     const c = castlesById[r.castleId];
     if (c) for (const k of ['food', 'wood', 'stone', 'iron', 'gold']) c.res[k] += Math.floor(r.cost[k] * this.rules.researchCancelRefundRate);
-    p.research = null;
+    delete all[r.castleId];
     return null;
   }
+  // Every research that has finished: its level is the lord's. Returns them ([] if none).
   completeDue(p, now){
-    const r = p.research; if (!r || r.endTime > now) return null;
-    p.techs[r.techId] = r.level; p.research = null;
-    return r;
+    const done = [];
+    for (const r of this.running(p)) if (r.endTime <= now){ p.techs[r.techId] = Math.max(p.techs[r.techId] || 0, r.level); delete p.researches[r.castleId]; done.push(r); }
+    return done;
   }
+  nextEnd(p){ return Math.min(Infinity, ...this.running(p).map(r => r.endTime)); }
 }
 
 module.exports = { ResearchLogic };

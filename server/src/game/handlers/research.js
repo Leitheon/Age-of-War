@@ -17,20 +17,22 @@ module.exports = (game, H) => {
   };
   H['tech.cancelResearch'] = (conn, d, cmd) => {
     const c = game.castleOr(conn, cmd, d.castleId); if (!c) return;
-    const techId = conn.player.research?.techId;
-    const err = research.cancel(conn.player, game.db.castles);
+    const techId = research.inCity(conn.player, c.id)?.techId;
+    const err = research.cancel(conn.player, game.db.castles, c.id);
     if (err) return game.fail(conn, cmd, err[0], err[1]);
     game.store.touch(); game.reply(conn, cmd, {});
     if (techId) game.push(conn.player.id, 'server.AcademyResearchUpdate', { castleId: c.id, researchBean: research.bean(c, conn.player, techId) });
     game.pushResources(c);
   };
   H['tech.getCoinsNeed'] = (conn, d, cmd) => {
-    const r = conn.player.research, left = r ? Math.max(0, r.endTime - game.now()) : 0;
+    // (the city's research, else the soonest to finish)
+    const p = conn.player, r = (d.castleId != null && research.inCity(p, Number(d.castleId))) || research.running(p).sort((a, b) => a.endTime - b.endTime)[0], left = r ? Math.max(0, r.endTime - game.now()) : 0;
     game.reply(conn, cmd, { coinsNeed: left ? game.items.coinsFor(left) : 0 });
   };
   H['tech.speedUpResearch'] = (conn, d, cmd) => {
     const c = game.castleOr(conn, cmd, d.castleId); if (!c) return;
-    const p = conn.player, r = p.research, now = game.now();
+    // (this city's research; from a city with none, the only one under way, as one research at a time used to be)
+    const p = conn.player, all = research.running(p), r = research.inCity(p, c.id) || (all.length === 1 ? all[0] : null), now = game.now();
     if (!r) return game.fail(conn, cmd, -26, 'Nothing is being researched.');
     const left = Math.max(0, r.endTime - now);
     const s = game.items.speedup(p, d.itemId, left, game.items.coinsFor(left));

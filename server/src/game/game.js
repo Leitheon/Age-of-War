@@ -224,7 +224,7 @@ class Game {
       // (gear research is instant: one started under timed research finishes on the first tick)
       if (p.gearResearch && this.equipment?.instant() && p.gearResearch.endTime > this.now()){ p.gearResearch.endTime = this.now(); this.store.touch?.(); }
       p.items = p.items || {}; p.buffs = p.buffs || {}; p.techs = p.techs || {};
-      if (p.research === undefined) p.research = null;
+      this.research.all(p);   // (p.researches; an older save's p.research moves into it)
     }
     // 0.3.13: prestige for what older saves already built, and the starter packages (quests ask you to open them).
     for (const p of Object.values(this.db.players)){
@@ -698,16 +698,17 @@ class Game {
       for (const pc of this.castlesOf(p)) for (const h of this.heroes.list(pc)) if (h.gear && Object.keys(h.gear).length) this.pushHero(pc, h, 2);
       this.store.touch();
     }
-    const r = this.research.completeDue(p, now);
-    if (r) p.prestige = (p.prestige || 0) + this.quests.prestigeFor(this.data.techs[r.techId]?.levels[r.level - 1], 1, p);
-    if (r){
+    const done = p ? this.research.completeDue(p, now) : [];
+    for (const r of done){
+      p.prestige = (p.prestige || 0) + this.quests.prestigeFor(this.data.techs[r.techId]?.levels[r.level - 1], 1, p);
       this.push(p.id, 'server.ResearchCompleteUpdate', { castleId: r.castleId, typeId: r.techId, level: r.level });
       const rc = this.db.castles[r.castleId];
       if (rc) this.push(p.id, 'server.AcademyResearchUpdate', { castleId: rc.id, researchBean: this.research.bean(rc, p, r.techId) });
     }
+    const r = done.length > 0;
     if (changed.length || trained || r){ this.store.touch(); if (notify) this.pushResources(c); }
   }
-  nextDue(c){ const p = this.playerOf(c); return Math.min(this.logic.nextDue(c), this.buildQueue.due(c), this.troops.nextDue(c), this.forts.nextDue(c), p?.research ? p.research.endTime : Infinity, p?.gearResearch ? p.gearResearch.endTime : Infinity); }
+  nextDue(c){ const p = this.playerOf(c); return Math.min(this.logic.nextDue(c), this.buildQueue.due(c), this.troops.nextDue(c), this.forts.nextDue(c), p ? this.research.nextEnd(p) : Infinity, p?.gearResearch ? p.gearResearch.endTime : Infinity); }
   tick(){
     const now = this.now();
     for (const c of Object.values(this.db.castles)) if (this.nextDue(c) <= now) this.completeDue(c, true);
@@ -947,7 +948,7 @@ class Game {
         else {
           p.techs = p.techs || {};
           for (const id of ids){ if (L) p.techs[id] = L; else delete p.techs[id]; }
-          if (p.research && ids.includes(p.research.techId) && p.research.level <= L) p.research = null;
+          for (const r of this.research.running(p)) if (ids.includes(Number(r.techId)) && r.level <= L) delete p.researches[r.castleId];
           changed.tech = true;
           said.push(`<p class="ok">${ids.length > 1 ? 'All research' : esc(this.data.techs[ids[0]].name.trim())} is now level ${L}. Reopen the Academy to see it.</p>`);
           this.log.info(`Owner page: set ${p.name}'s research ${techRaw} to ${L}`);

@@ -145,6 +145,9 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   goods), as No Capture does; they still take valleys and, at 0 loyalty, NPC cities.
 - **Giving up a valley** (or a flat) leaves it at full strength at once, not with the garrison the battle that took it
   left.
+- **Research in every city**: each city's Academy researches on its own, so cities research different topics at the
+  same time (one topic at a time in a city; a topic in one city at a time). What's learnt counts everywhere. The
+  Academy lists your other cities' research under Other academy research projects.
 - **Academy tooltips** open just under the mouse (above it near the bottom of the screen) and follow it, scaled with
   the game's UI, and show each research's bonus now and at the next level as the server applies it (Agriculture
   +10% then +20%; Military Science and Metal Casting as training time taken off, -19% then -27.1%). Required
