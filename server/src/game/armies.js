@@ -661,6 +661,10 @@ class ArmyLogic {
     // No Capture is for battles against the game only (Fox): a lord's city, or a valley or flat a lord holds, is
     // fought for as usual.
     const noCap = !!a.noCapture && !dc && !tile.ownerCastle;
+    // Coordinated Attacks (automation) leave a valley or NPC city they beat as No Capture does: troops, defenses and
+    // goods full again for the next wave (Fox, Nov 29 2026). They still take a valley (given up at once with Auto
+    // Abandon Valley) and an NPC city at 0 loyalty, as a lord's own attack does.
+    const refresh = (noCap || !!a.auto) && !dc && !tile.ownerCastle;
     // Loot and valley capture.
     let loot = null, captured = false;
     if (r.attackerWon){
@@ -707,7 +711,7 @@ class ArmyLogic {
     if (dc){ dc.troops = cityLeft; dc.forts = fortsAfter; g.pushTroops(dc); g.pushResources(dc); g.push(dp.id, 'server.FortificationsUpdate', { castleId: dc.id, fortification: g.beans.forts(dc) }); }
     // (No Capture: troops, defenses and goods full again for the next wave, its loyalty as the attack left it; at 0,
     // all of it afresh)
-    else if (noCap && r.attackerWon){
+    else if (refresh && r.attackerWon && !conquest?.city){
       if (conquest?.freed){ if (this.db.npc) delete this.db.npc[tile.id]; }
       else { const f = g.npc.full(tile, now); g.npc.save(this.db, tile, { ...npcState, troops: f.troops, forts: f.forts, res: f.res }, now); }
     }

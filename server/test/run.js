@@ -1199,6 +1199,17 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       ok(!e1 && !e2 && flat != null && !(city.valleys || []).includes(flat) && (city.valleys || []).length === held && rf?.title === 'Attack Reports' && /isAttackSuccess="true"/.test(rf.content)
         && rn?.title === 'Attack Reports' && Math.floor(st.loyalty) < loyBefore && JSON.stringify(st.troops) === JSON.stringify(full.troops),
         `No Capture: a won attack on a flat leaves it unclaimed; on an NPC city it lowers the loyalty (${loyBefore} to ${Math.floor(st?.loyalty)}) without taking it; both are "Attack Reports" and the target's troops are full again` + (e1 || e2 ? ': ' + (e1 || e2) : ''));
+      // Coordinated Attacks refresh what they beat the same way (Fox, Nov 29 2026: "should be resetting the troops of the
+      // valley's and NPC's being hit the same as the no capture button does").
+      { city.troops.lightCavalry = 10000;
+        const loy0 = loyaltyOf(npcTile);
+        const ra = await c.call('army.newArmy', { castleId: city.id, newArmyBean: { missionType: 5, heroId: hero.id, targetPoint: npcTile, troops: { lightCavalry: 10000 }, resource: {}, restTime: 0 } });
+        const arm = Object.values(db.armies).find(x => x.playerId === me.id && x.target === npcTile);
+        if (arm) arm.auto = { noReport: true, abandon: false };
+        for (let i = 0; i < 200 && Object.values(db.armies).some(x => x.playerId === me.id); i++) await new Promise(res => setTimeout(res, 100));
+        const st2 = db.npc[npcTile], full2 = G.npc.full(world.tileAt(srv.store, npcTile), Date.now());
+        ok(ra.ok === 1 && !!arm && JSON.stringify(st2?.troops) === JSON.stringify(full2.troops) && Math.floor(st2.loyalty) < loy0,
+          `a Coordinated Attack leaves the NPC city it beat with its troops full again, as No Capture does (loyalty ${loy0} to ${Math.floor(st2?.loyalty)})` + (ra.ok === 1 ? '' : ': ' + ra.errorMsg)); }
       // ...but not against a lord (PvP): a flat another lord holds is taken as usual.
       { const owner = G.createPlayer({ name: 'FlatOwner' }, { userName: 'FlatOwner' }), oc = G.castlesOf(owner)[0], ft = world.tileAt(srv.store, flat);
         db.tiles[flat] = { type: ft.type, level: ft.level, ownerCastle: oc.id }; oc.valleys = [...(oc.valleys || []), flat];
