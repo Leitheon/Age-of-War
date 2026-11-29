@@ -132,7 +132,7 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   Master Guidelines, at NPC cities 5-10 (5% to 30%). Each prize is as likely as the others; their descriptions say
   so. A drop can be limited to kinds of valley (`valleyTypes`).
 - **Wheel of Fortune**: the Aries wheel has no Bronze Key (`rules.wheel.exclude`), and every board fills the
-  client's 24 places exactly (it left four blank, and a prize won could be off the board)), and its amulet
+  client's 24 places exactly (it left four blank, and a prize won could be off the board), and its amulet
   picker lists them in two columns that fit the window.
 - **Historic Cities** show their introductions from the client's own city list. Each of the 16 states has its capital,
   8 level 14s and 121 level 12s (every 18 tiles from 9,9: Olathe at 99,99 beside Washington, D.C.), and every Historic
