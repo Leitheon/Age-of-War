@@ -155,6 +155,11 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   Swordsman attack 100, Transporter life 700, defence 60, range 10, Battering Ram defence 160, range 600.
 - **Coordinated Attacks presets** are shared by all of a lord's cities ("Attack Presets (all cities)"); each city
   still ticks its own levels, turns itself on or off and chooses its heroes.
+- **Battle report subjects** are one line, just the outcome and the place for each side ("Victory at Hill Lv.2
+  (18,440)", "Defeat at ..."), with no finds, loyalty or captures (those are in the report); the web client's
+  Reports list keeps subjects on one line. An army reaching a place that's already yours turns home without a report.
+- **Siege engines** need Metal Casting, as live: Ballista Barracks 9, Metal Casting 5, Archery 6; Battering Ram
+  Barracks 9, Metal Casting 7; Catapult Barracks 10, Metal Casting 10, Archery 10 (they needed Machinery).
 - **Valley tooltips** on the web map show what retail's does: the valley's production bonus (a level 10 Lake
   "+35% Food"), with its coordinates and the distance to a tenth of a mile (every tile's distance is to a tenth now).
 - **Valleys** count for the lord, not the city: a lord holds up to 100 valleys (and flats) for each title level,

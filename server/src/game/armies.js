@@ -592,13 +592,11 @@ class ArmyLogic {
       if (bad){ if (p) report(p, { type: REPORT_TYPE.OTHER, title: `Colonization of ${this.placeName(a.target)} called off`, content: `${bad[1]} Your army is heading home.` }); return false; }
     }
     // The target became one of the lord's own (an earlier wave conquered it, or took the valley): the army lands
-    // without a fight and is recalled home (Fox).
+    // without a fight and is recalled home (Fox), with no report (Fox, Nov 30 2026: "we don't need recall reports to
+    // be generated at all").
     const ownCity = tile.type === world.T.CASTLE && this.db.castles[tile.castleId]?.playerId === p?.id;
     const ownField = tile.type !== world.T.CASTLE && tile.ownerCastle && this.db.castles[tile.ownerCastle]?.playerId === p?.id;
-    if (p && (ownCity || ownField)){
-      report(p, { type: REPORT_TYPE.OTHER, title: `Army recalled from ${this.placeName(a.target)}`, content: `${this.placeName(a.target)} is already yours, so your army landed without a fight and is heading home.` });
-      return false;
-    }
+    if (p && (ownCity || ownField)) return false;
     // A war may have ended (or a Truce begun) while the army marched.
     if (!colonize && tile.type === world.T.CASTLE && p){
       const tc = this.db.castles[tile.castleId], bad = tc && g.war.cantAttack(p, tc, now, { suppress: !!g.colonies.rising(p, tc) });
@@ -781,9 +779,12 @@ class ArmyLogic {
     // Live (Fox's Basilisk report, Oct 29 2026): an attack's report is titled "Attack Reports", whatever came of it,
     // as a scout's is "Scout Reports"; a conquest, a colonization, a taken valley and a captured hero keep their own.
     const plain = !won && !parked && !colony && !captured && !heroSeized && !won?.captive;
-    // (rules.reports.outcomeInTitle, Fox: "Victory at Barbarian's city(263,597)", "Defeat: your army was beaten at ...")
+    // rules.reports.outcomeInTitle: every battle's subject is just its outcome and place, on one line, for each side
+    // (Fox, Nov 30 2026: "I want the subject line of the battle reports to fit on 1 line and to not include item
+    // drops. Just a simple "Victory" or "Defeat" "at Hill Lv.2 (xxx,yyy)""); what came of it is in the report.
     const out = g.rules.reports?.outcomeInTitle, mine = r.attackerWon ? 'Victory' : 'Defeat', theirs = r.attackerWon ? 'Defeat' : 'Victory';
-    const atkTitle = plain ? (out ? `${mine} at ${here}` : 'Attack Reports') : `${out ? mine + ': your' : 'Your'} army ${verb}${note}`;
+    const at = String(here).replace(/\((-?\d+),(-?\d+)\)$/, ' ($1,$2)');
+    const atkTitle = out ? `${mine} at ${at}` : plain ? 'Attack Reports' : `Your army ${verb}${note}`;
     const attXml = battleXml({ ...body, injuredPer, autoHeal: this.healXml(attHeal, c), isAttack: true, won: r.attackerWon, honor: hon?.att, prestige: prestige || undefined, items: found.length ? found.map(f => (f.n > 1 ? `${f.id}=${f.n}` : f.id)).join(',') : undefined });
     report(p, { type: REPORT_TYPE.ARMY, title: atkTitle, content: attXml });
     if (won) this.conquestReports(p, won, here);
@@ -791,13 +792,13 @@ class ArmyLogic {
     // The allied troops' lords get the battle too; an army with nobody left, or in a city that changed hands, goes home.
     for (const ga of guests){
       const gp = this.db.players[ga.playerId]; if (!gp) continue;
-      report(gp, { type: REPORT_TYPE.ARMY, attack: false, title: `${out ? theirs + ': ' : ''}${p.name} attacked ${dc.name}, where your troops are stationed`, content: battleXml({ ...body, injuredPer: defInjuredPer, isAttack: false, won: r.attackerWon, back: null }) });
+      report(gp, { type: REPORT_TYPE.ARMY, attack: false, title: out ? `${theirs} at ${at}` : `${p.name} attacked ${dc.name}, where your troops are stationed`, content: battleXml({ ...body, injuredPer: defInjuredPer, isAttack: false, won: r.attackerWon, back: null }) });
       if (won || parked || !Object.values(ga.troops).some(n => n > 0)) this.sendHome(ga, now);
       g.pushArmies(gp);
     }
     if (guests.length) g.pushFriends(dp);
     const defXml = dp ? battleXml({ ...body, injuredPer: defInjuredPer, autoHeal: this.healXml(defHeal, dc), isAttack: false, won: r.attackerWon, back: null, honor: hon?.def }) : null;
-    if (dp) report(dp, { type: REPORT_TYPE.ARMY, attack: false, title: (out ? theirs + ': ' : '') + (won ? `${p.name} conquered ${dc.name}` : parked ? `${p.name} is colonizing ${dc.name}` : colony ? `${p.name} suppressed ${dc.name}'s uprising` : heroSeized ? `${p.name} attacked ${dc.name}; you captured ${hero.name}` : `${p.name} attacked ${dc.name}`), content: defXml });
+    if (dp) report(dp, { type: REPORT_TYPE.ARMY, attack: false, title: out ? `${theirs} at ${at}` : (won ? `${p.name} conquered ${dc.name}` : parked ? `${p.name} is colonizing ${dc.name}` : colony ? `${p.name} suppressed ${dc.name}'s uprising` : heroSeized ? `${p.name} attacked ${dc.name}; you captured ${hero.name}` : `${p.name} attacked ${dc.name}`), content: defXml });
     // The alliances' War Reports keep the battle, from each side (alliances.recordBattle).
     if (p) g.alliances.recordBattle({ at: now, attacker: p, defender: dp, historic: !!tile.historic, startPos: c ? this.placeName(c.fieldId) : '', targetPos: here, time: stamp(now), attXml, defXml });
     if (dp) this.logBattle(a.mission === MISSION.COLONIZE ? 'colonize' : 'attack', p, c, dp, dc, r, before, { loot: loot || undefined, conquered: won ? true : undefined }, now);

@@ -112,9 +112,11 @@ const DEFAULTS = {
     8: [['b', 2, 6], ['t', 11, 1]],                     // Transporter: Barracks 6 (the wiki's Barracks page), Logistics 1
     9: [['b', 2, 5], ['t', 13, 1]],                     // Cavalry: Barracks 5, Horseback Riding 1
     10: [['b', 2, 7], ['t', 13, 5]],                    // Cataphract: Barracks 7, Horseback Riding 5
-    11: [['b', 2, 9], ['t', 19, 5], ['t', 14, 6]],      // Ballista: Barracks 9, Machinery 5, Archery 6
-    12: [['b', 2, 9], ['t', 19, 7]],                    // Battering Ram: Barracks 9, Machinery 7
-    13: [['b', 2, 10], ['t', 19, 10], ['t', 14, 10]],   // Catapult: Barracks 10, Machinery 10, Archery 10
+    // The siege engines need Metal Casting, as live (Fox, Nov 30 2026: "ballista say lvl 5 machinery instead of metal
+    // casting"); Machinery is fortification repair (armies.js), not siege engines.
+    11: [['b', 2, 9], ['t', 5, 5], ['t', 14, 6]],       // Ballista: Barracks 9, Metal Casting 5, Archery 6
+    12: [['b', 2, 9], ['t', 5, 7]],                     // Battering Ram: Barracks 9, Metal Casting 7
+    13: [['b', 2, 10], ['t', 5, 10], ['t', 14, 10]],    // Catapult: Barracks 10, Metal Casting 10, Archery 10
   },
   // Military Science (tech 8) speeds training by its effect %. This adds a bonus per barracks level above 1.
   trainingSpeedPerBarracksLevel: 0,

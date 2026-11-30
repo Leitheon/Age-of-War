@@ -489,6 +489,10 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
     const warrior = list.troopList.find(t => t.typeId === 3), scout = list.troopList.find(t => t.typeId === 4);
     ok(list.troopList.length === 12 && warrior.permition && !scout.permition, 'barracks lists all 12 troops; Warriors unlocked, Scouts locked');
     ok(warrior.conditionBean.food === 80 && warrior.conditionBean.wood === 100 && warrior.conditionBean.iron === 50, 'Warrior cost comes from the client data');
+    { // Fox (Nov 30 2026): "ballista say lvl 5 machinery instead of metal casting". The siege engines need Metal Casting.
+      const need = id => list.troopList.find(t => t.typeId === id).conditionBean.techs.map(t => `${t.id}:${t.level}`).sort().join();
+      ok(need(11) === '14:6,5:5' && need(12) === '5:7' && need(13) === '14:10,5:10',
+        `Ballistae need Metal Casting 5 and Archery 6, Battering Rams Metal Casting 7, Catapults Metal Casting 10 and Archery 10 (${need(11)} / ${need(12)} / ${need(13)})`); }
     const train = await c.call('troop.produceTroop', { castleId: castle.id, positionId: 5, troopType: 3, num: 10, isShare: false, toIdle: false });
     ok(train.ok === 1, 'training 10 Warriors accepted');
     const queue = await c.call('troop.getProduceQueue', { castleId: castle.id });
@@ -1198,8 +1202,18 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
     // Age of War (rules.reports.outcomeInTitle): the subject says Victory or Defeat.
     { const was = G.rules.reports; G.rules.reports = { ...was, outcomeInTitle: true };
       const e9 = await hit(npcTile), r9 = await lastReport(); G.rules.reports = was;
-      ok(!e9 && /^(Victory|Defeat)( at |: )/.test(r9?.title || '') && (/isAttackSuccess="true"/.test(r9.content) === r9.title.startsWith('Victory')),
-        `a battle report's subject says Victory or Defeat ("${r9?.title}")`); }
+      ok(!e9 && /^(Victory|Defeat) at Barbarian's city \(\d+,\d+\)$/.test(r9?.title || '') && (/isAttackSuccess="true"/.test(r9.content) === r9.title.startsWith('Victory')),
+        `a battle report's subject says Victory or Defeat ("${r9?.title}")`);
+      // Fox (Nov 30 2026): "I want the subject line of the battle reports to fit on 1 line and to not include item
+      // drops. Just a simple "Victory" or "Defeat" "at Hill Lv.2 (xxx,yyy)"": a valley taken, with treasure, too.
+      const { VALLEY_RES } = require('../src/game/armies'), { x: hx, y: hy } = world.xy(city.fieldId); let vt = null;
+      for (let d = 1; d < 8 && !vt; d++) for (let dy = -d; dy <= d && !vt; dy++) for (let dx = -d; dx <= d && !vt; dx++){ const t = world.tileAt(srv.store, world.idOf(hx + dx, hy + dy)); if (VALLEY_RES[t.type] && !t.ownerCastle) vt = t; }
+      G.rules.reports = { ...was, outcomeInTitle: true };
+      const e10 = await hit(vt.id), r10 = await lastReport(); G.rules.reports = was;
+      const { x: vx, y: vy } = world.xy(vt.id), name = `${['', 'Forest', 'Desert', 'Hill', 'Swamp', 'Grassland', 'Lake'][vt.type]} Lv.${vt.level}`;
+      ok(!e10 && r10?.title === `Victory at ${name} (${vx},${vy})` && (city.valleys || []).includes(vt.id),
+        `a taken valley's subject is just "${r10?.title}"${/items="/.test(r10?.content || '') ? ' (with treasure found)' : ''}` + (e10 ? ': ' + e10 : ''));
+      if ((city.valleys || []).includes(vt.id)) G.armies.giveUp(city, vt.id); }
     {
       const at = (l, x) => A.loyaltyDrop(l, 1, () => x);
       let n = 0, l = 90; const rng = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(7);
@@ -3524,8 +3538,8 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       city.troops.lightCavalry -= 100; G.db.armies[wave.id] = wave;
       G.moveArmies(Date.now());
       const rep = G.reports.list(me).filter(r => r.id > seq0).map(r => r.title);
-      ok(G.db.armies[wave.id]?.direction === 2 && wave.troops.lightCavalry === 100 && JSON.stringify(other.troops) === JSON.stringify(before) && rep.some(t => /recalled/.test(t)) && !rep.some(t => /won|beaten/.test(t)),
-        'a wave that reaches a city already yours (an earlier wave took it) lands without a fight and heads home');
+      ok(G.db.armies[wave.id]?.direction === 2 && wave.troops.lightCavalry === 100 && JSON.stringify(other.troops) === JSON.stringify(before) && rep.length === 0,
+        'a wave that reaches a city already yours (an earlier wave took it) lands without a fight and heads home, with no report (Fox: "we don\'t need recall reports")' + (rep.length ? ': ' + rep.join(' | ') : ''));
       delete G.db.armies[wave.id]; city.troops.lightCavalry -= 20;
       other.heroes = other.heroes.filter(x => x !== h); G.heroes.list(city).push(h); G.abandonCastle(me, other, Date.now());
     }
