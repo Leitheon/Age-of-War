@@ -132,8 +132,10 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   Wheel of Fortune for 5,000-25,000 food, lumber, stone or iron (by 5,000), found at lakes, grasslands and swamps,
   forests, deserts and hills; the Aquarius Amulet for 5,000-25,000 of any of the four or gold, at any valley (10% at level
   1 to 100% at 10); the Taurus Amulet for 100,000-250,000 of any of the four or gold and the Pisces Amulet for Beginner to
-  Master Guidelines, at NPC cities 5-10 (5% to 30%). Each prize is as likely as the others; their descriptions say
-  so. A drop can be limited to kinds of valley (`valleyTypes`).
+  Ultimate Guidelines, at NPC cities 5-10 (5% to 30%). Each prize is as likely as the others, except the Pisces
+  Amulet's, which go by `weights` (Beginner 67.12%, Primary 16.78%, Intermediate 10%, Senior 5%, Master 1%, Ultimate
+  0.1%, the jackpot on the wheel's grand prize tile); their descriptions say so. A drop can be limited to kinds of
+  valley (`valleyTypes`).
 - **Wheel of Fortune**: the Aries wheel has no Bronze Key (`rules.wheel.exclude`), and every board fills the
   client's 24 places exactly (it left four blank, and a prize won could be off the board), and its amulet
   picker lists them in two columns that fit the window.

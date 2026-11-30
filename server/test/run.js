@@ -1640,7 +1640,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         const vPaid = Math.round(city.res.food - v.f0.food);
         const a = await spinOf('player.box.gambling.1'), aw = a.r.itemBeans?.[0], ab = a.r.gamblingItemsBeans || [];
         const p2 = await spinOf('player.box.gambling.2'), pw2 = p2.r.itemBeans?.[0], pb = p2.r.gamblingItemsBeans || [];
-        const GUIDE = ['consume.2.a', 'consume.2.b', 'consume.2.b.1', 'consume.2.c', 'consume.2.c.1'];
+        const GUIDE = ['consume.2.a', 'consume.2.b', 'consume.2.b.1', 'consume.2.c', 'consume.2.c.1', 'consume.2.d'];
         const tb = []; for (let i = 0; i < 40; i++) tb.push(...G.itemUse.amuletSpin(G.rules.amulets['player.box.gambling.4']).board);
         let key = 0; for (let i = 0; i < 300; i++) if (G.itemUse.spin().board.some(t => t.id === 'consume.key.1')) key++;
         // Boards fill the client's places exactly (1 grand prize, 3 middles, 4 corners, 16 others), so no tile is blank
@@ -1667,6 +1667,24 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         ok(aq.paid === 25000 && ta.paid === 250000 && aq.out.awards?.[0]?.id === 'player.box.gambling.gold' && onBoard && aqGold > 40 && aqGold < 130 && taGold > 40 && taGold < 130
           && /of food, lumber, stone, iron or gold\. Found in battles won at valleys/.test(G.data.items['player.box.gambling.1'].desc) && /250,000 of food, lumber, stone, iron or gold/.test(G.data.items['player.box.gambling.4'].desc),
           `the Aquarius and Taurus Amulets can give gold, paid to the city (${aq.paid.toLocaleString('en-US')} and ${ta.paid.toLocaleString('en-US')} on their top tiles; gold won ${aqGold} and ${taGold} times in 400 spins, about a fifth); every board 24 tiles with the prize won on it`);
+      }
+      {
+        // The Pisces Amulet by weight (Fox, Nov 30 2026: "Beginner guidelines most of the time. 8/10, Primary guidelines
+        // sometimes. 2/10, Intermediate guidelines uncommon. 1/10, Senior guidelines rare 1/20. Master guidelines should be
+        // very rare 1/100. Ultimate guidelines should be the 1/1000 jackpot").
+        const P = G.rules.amulets['player.box.gambling.2'], GUIDE = ['consume.2.a', 'consume.2.b', 'consume.2.b.1', 'consume.2.c', 'consume.2.c.1', 'consume.2.d'];
+        // (a fixed sequence of random numbers: each prize's share of [0, 1) is its weight's)
+        const N = 100000, won = {}; let i = 0; const rnd = () => ((i++ * 0.6180339887498949) % 1);
+        let boards = true;
+        for (let k = 0; k < N; k++){ const r = G.itemUse.amuletSpin(P, rnd); won[r.won.id] = (won[r.won.id] || 0) + 1;
+          if (k < 300) boards = boards && r.board.length === 24 && r.board.includes(r.won) && r.board.filter(t => t.kind === 1).length === 1 && r.board.find(t => t.kind === 1).id === 'consume.2.d'
+            && r.board.filter(t => t.id === 'consume.2.a').length === 13 && r.board.filter(t => t.id === 'consume.2.d').length === 1 && (r.won.kind === 1) === (r.won.id === 'consume.2.d'); }
+        const pct = id => (won[id] || 0) / N * 100, want = [67.12, 16.78, 10, 5, 1, 0.1];
+        const close = GUIDE.every((id, k) => Math.abs(pct(id) - want[k]) <= Math.max(0.3, want[k] * 0.1));
+        const top = G.itemUse.amuletSpin(P, () => 0.9995), low = G.itemUse.amuletSpin(P, () => 0);
+        ok(close && boards && top.won.id === 'consume.2.d' && top.won.kind === 1 && low.won.id === 'consume.2.a'
+          && /Beginner Guidelines \(67%\), Primary Guidelines \(17%\), Intermediate Guidelines \(10%\), Senior Guidelines \(5%\), Master Guidelines \(1%\) or Ultimate Guidelines \(0\.1%\)/.test(G.data.items['player.box.gambling.2'].desc),
+          `the Pisces Amulet gives Guidelines by weight (${GUIDE.map(id => `${G.data.items[id].name.replace(' Guidelines', '')} ${pct(id).toFixed(2)}%`).join(', ')}); its wheel has 13 Beginner tiles and one Ultimate, the grand prize; its text gives the odds`);
       }
       {
         // Like the live boards: 1,000,000 of a resource, cents and gear materials by 5 turn up.

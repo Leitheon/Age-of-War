@@ -78,8 +78,11 @@ const listOf = (xs, last = 'or') => xs.length < 2 ? xs.join('') : `${xs.slice(0,
 const VALLEY_NAMES = { lake: 'lakes', grassland: 'grasslands', swamp: 'swamps', forest: 'forests', desert: 'deserts', hill: 'hills', flat: 'flats' };
 // What an amulet with its own prizes gives, and where it's found (its battleDrops row: first level with a chance).
 function amuletText(a, drop, items){
+  // (weighted: each prize's chance, "Beginner Guidelines (67.1%)")
+  const W = Array.isArray(a.weights) && !a.res ? a.weights : null, tot = W ? (a.items || []).reduce((s, id, i) => s + (items[id] ? Math.max(0, Number(W[i]) || 0) : 0), 0) : 0;
+  const pct = i => { const v = Math.max(0, Number(W[i]) || 0) / tot * 100; return `${v >= 10 ? Math.round(v) : v >= 1 ? Math.round(v * 10) / 10 : Math.round(v * 100) / 100}%`; };
   const gives = a.res ? `${listOf(a.amounts.map(n => n.toLocaleString('en-US')))} ${a.res.length > 1 ? `of ${listOf(a.res.map(r => RES_NAME[r]))}` : RES_NAME[a.res[0]]}`
-    : listOf((a.items || []).map(id => String(items[id]?.name || id).trim()));
+    : listOf((a.items || []).map((id, i) => [id, i]).filter(([id, i]) => items[id] && (!W || Number(W[i]) > 0)).map(([id, i]) => String(items[id]?.name || id).trim() + (W ? ` (${pct(i)})` : '')));
   const from = [];
   const first = row => Array.isArray(row) ? row.findIndex(x => x > 0) + 1 : 0;
   if (drop?.valley){ const l = first(drop.valley); from.push(`${drop.valleyTypes ? listOf(drop.valleyTypes.map(t => VALLEY_NAMES[t] || t), 'and') : 'valleys'}${l > 1 ? ` of level ${l} and higher` : ''}`); }
@@ -224,15 +227,19 @@ class ItemUse {
     return { board, won: options[Math.floor(rnd() * options.length)] };
   }
 
-  // An amulet with its own prizes (rules.amulets): every prize equally likely; the board holds them all, then repeats
-  // to fill the wheel, the bigger prizes in the better places (a tile's kind: 1 the grand prize's place, then 4, 7
-  // and the rest, as the shared wheel's tiers).
+  // An amulet with its own prizes (rules.amulets): every prize equally likely, or as its weights say; the board holds
+  // them all, then repeats to fill the wheel (weighted, each prize's share of the rest of the tiles by its weight, so
+  // the jackpot has one tile), the bigger prizes in the better places (a tile's kind: 1 the grand prize's place, then
+  // 4, 7 and the rest, as the shared wheel's tiers).
   amuletSpin(a, rnd = Math.random){
-    const slots = this.g.rules.wheel?.slots || 24;
-    const prizes = a.res ? a.res.flatMap(r => a.amounts.map(n => ({ id: RES_TILE[r], count: n, rank: n })))
-      : (a.items || []).filter(id => this.g.data.items[id]).map((id, i) => ({ id, count: 1, rank: i }));
+    const slots = this.g.rules.wheel?.slots || 24, W = Array.isArray(a.weights) && !a.res ? a.weights : null;
+    const prizes = a.res ? a.res.flatMap(r => a.amounts.map(n => ({ id: RES_TILE[r], count: n, rank: n, w: 1 })))
+      : (a.items || []).map((id, i) => ({ id, count: 1, rank: i, w: W ? Math.max(0, Number(W[i]) || 0) : 1 })).filter(x => this.g.data.items[x.id] && x.w > 0);
     if (!prizes.length) return null;
-    const wi = Math.floor(rnd() * prizes.length), won = prizes[wi];
+    let wi;
+    if (W){ const tot = prizes.reduce((s, x) => s + x.w, 0); let r = rnd() * tot; wi = prizes.findIndex(x => (r -= x.w) < 0); if (wi < 0) wi = prizes.length - 1; }
+    else wi = Math.floor(rnd() * prizes.length);
+    const won = prizes[wi];
     // More prizes than tiles (Aquarius: five resources at five amounts, 25 on 24 tiles): the board shows the one won
     // and as many of the others as fit, picked at random, so the prize won is always on it.
     let shown = prizes;
@@ -242,6 +249,13 @@ class ItemUse {
       shown = [won, ...rest.slice(0, slots - 1)];
     }
     const tiles = [];
+    if (W && shown.length <= slots){
+      const extra = slots - shown.length, tot = shown.reduce((s, x) => s + x.w, 0), share = shown.map(x => extra * x.w / tot), n = share.map(Math.floor);
+      let left = extra - n.reduce((s, x) => s + x, 0);
+      const order = share.map((v, i) => [v - n[i], i]).sort((x, y) => y[0] - x[0]);
+      for (let k = 0; left > 0; k++, left--) n[order[k % order.length][1]]++;
+      shown.forEach((x, i) => { for (let k = 0; k <= n[i]; k++) tiles.push({ ...x }); });
+    }
     for (let i = 0; tiles.length < slots; i++) tiles.push({ ...shown[i % shown.length] });
     tiles.sort((x, y) => y.rank - x.rank);
     const w = wheelPlaces(slots), per = [w[1], w[2], w[3]];

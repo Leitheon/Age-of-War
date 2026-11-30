@@ -956,7 +956,8 @@ const DEFAULTS = {
   // Amulets with their own prizes (Fox, Nov 29 2026: "All of these amulets function the same as the aries amulet, but
   // with different drop tables"): each spins the Wheel of Fortune, whose board shows only its prizes, and lands on one
   // of them, each as likely as the others. res: the resources it can give (paid to the city, as the wheel's are) in one
-  // of `amounts`; items: the items it can give, one at a time. Where they're found: rules.battleDrops. An amulet not
+  // of `amounts`; items: the items it can give, one at a time, and weights: how likely each is (out of their sum; equal
+  // without). Where they're found: rules.battleDrops. An amulet not
   // named here (the Aries Amulet) spins the shared wheel (itemUse.js PRIZES).
   // (Aquarius and Taurus, the amulets of any resource, give gold too: Fox, Nov 29 2026)
   amulets: {
@@ -966,8 +967,12 @@ const DEFAULTS = {
     'player.box.gambling.5': { res: ['iron'], amounts: [5000, 10000, 15000, 20000, 25000] },                              // Gemini Amulet
     'player.box.gambling.1': { res: ['food', 'wood', 'stone', 'iron', 'gold'], amounts: [5000, 10000, 15000, 20000, 25000] },   // Aquarius Amulet
     'player.box.gambling.4': { res: ['food', 'wood', 'stone', 'iron', 'gold'], amounts: [100000, 150000, 200000, 250000] },     // Taurus Amulet
-    // Pisces Amulet: Beginner, Primary, Intermediate, Senior or Master Guidelines
-    'player.box.gambling.2': { items: ['consume.2.a', 'consume.2.b', 'consume.2.b.1', 'consume.2.c', 'consume.2.c.1'] },
+    // Pisces Amulet: Guidelines, by weight (weights: out of their sum; Fox, Nov 30 2026: "Beginner guidelines most of
+    // the time. 8/10, Primary guidelines sometimes. 2/10, Intermediate guidelines uncommon. 1/10, Senior guidelines rare
+    // 1/20. Master guidelines should be very rare 1/100. Ultimate guidelines should be the 1/1000 jackpot"). Those add up
+    // to more than 1, so the rare ones keep their odds (10%, 5%, 1%, 0.1%) and Beginner and Primary share the rest 8 to
+    // 2 (67.12% and 16.78%).
+    'player.box.gambling.2': { items: ['consume.2.a', 'consume.2.b', 'consume.2.b.1', 'consume.2.c', 'consume.2.c.1', 'consume.2.d'], weights: [6712, 1678, 1000, 500, 100, 10] },
   },
 
   // World map
