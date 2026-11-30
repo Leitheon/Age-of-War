@@ -3644,6 +3644,15 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       ok(top.ok === -57 && top.errorMsg === 'The building has already reached maximum level.' && top.conditionBean.food === 0 && top.conditionBean.destructTime === L.destructCondition(city, me, 7, 10).destructTime
         && top.desConditionBean.wood === d10.wood && Array.isArray(refused) && refused[0] === -57,
         'at the top level the upgrade check answers -57 "The building has already reached maximum level." and an upgrade is refused the same way');
+      { // Fox (Nov 30 2026): "I want the current output statistics and next level output to be shown on resource fields".
+        const st = (r, name) => (r.levelStats?.effects || []).find(e => e.name === name), d4 = L.levelData(7, 4), stock = 1 + L.techEffect(me, 15) / 100;
+        const mp = st(mid, 'Base production per hour'), mc = st(mid, 'Production cap'), tp = st(top, 'Base production per hour'), tc = st(top, 'Production cap');
+        const others = await c.call('castle.checkOutUpgrade', { castleId: city.id, positionId: Number(Object.entries(city.buildings).find(([, b]) => b.typeId === 31)[0]) });
+        const pub = path.join(__dirname, '..', 'public'), js = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
+        ok(mp?.value === Math.round(d3.produce * L.speed) && mp.next === Math.round(d4.produce * L.speed) && mc?.value === Math.round(d3.limit * stock) && mc.next === Math.round(d4.limit * stock)
+          && tp?.value === Math.round(d10.produce * L.speed) && tp.next === null && tc?.value === Math.round(d10.limit * stock) && tc.next === null && !others.levelStats
+          && js.includes('(G(A)||(A==null?void 0:A.ok)===-57)&&j({up:G(A)?A.conditionBean||null:null'),
+          `a resource field's window shows its base production and production cap, now and at the next level (Farm 3: ${mp?.value} → ${mp?.next} an hour, cap ${mc?.value} → ${mc?.next}; at the top, its own only)`); }
       const r14 = L.levelData(29, 14);
       ok(L.data.buildings[29].levels.length === 18 && r14 && r14.food === 819200 && r14.wood === 4915200 && r14.stone === 16384000 && r14.iron === 1228800 && r14.time === 1228800
         && r14.limit === 14 && r14.workPeople === 140000, 'the Rally Spot goes to level 18, each level past 10 doubling the one before (level 14 as on the live server)');

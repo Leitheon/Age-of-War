@@ -155,6 +155,9 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   Swordsman attack 100, Transporter life 700, defence 60, range 10, Battering Ram defence 160, range 600.
 - **Coordinated Attacks presets** are shared by all of a lord's cities ("Attack Presets (all cities)"); each city
   still ticks its own levels, turns itself on or off and chooses its heroes.
+- **Resource field windows** show the field's base production per hour and production cap (what it adds to the
+  city's limit, with Stockpile), now and at the next level: "Base production per hour: 1,500 → Lv 6: 2,100 (+600)"
+  (`castle.checkOutUpgrade` levelStats); a field at its top level shows its own.
 - **Starting resources**: a new lord's first city, a city built on a flat and a city founded with a city token start
   with 100,000 food, lumber, stone and iron (live: 5,000); gold as live (`rules.start`, `rules.buildCity.start`).
 - **Battle report subjects** are one line, just the outcome and the place for each side ("Victory at Hill Lv.2

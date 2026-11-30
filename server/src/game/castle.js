@@ -214,9 +214,25 @@ class CastleLogic {
     const destructTime = this.destructCondition(c, p, b.typeId, L).destructTime;
     const des = { buildings: [], techs: [], items: [], food: d?.food || 0, wood: d?.wood || 0, stone: d?.stone || 0, iron: d?.iron || 0, gold: 0, population: 0, time: 0, destructTime: 0 };
     const top = b.level >= Math.min(this.maxLevelOf(c, b.typeId), this.data.buildings[b.typeId]?.levels.length || this.rules.maxLevel);
+    const stats = this.levelStats(c, p, b, top), more = stats ? { levelStats: stats } : {};
     if (top) return { ok: ERR.MAX_LEVEL, errorMsg: MAX_LEVEL_MSG,
-      conditionBean: { buildings: [], techs: [], items: [], food: 0, wood: 0, stone: 0, iron: 0, gold: 0, population: 0, time: 0, destructTime }, desConditionBean: des };
-    return { ok: 1, conditionBean: { ...this.condition(c, p, b.typeId, b.level + 1), destructTime }, desConditionBean: des };
+      conditionBean: { buildings: [], techs: [], items: [], food: 0, wood: 0, stone: 0, iron: 0, gold: 0, population: 0, time: 0, destructTime }, desConditionBean: des, ...more };
+    return { ok: 1, conditionBean: { ...this.condition(c, p, b.typeId, b.level + 1), destructTime }, desConditionBean: des, ...more };
+  }
+  // What a resource field gives, now and at the next level (Fox, Nov 30 2026: "I want the current output statistics
+  // and next level output to be shown on resource fields"): the web client's building window shows levelStats'
+  // effects as "Base production per hour: 1,500 → Lv 6: 2,100 (+600)". Base production is the field's own, before
+  // research, valleys and items; the cap is what it adds to the city's limit for its resource, with Stockpile.
+  levelStats(c, p, b, top = false){
+    const res = FIELD_RES[b.typeId]; if (!res || b.level < 1) return null;
+    const cur = this.levelData(b.typeId, b.level), nxt = top ? null : this.levelData(b.typeId, b.level + 1);
+    if (!cur) return null;
+    const stock = 1 + (p ? this.techEffect(p, TECH_STOCKPILE) : 0) / 100;
+    const prod = d => Math.round(d.produce * this.speed), cap = d => Math.round(d.limit * stock);
+    return { effects: [
+      { name: 'Base production per hour', value: prod(cur), next: nxt ? prod(nxt) : null },
+      { name: 'Production cap', value: cap(cur), next: nxt ? cap(nxt) : null },
+    ] };
   }
   // The highest level a building can reach in city c: 10, but resource fields in a Historic City go to its own
   // level (the client's caps by power level: Village 12, Town 14, Fort 16, City 18). Fox's live captures agree:
