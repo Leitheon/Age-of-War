@@ -145,14 +145,16 @@ class Market {
     this.pushShip(s, UPD.DELETE);
     g.store.touch();
   }
-  // A Merchant Fleet finishes a shipment at once. Without one, its shop price in cents is charged.
+  // A Merchant Fleet finishes a shipment at once. Without one it is bought there and then (items.need: its gold shop
+  // price with rules.noCents, else its price in cents; it was charged in cents even without cents, so free).
   speedUp(c, p, shipId, itemId = FLEET){
     const g = this.g, s = this.db().ships[Number(shipId)];
     if (!s || s.castleId !== c.id) return [-1, 'That shipment has already arrived.'];
-    const id = itemId || FLEET, price = g.data.items[id]?.price || 0, items = [];
-    if (g.items.take(p, id)) items.push(id);
-    else if (price && (p.coins || 0) >= price){ p.coins -= price; g.pushPlayerInfo(p); }
-    else return [-1, `Speeding up a shipment takes a ${g.items.name(id)}${price ? ` (${price} cents)` : ''}.`];
+    const id = itemId || FLEET, price = g.data.items[id]?.price || 0, items = [], coins0 = p.coins;
+    const no = g.items.need(p, id);
+    if (no) return [-1, g.items.whyNot || `Speeding up a shipment takes a ${g.items.name(id)}${price ? ` (${price} cents)` : ''}.`];
+    g.items.take(p, id); items.push(id);
+    if (p.coins !== coins0) g.pushPlayerInfo(p);
     this.deliver(s);
     return { items };
   }

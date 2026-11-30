@@ -5752,6 +5752,90 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       G.online.delete(giver.p.id); G.online.delete(third.p.id);
     }
     {
+      // Fox (Nov 30 2026): "check that the items that are given are correct, and that the items given function
+      // properly." Every gift link pack, opened from My Items as the web client does (shop.useGoods), against what
+      // its description says; then each item inside them, used where the web client uses it.
+      const G = srv.game, now = G.now();
+      const acct = { name: 'Opener', createdAt: now, playerId: null }; G.db.accounts.opener = acct;
+      const p = G.createPlayer(acct), c = G.castlesOf(p)[0], replies = [];
+      const conn = { id: 'opener', web: true, player: p, ip: 'test', closed: false, send: (cmd, data) => replies.push({ cmd, data }), close(){} };
+      const ask = (cmd, data) => { replies.length = 0; G.handle(conn, cmd, { ...data, castleId: c.id, packageId: 1 }); return replies.find(r => r.cmd === cmd)?.data; };
+      const RES = { Food: 'food', Lumber: 'wood', Stone: 'stone', Iron: 'iron', Gold: 'gold' };
+      // (the troop each Reinf. Pack holds, as its description names it: the Civilian's Workers to the Prinzessin's Rams)
+      const TROOP = { minor: 'peasants', lesser: 'militia', medium: 'scouter', normal: 'pikemen', greater: 'swordsmen', superior: 'archer', major: 'lightCavalry', super: 'heavyCavalry', grand: 'ballista', royal: 'batteringRam' };
+      const ITEM = { amulet: ['player.box.gambling.3', 1], exp: ['player.experience.1.a', 1], farming: ['player.resinc.1', 1], herohunting: ['consume.refreshtavern.1', 2], holywater: ['hero.reset.1', 1],
+        lumbering: ['player.resinc.2', 1], merchant: ['consume.transaction.1', 1], mining: ['player.resinc.4', 1], minspeaker: ['consume.1.a', 1], speaker: ['consume.1.a', 3], speedup: ['consume.2.a', 1] };
+      const packs = Object.keys(G.data.items).filter(i => i.startsWith('player.box.fbgift')).sort(), bad = [], seen = { res: 0, troop: 0, item: 0 };
+      for (const id of packs){
+        const it = G.data.items[id], desc = String(it.desc || ''), [, kind, size] = id.match(/^player\.box\.fbgift\.([a-z]+)(?:\.([a-z]+))?$/);
+        for (const k of ['food', 'wood', 'stone', 'iron', 'gold']) c.res[k] = 1e6;
+        c.troops = {}; for (const [i] of Object.values(ITEM)) delete p.items[i];
+        p.items[id] = 1;
+        const before = { res: { ...c.res }, items: { ...p.items } }, r = ask('shop.useGoods', { itemId: id, num: 1 });
+        const used = r?.ok === 1 && !p.items[id];
+        let good = false, what = '';
+        if (/^(food|wood|stone|iron|gold)$/.test(kind)){
+          const m = desc.match(/Includes:\s*(Food|Lumber|Stone|Iron|Gold)\s+([\d,]+)/), k = m && RES[m[1]], want = m ? Number(m[2].replace(/,/g, '')) : 0, got = k ? c.res[k] - before.res[k] : 0;
+          good = k === kind && Math.abs(got - want) < 1 + want * 0.001 && ['food', 'wood', 'stone', 'iron', 'gold'].filter(x => x !== k).every(x => Math.abs(c.res[x] - before.res[x]) < 1000);
+          what = `${k} +${Math.round(got)} (says ${want})`; seen.res++;
+        } else if (kind === 'troop'){
+          const f = TROOP[size], n = c.troops[f] || 0, others = Object.entries(c.troops).filter(([k, v]) => k !== f && v > 0);
+          good = n >= 10 && n <= 100 && !others.length && new RegExp(`10 - 100 ${G.data.troops[Object.keys(G.data.troops).find(t => G.data.troops[t].field === f)].name.slice(0, 5)}`, 'i').test(desc);
+          what = `${n} ${f}`; seen.troop++;
+        } else {
+          const [inner, n] = ITEM[kind] || [];
+          good = !!inner && (p.items[inner] || 0) === n;
+          what = `${p.items[inner] || 0} ${inner}`; seen.item++;
+        }
+        if (!used || !good) bad.push(`${id} (${desc}): ${used ? '' : 'not used; '}${what}${r?.ok === 1 ? '' : ' ' + r?.errorMsg}`);
+      }
+      ok(packs.length === 71 && !bad.length && seen.res === 50 && seen.troop === 10 && seen.item === 11,
+        `all 71 gift packs open from My Items and give what their descriptions say: ${seen.res} resource packs to the gold, ${seen.troop} troop packs (10 to 100 of the troop named), ${seen.item} item packs` + (bad.length ? ': ' + bad.join(' | ') : ''));
+
+      // And what's inside works where the game uses it.
+      const give = (id, n = 1) => { p.items[id] = n; };
+      const h = { ...G.heroes.makeHero(5, null, new Set()), id: G.store.id(), status: 0, level: 5, exp: 0 }; G.heroes.list(c).push(h);
+      const res = {};
+      // Aries Amulet: a spin of the Wheel of Fortune, a prize given.
+      give('player.box.gambling.3'); const snap = JSON.stringify([c.res, p.items, p.coins, c.troops]);
+      const spin = ask('shop.useGoods', { itemId: 'player.box.gambling.3', num: 1 });
+      res.amulet = spin?.ok === 1 && !p.items['player.box.gambling.3'] && JSON.stringify([c.res, p.items, p.coins, c.troops]) !== snap;
+      // Anabasis: 1,000 experience or 8% of the level's, whichever is more.
+      give('player.experience.1.a'); const want = Math.max(1000, Math.round(G.heroes.expToNext(5) * 0.08)), xp0 = h.exp, lv0 = h.level;
+      const ana = ask('hero.useItem', { heroId: h.id, itemId: 'player.experience.1.a' });
+      let total = 0; for (let L = lv0; L < h.level; L++) total += G.heroes.expToNext(L);
+      res.anabasis = ana?.ok === 1 && !p.items['player.experience.1.a'] && total + h.exp - xp0 === want;
+      // Plowshares, Arch Saw, Blower: +25% food, lumber, iron for 24 hours.
+      for (const [id, k] of [['player.resinc.1', 'food'], ['player.resinc.2', 'wood'], ['player.resinc.4', 'iron']]){
+        give(id); const b0 = G.logic.rates(c, p, G.now()).detail[k].item, u = ask('shop.useGoods', { itemId: id, num: 1 }), b1 = G.logic.rates(c, p, G.now()).detail[k].item;
+        res[id] = u?.ok === 1 && !p.items[id] && b1 - b0 === 25;
+      }
+      // Hero Hunting: a new list at the Inn, the item used instead of gold.
+      c.buildings[1] = { typeId: 21, level: 3, status: 0, startTime: 0, endTime: 0 };
+      const inn0 = ask('hero.getHerosListFromTavern', {}).heros.map(x => x.heroName || x.name).join(), g0 = c.res.gold;
+      give('consume.refreshtavern.1', 2); const ref = ask('hero.refreshHerosListFromTavern', {}), inn1 = (ref?.heros || []).map(x => x.heroName || x.name).join();
+      res.heroHunting = ref?.ok === 1 && p.items['consume.refreshtavern.1'] === 1 && inn1 !== inn0 && Math.abs(c.res.gold - g0) < 1000;
+      // Holy Water: a hero's attribute points back to spend again (one for a hero up to level 10).
+      h.level = 8; h.added = { pol: 3, atk: 2, int: 1 }; h.points = 0; give('hero.reset.1');
+      const hw = ask('hero.resetPoint', { heroId: h.id });
+      res.holyWater = hw?.ok === 1 && !p.items['hero.reset.1'] && h.points === 6 && h.added.pol + h.added.atk + h.added.int === 0;
+      // Merchant Fleet: a Marketplace delivery arrives at once.
+      const M = G.db.webMarket ??= { seq: 0, offers: [], shipments: [] }; const shipId = (M.seq = (M.seq || 0) + 1);
+      M.shipments.push({ id: shipId, playerId: p.id, castleId: c.id, resource: 'stone', amount: 12345, endTime: G.now() + 3600e3 });
+      give('consume.transaction.1'); const st0 = c.res.stone, fleet = ask('market.speedUp', { shipmentId: shipId });
+      res.merchantFleet = fleet?.ok === 1 && !p.items['consume.transaction.1'] && Math.round(c.res.stone - st0) >= 12345 && !G.db.webMarket.shipments.some(x => x.id === shipId);
+      // Speaker: Abandon Loyalty (the web client's use for it; its World chat is free).
+      give('consume.1.a'); c.loyalty = 80; const spk = ask('interior.abandonLoyalty', {});
+      res.speaker = spk?.ok === 1 && !p.items['consume.1.a'] && c.loyalty === 0;
+      // Beginner Guidelines: 15 minutes off a building.
+      const bpos = 2; c.buildings[bpos] = { typeId: 1, level: 0, status: 1, startTime: G.now(), endTime: G.now() + 3600e3 }; const e0 = c.buildings[bpos].endTime;
+      give('consume.2.a'); const bg = ask('castle.speedUpBuildCommand', { positionId: bpos, itemId: 'consume.2.a' });
+      res.guidelines = bg?.ok === 1 && !p.items['consume.2.a'] && Math.abs(e0 - c.buildings[bpos].endTime - 15 * 60e3) < 2000;
+      const broke = Object.entries(res).filter(([, v]) => !v).map(([k]) => k);
+      ok(!broke.length, `what the packs hold works: the Aries Amulet spins, Anabasis gives ${want} experience, Plowshares, Arch Saw and Blower add 25% production, Hero Hunting refreshes the Inn, Holy Water resets a hero, a Merchant Fleet lands a delivery, a Speaker abandons a city's loyalty, Beginner Guidelines take 15 minutes off a building`
+        + (broke.length ? ': not ' + broke.join(', ') : ''));
+    }
+    {
       // Fox (Nov 30 2026): "If a player does not have an item from this screen [Award Hero], it will allow the player
       // to buy them for free. The item should cost the same amount of gold as it does in the shop."
       const G = srv.game, shop = require('../src/game/goldshop'), was = G.rules.noCents; G.rules.noCents = true;

@@ -164,7 +164,7 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   his items, on the page when signed in or in the game after signing in from it. A lord makes 5 stories a day; a
   link gives 10 gifts for 24 hours, a lord collects 10 a day, never his own or from the sharer's network or browser
   (`rules.gifts`).
-- **Items bought as they're used** (the Award Hero window's books and medals, speed-ups) cost their gold shop price
+- **Items bought as they're used** (the Award Hero window's books and medals, speed-ups, a Merchant Fleet) cost their gold shop price
   from the lord's cities (with `rules.noCents`; they were bought with leftover cents, so free); the window says the
   price, and without the gold, what it costs.
 - **Resource field windows** show the field's base production per hour and production cap (what it adds to the
