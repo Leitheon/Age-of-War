@@ -5620,6 +5620,161 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         `backups: the world saved and copied at once on a new server, then every 3 hours (not after 2); ${autos.length} kept after 4 days, none older than 3 (a fresh start's copy stays); after a restart the next is 3 hours after the newest; off with everyHours 0; the admin page's Backups tab lists them`);
     }
     {
+      // Gift links (Fox, Nov 30 2026: "the posts generate a link to share in discord. So the post will pop up in-game and
+      // will generate a link the user can copy/paste into discord. When other users click on the link, they get the
+      // reward in-game. Let's use all of the reward options. Make sure everything works.")
+      const G = srv.game, GL = G.giftLinks, now = G.now(), crypto = require('crypto'), { TIERS } = require('../src/game/giftlinks');
+      const lord = name => { const acct = { name, createdAt: now, playerId: null }; G.db.accounts[name.toLowerCase()] = acct; const p = G.createPlayer(acct); return { acct, p, c: G.castlesOf(p)[0] }; };
+      const signIn = name => { const t = crypto.randomBytes(32).toString('hex'); (G.db.sessions ??= {})[crypto.createHash('sha256').update(t).digest('hex')] = { account: name.toLowerCase(), at: G.now() }; return t; };
+      const req = (method, pathq, { cookie, origin, site, body } = {}) => new Promise((resolve, reject) => {
+        const headers = {}; if (cookie) headers.Cookie = cookie; if (origin) headers.Origin = origin; if (site) headers['Sec-Fetch-Site'] = site; if (body) headers['Content-Type'] = 'application/json';
+        const rq = http.request({ host: '127.0.0.1', port: PORTS.httpPort, path: pathq, method, headers }, res => { const c = []; res.on('data', d => c.push(d)); res.on('end', () => resolve({ status: res.statusCode, body: Buffer.concat(c).toString() })); });
+        rq.on('error', reject); rq.end(body ? JSON.stringify(body) : undefined);
+      });
+      const host = `127.0.0.1:${PORTS.httpPort}`, ORIGIN = `http://${host}`;
+      const giver = lord('Giver'), taker = lord('Taker'), third = lord('Thirdy');
+      giver.acct.seen = { ips: { '203.0.113.5': { n: 1 } }, devices: { ['a'.repeat(32)]: { n: 1 } } };
+      const pushed = []; const gconn = { id: 'gift-giver', web: true, player: giver.p, ip: '203.0.113.5', device: 'a'.repeat(32), closed: false, send: (cmd, data) => pushed.push({ cmd, data }), close(){} };
+      G.online.set(giver.p.id, gconn);
+
+      // Every reward the game has: the 71 Facebook packs, each one some story's gift at some title.
+      const fams = ['gold', 'minspeaker', 'troop', 'food', 'wood', 'stone', 'iron', 'speaker', 'farming', 'lumbering', 'mining', 'merchant', 'speedup', 'exp', 'herohunting', 'holywater', 'amulet'];
+      const reach = new Set(); for (let t = 0; t < 10; t++) for (const f of fams) reach.add(GL.pack({ title: t }, f));
+      const all = Object.keys(G.data.items).filter(i => i.startsWith('player.box.fbgift'));
+      ok(all.length === 71 && all.every(i => reach.has(i)) && [...reach].every(i => G.data.items[i]) && TIERS.length === 10,
+        `gift links use every Facebook gift pack in the game (${all.length}): six kinds in ten sizes by the sharer's title, and eleven others`);
+
+      // The stories, from the game itself where it's quick to bring about, each with its gift.
+      const kinds = {};
+      const note = (label, s) => { kinds[label] = s ? `${s.kind}:${s.item.replace('player.box.fbgift.', '')}` : null; };
+      giver.p.title = 3;   // a Baron: "normal" packs
+      const farm = Object.entries(giver.c.buildings).find(([, b]) => b.typeId === 7)?.[0] || '1001';
+      giver.c.buildings[farm] = { typeId: 7, level: 9, status: 1, startTime: now - 10, endTime: now - 1 };
+      let n0 = Object.keys(GL.db).length; G.completeDue(giver.c, true); note('Farm 10', Object.values(GL.db).find(x => x.playerId === giver.p.id && x.kind === 'farm'));
+      const h = { ...G.heroes.makeHero(5, null, new Set()), id: G.store.id(), status: 0, level: 24 }; h.exp = G.heroes.expToNext(24); G.heroes.list(giver.c).push(h);
+      G.heroes.levelUp(giver.c, h.id); note('hero 25', Object.values(GL.db).find(x => x.playerId === giver.p.id && x.kind === 'heroLevel'));
+      const sp0 = { a: G.itemUse.amuletSpin, s: G.itemUse.spin }, top = { board: [{ id: 'player.box.gambling.3', count: 1, kind: 1 }], won: { id: 'player.box.gambling.3', count: 1, kind: 1 } };
+      G.itemUse.amuletSpin = () => top; G.itemUse.spin = () => top; giver.p.items['player.box.gambling.3'] = (giver.p.items['player.box.gambling.3'] || 0) + 1;
+      G.itemUse.use(giver.p, giver.c, 'player.box.gambling.3', G.now()); Object.assign(G.itemUse, { amuletSpin: sp0.a, spin: sp0.s });
+      note('Wheel', Object.values(GL.db).find(x => x.playerId === giver.p.id && x.kind === 'wheel'));
+      const made = Object.keys(GL.db).length - n0;
+      // (the rest straight from their makers: a lord has 5 stories a day)
+      const t0 = { ...giver.p.giftStories };
+      const each = [
+        ['title', () => GL.promoted(giver.p, 'title', 'Baron')], ['rank', () => GL.promoted(giver.p, 'rank', 'Captain')], ['conquer', () => GL.conquered(giver.p, 'Rome', "Barbarian's city(1,2)")],
+        ['Lake 10', () => GL.valleyTaken(giver.p, 'Lake', 'food', 'Lake Lv.10(3,4)')], ['Forest 10', () => GL.valleyTaken(giver.p, 'Forest', 'wood', 'Forest Lv.10(3,5)')],
+        ['Desert 10', () => GL.valleyTaken(giver.p, 'Desert', 'stone', 'Desert Lv.10(3,6)')], ['Hill 10', () => GL.valleyTaken(giver.p, 'Hill', 'iron', 'Hill Lv.10(3,7)')],
+        ['city', () => GL.cityFounded(giver.p, 'new', 5, 6)], ['Sawmill 10', () => GL.built(giver.p, 4, 10, 'X')], ['Quarry 10', () => GL.built(giver.p, 5, 10, 'X')],
+        ['Ironmine 10', () => GL.built(giver.p, 6, 10, 'X')], ['Marketplace 10', () => GL.built(giver.p, 23, 10, 'X')], ['research 10', () => GL.researched(giver.p, 8, 10)],
+        ['hero joined', () => GL.heroJoined(giver.p, { name: 'Brutus', level: 40 })], ['Inn hero 72', () => GL.innHired(giver.p, { name: 'Ada', base: { pol: 72, atk: 30, int: 20 } })],
+      ];
+      for (const [label, fn] of each){ giver.p.giftStories = { day: G.quests.today(now), n: 0 }; note(label, fn()); }
+      giver.p.giftStories = t0;
+      const none = [GL.built(giver.p, 7, 9, 'X'), GL.built(giver.p, 1, 10, 'X'), GL.researched(giver.p, 8, 9), GL.innHired(giver.p, { name: 'Bob', base: { pol: 69, atk: 69, int: 69 } }), GL.heroLevel(h, 25, 26)];
+      const want = { 'Farm 10': 'farm:farming', 'hero 25': 'heroLevel:exp', Wheel: 'wheel:amulet', title: 'title:gold.normal', rank: 'rank:minspeaker', conquer: 'conquer:troop.normal',
+        'Lake 10': 'valley:food.normal', 'Forest 10': 'valley:wood.normal', 'Desert 10': 'valley:stone.normal', 'Hill 10': 'valley:iron.normal', city: 'city:speaker',
+        'Sawmill 10': 'sawmill:lumbering', 'Quarry 10': 'quarry:stone.normal', 'Ironmine 10': 'ironmine:mining', 'Marketplace 10': 'market:merchant', 'research 10': 'research:speedup',
+        'hero joined': 'heroJoined:herohunting', 'Inn hero 72': 'innHero:holywater' };
+      const wrong = Object.entries(want).filter(([k, v]) => kinds[k] !== v);
+      ok(made === 3 && !wrong.length && none.every(x => x === null),
+        `each event makes its story with its gift (a Farm finishing level 10, a hero reaching 25 and the Wheel's top prize from the game itself); a level 9 Farm, a Cottage, research 9, an Inn hero under 70 and level 26 make none`
+        + (wrong.length ? ': ' + wrong.map(([k]) => `${k} ${kinds[k]}`).join(', ') : ''));
+
+      // A lord's stories: 5 a day, sent to his web client, waiting until he closes them.
+      giver.p.giftStories = { day: G.quests.today(now), n: 4 };
+      pushed.length = 0;
+      const story = GL.conquered(giver.p, 'Carthage <b>', "Barbarian's city(9,9)"), over = GL.conquered(giver.p, 'Utica', "Barbarian's city(9,8)");
+      const push = pushed.find(x => x.cmd === 'server.GiftStory')?.data?.story;
+      const replies = []; const ask = (conn, cmd, data) => { replies.length = 0; G.handle(conn, cmd, { ...data, packageId: 1 }); return replies.find(r => r.cmd === cmd)?.data; };
+      const gsend = gconn.send; gconn.send = (cmd, data) => replies.push({ cmd, data });
+      const pend = ask(gconn, 'gift.pending', {}), dis = ask(gconn, 'gift.dismiss', { id: story.id }), pend2 = ask(gconn, 'gift.pending', {});
+      gconn.send = gsend;
+      ok(story && over === null && push?.id === story.id && push.url === `${G.siteUrl().replace(/\/+$/, '')}/gift?id=${story.id}` && /^[0-9a-f]{24}$/.test(story.id)
+        && push.itemName === 'Baron Reinf. Pack' && push.itemName === String(G.data.items['player.box.fbgift.troop.normal'].name).trim()
+        && pend?.stories?.some(x => x.id === story.id) && dis?.ok === 1 && !pend2.stories.some(x => x.id === story.id),
+        `a story goes to the sharer's web client with its link (${push?.url}); a sixth that day doesn't come; it waits (gift.pending) until he closes it (gift.dismiss)`);
+
+      // The link's page: Discord's card, and what each visitor can do.
+      const tGiver = signIn('Giver'), tTaker = signIn('Taker'), tThird = signIn('Thirdy');
+      const anon = await req('GET', `/gift?id=${story.id}`), own = await req('GET', `/gift?id=${story.id}`, { cookie: `aow_session=${tGiver}` }), mine = await req('GET', `/gift?id=${story.id}`, { cookie: `aow_session=${tTaker}` });
+      const bad = await req('GET', '/gift?id=0123456789abcdef01234567'), badForm = await req('GET', '/gift?id=../../etc');
+      ok(anon.status === 200 && /<meta property="og:title" content="Giver conquered Carthage &lt;b&gt;!">/.test(anon.body) && /<meta property="og:description" content="[^"]*collect a Baron Reinf\. Pack/.test(anon.body)
+        && /<meta property="og:image" content="https?:\/\/[^"]+\/flash\/images\//.test(anon.body) && anon.body.includes(`href="/?gift=${story.id}">Sign in to collect`) && !/<b>!/.test(anon.body)
+        && /This is your gift, Giver/.test(own.body) && /id="copy"/.test(own.body) && /id="collect"/.test(mine.body) && /Signed in as Taker/.test(mine.body)
+        && /Gift not found/.test(bad.body) && /Gift not found/.test(badForm.body),
+        'the gift page carries Discord\'s card (og:title, og:description, og:image), escaped; signed out it offers Sign in to collect (/?gift=), the sharer gets Copy link, another lord Collect');
+
+      // Collecting on the page (its POST, same site only), and in the game after signing in (gift.claim).
+      const items0 = taker.p.items[story.item] || 0;
+      const cross = await req('POST', '/gift/claim', { cookie: `aow_session=${tTaker}`, site: 'cross-site', body: { id: story.id } });
+      const foreign = await req('POST', '/gift/claim', { cookie: `aow_session=${tTaker}`, origin: 'https://evil.example', body: { id: story.id } });
+      const viaGet = await req('GET', `/gift/claim?id=${story.id}`, { cookie: `aow_session=${tTaker}` });
+      const noCookie = JSON.parse((await req('POST', '/gift/claim', { origin: ORIGIN, site: 'same-origin', body: { id: story.id } })).body);
+      const got = JSON.parse((await req('POST', '/gift/claim', { cookie: `aow_session=${tTaker}; aow_d=${'b'.repeat(32)}`, origin: ORIGIN, site: 'same-origin', body: { id: story.id } })).body);
+      const again = JSON.parse((await req('POST', '/gift/claim', { cookie: `aow_session=${tTaker}; aow_d=${'c'.repeat(32)}`, origin: ORIGIN, site: 'same-origin', body: { id: story.id } })).body);
+      const self = JSON.parse((await req('POST', '/gift/claim', { cookie: `aow_session=${tGiver}`, origin: ORIGIN, site: 'same-origin', body: { id: story.id } })).body);
+      const sameBrowser = JSON.parse((await req('POST', '/gift/claim', { cookie: `aow_session=${tThird}; aow_d=${'b'.repeat(32)}`, origin: ORIGIN, site: 'same-origin', body: { id: story.id } })).body);
+      const giversBrowser = JSON.parse((await req('POST', '/gift/claim', { cookie: `aow_session=${tThird}; aow_d=${'a'.repeat(32)}`, origin: ORIGIN, site: 'same-origin', body: { id: story.id } })).body);
+      const tconn = { id: 'gift-third', web: true, player: third.p, ip: '198.51.100.20', device: 'd'.repeat(32), closed: false, send: (cmd, data) => replies.push({ cmd, data }), close(){} };
+      G.online.set(third.p.id, tconn);
+      const inGame = ask(tconn, 'gift.claim', { id: story.id }), itemPush = replies.find(r => r.cmd === 'server.ItemUpdate');
+      const after = await req('GET', `/gift?id=${story.id}`, { cookie: `aow_session=${tTaker}` });
+      ok(cross.status === 403 && foreign.status === 403 && viaGet.status === 405 && noCookie.ok === 0 && noCookie.signIn
+        && got.ok === 1 && (taker.p.items[story.item] || 0) === items0 + 1 && /in your items/.test(got.msg) && again.ok === 0 && /already collected/.test(again.msg)
+        && self.ok === 0 && /your own gift/.test(self.msg) && sameBrowser.ok === 0 && /already collected from your network or browser/.test(sameBrowser.msg)
+        && giversBrowser.ok === 0 && /network or browser the lord who shared/.test(giversBrowser.msg)
+        && inGame?.ok === 1 && third.p.items[story.item] === 1 && itemPush?.data.items.some(i => i.id === story.item) && /You collected this gift, Taker/.test(after.body) && /2 of 10 collected/.test(after.body),
+        `a gift is collected once a lord, from the page (only from this site: another site's request is refused, ${cross.status}) or in the game (gift.claim); not by the sharer, nor from his browser or a browser that has collected it`
+        + ` (${[got, again, self, sameBrowser, giversBrowser].map(r => r.msg).join(' | ')})`);
+
+      // The limits: the first 10 lords, 10 gifts a lord a day, 24 hours.
+      const R0 = G.rules.gifts; G.rules.gifts = { ...(R0 || {}), claimsPerPost: 2, claimsPerDay: 1 };
+      const fourth = lord('Fourthy'), fconn = { ...tconn, id: 'gift-4', player: fourth.p, ip: '198.51.100.21', device: 'e'.repeat(32) };
+      const full = ask(fconn, 'gift.claim', { id: story.id });
+      giver.p.giftStories = { day: G.quests.today(now), n: 0 };
+      const s2 = GL.wheelWon(giver.p, '5 Cents'), daily = ask(tconn, 'gift.claim', { id: s2.id });
+      s2.until = G.now() - 1; const late = ask(fconn, 'gift.claim', { id: s2.id }), latePage = await req('GET', `/gift?id=${s2.id}`);
+      G.rules.gifts = R0;
+      ok(full?.ok < 0 && /All 2 gifts/.test(full.errorMsg) && daily?.ok < 0 && /collected 1 gifts today/.test(daily.errorMsg) && late?.ok < 0 && /expired/.test(late.errorMsg) && /This gift has expired/.test(latePage.body),
+        `a post gives out rules.gifts.claimsPerPost gifts, a lord collects claimsPerDay a day, and a link works for its hours ("${full?.errorMsg}" / "${daily?.errorMsg}" / "${late?.errorMsg}")`);
+
+      // What was collected opens as its description says.
+      const g0 = Math.floor(taker.c.res.gold); taker.p.items['player.box.fbgift.gold.normal'] = 1;
+      const open = G.itemUse.use(taker.p, taker.c, 'player.box.fbgift.gold.normal', G.now());
+      ok(!Array.isArray(open) && Math.floor(taker.c.res.gold) - g0 === 5000 && !taker.p.items['player.box.fbgift.gold.normal'], `a collected pack opens (Normal Gold Pack: ${Math.floor(taker.c.res.gold) - g0} gold)`);
+
+      // The web client: the pop-up, and collecting after signing in from a link.
+      const pub = path.join(__dirname, '..', 'public'), idx = fs.readFileSync(path.join(pub, 'index.html'), 'utf8');
+      const js = fs.readFileSync(path.join(pub, 'assets', idx.match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8'), css = fs.readFileSync(path.join(pub, 'assets', idx.match(/index-aow[0-9a-f]+\.css/)[0]), 'utf8');
+      ok(js.includes('function aowGiftPop(') && js.includes('children:[t.jsx(aowGiftPop,{}),Jf,Jf,') && js.includes('c==="server.GiftStory"') && js.includes('H("gift.pending",{})') && js.includes('H("gift.dismiss",{id:s.id})')
+        && js.includes('get("gift")') && js.includes('H("gift.claim",{id:gid})') && js.includes('"Share with your friends"') && js.includes('"Copy link"') && css.includes('/* aow: gift link dialogs */'),
+        'the web client pops up a story with its link to copy, and collects a gift after signing in from /?gift=');
+      G.online.delete(giver.p.id); G.online.delete(third.p.id);
+    }
+    {
+      // Fox (Nov 30 2026): "If a player does not have an item from this screen [Award Hero], it will allow the player
+      // to buy them for free. The item should cost the same amount of gold as it does in the shop."
+      const G = srv.game, shop = require('../src/game/goldshop'), was = G.rules.noCents; G.rules.noCents = true;
+      const acct = { name: 'Awardy', createdAt: G.now(), playerId: null }; G.db.accounts.awardy = acct;
+      const p = G.createPlayer(acct), c = G.castlesOf(p)[0], replies = [];
+      const conn = { id: 'award-test', web: true, player: p, ip: 'test', closed: false, send: (cmd, data) => replies.push({ cmd, data }), close(){} };
+      const ask = (cmd, data) => { replies.length = 0; G.handle(conn, cmd, { ...data, castleId: c.id, packageId: 1 }); return replies.find(r => r.cmd === cmd)?.data; };
+      const h = { ...G.heroes.makeHero(5, null, new Set()), id: G.store.id(), status: 0, level: 5, exp: 0 }; G.heroes.list(c).push(h);
+      const ANA = 'player.experience.1.a', ONWAR = 'player.experience.1.c', price = id => shop.goldPrice(G.rules, G.data.items[id]);
+      const catalog = ask('shop.getCatalog', {}), listed = id => catalog.tabs.flatMap(t => t.items).find(i => i.id === id)?.price;
+      delete p.items[ANA]; delete p.items[ONWAR]; c.res.gold = 10e6; p.coins = 1e6;
+      const exp0 = h.exp + G.heroes.expToNext(h.level) * 0, lv0 = h.level, g0 = Math.floor(c.res.gold), coins0 = p.coins;
+      const bought = ask('hero.useItem', { heroId: h.id, itemId: ANA }), g1 = Math.floor(c.res.gold);
+      p.items[ANA] = 1; const owned = ask('hero.useItem', { heroId: h.id, itemId: ANA }), g2 = Math.floor(c.res.gold);
+      c.res.gold = 5; const poor = ask('hero.useItem', { heroId: h.id, itemId: ONWAR });
+      G.rules.noCents = was;
+      ok(price(ANA) > 0 && listed(ANA) === price(ANA) && bought?.ok === 1 && g0 - g1 === price(ANA) && p.coins === coins0 && (h.level > lv0 || h.exp > exp0) && !p.items[ANA]
+        && owned?.ok === 1 && g2 === g1 && poor?.ok < 0 && poor.errorMsg === `${String(G.data.items[ONWAR].name).trim()} costs ${price(ONWAR).toLocaleString('en-US')} gold in the shop; your cities have 5.` && Math.floor(c.res.gold) === 5 && !p.items[ONWAR],
+        `an award the lord doesn't have is bought at the shop's gold price (Anabasis ${price(ANA).toLocaleString('en-US')} gold, as the shop lists it), not for cents; one he has costs nothing; without the gold it says what it costs ("${poor?.errorMsg}")`);
+      const pub = path.join(__dirname, '..', 'public'), js = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
+      ok(js.includes('function aowAwardPx(') && js.includes('Awarding buys one for ${me(aowP)} gold.'), 'the Award Hero window says what an award the lord doesn\'t have costs in gold');
+    }
+    {
       // The fresh start (the admin page's Fresh start tab; Fox, Nov 28 2026: "wipe the server (keeping player
       // accounts) and prepare for official release"). Last: the world isn't saved after it (the server restarts).
       const G = srv.game, S = G.security, db = G.db, seed = db.seed;

@@ -260,7 +260,7 @@ class ItemUse {
     if (itemId === 'player.move.castle.1.b') return out;
     if (['consume.move.1', 'player.more.castle.1.a', 'player.more.castle.1.c'].includes(itemId)) return [-40, 'Choose where to go in the teleport window.'];
     if (this.isHeroItem(itemId)) return [-40, `Use ${it.name} from a hero's page in the Feasting Hall.`];
-    if (!this.items.ensure(p, itemId)) return [-44, `You don't have ${it.name}.`];
+    { const no = this.items.need(p, itemId); if (no) return [-44, no]; }
     if (itemId === 'player.box.present.4' && this.g.logic.townHall(c) <= 2) return [-40, `${it.name} needs a Town Hall above level 2.`];
 
     // Amulets: spin the wheel.
@@ -273,6 +273,7 @@ class ItemUse {
       else { this.items.add(p, won.id, won.count); out.items.add(won.id); }
       out.wheel = board; out.awards.push({ id: won.id, count: won.count });
       out.text.push(`${fmt(won.count)} ${res ? RES_NAME[res] : won.id === WHEEL_CENTS ? 'cents' : this.name(won.id)}`);
+      if (won.kind === 1) this.g.giftLinks?.wheelWon(p, out.text[out.text.length - 1]);   // (the top prize: a gift link story)
       p.spins = p.spins || {}; const day = new Date(now).toISOString().slice(0, 10); p.spins[day] = (p.spins[day] || 0) + 1;
       return out;
     }
@@ -363,7 +364,7 @@ class ItemUse {
   // ---------- items used on a city (shop.useCastleGoods) ----------
   useOnCastle(p, c, itemId, now){
     const it = this.g.data.items[itemId]; if (!it) return [-40, 'Unknown item.'];
-    if (!this.items.ensure(p, itemId)) return [-44, `You don't have ${it.name}.`];
+    { const no = this.items.need(p, itemId); if (no) return [-44, no]; }
     const out = this.newOut(), max = this.g.logic.popMax(c);
     if (itemId === 'player.pop.1.a'){                                  // Civil Code
       if (c.pop >= max) return [-40, 'Your population is already at its limit.'];
@@ -383,7 +384,7 @@ class ItemUse {
   isHeroItem(id){ return !!(MEDAL_LOYALTY[id] || EXP_BOOKS[id] || STRENGTH_ITEMS.has(id) || Object.values(HERO_BUFF_OF).includes(id)); }
   useOnHero(p, c, h, itemId, now){
     const it = this.g.data.items[itemId]; if (!it) return [-40, 'Unknown item.'];
-    if (!this.items.ensure(p, itemId)) return [-44, `You don't have ${it.name}.`];
+    { const no = this.items.need(p, itemId); if (no) return [-44, no]; }
     if (MEDAL_LOYALTY[itemId]){
       if (h.loyalty >= 100) return [-1, `${h.name} is already completely loyal.`];
       h.loyalty = Math.min(100, h.loyalty + MEDAL_LOYALTY[itemId]);
@@ -474,6 +475,7 @@ class ItemUse {
     this.items.take(p, itemId); out.items.add(itemId); out.newCastle = nc;
     const { x, y } = world.xy(nc.fieldId);
     out.note = `${nc.name} was founded at (${x},${y}) with a level 10 Town Hall and Walls, a level ${L} Rally Spot and a level ${L} Farm, Sawmill, Quarry and Ironmine. Its resource fields can be built and upgraded up to level ${L}.`;
+    this.g.giftLinks?.cityFounded(p, nc.name, x, y);
     return out;
   }
 

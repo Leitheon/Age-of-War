@@ -9,6 +9,7 @@
 //   /droptable           rules.battleDrops, as tables
 //   /report              the battle report viewer: ?id= from a report's link, else a box to paste one into
 //   /report.json         ?id=: that report (its XML as the game keeps it, the names of the items it turned up)
+//   /gift                ?id=: a gift link (giftlinks.js), with Discord's preview tags; /gift/claim collects it
 const fs = require('fs');
 const path = require('path');
 const world = require('./game/world');
@@ -97,5 +98,42 @@ module.exports = game => {
     return { body: JSON.stringify({ ok: 1, title: r.title || '', eventTime: r.eventTime || '', startPos: r.startPos || '', targetPos: r.targetPos || '', xml: r.content, items, buildings, techs }), type: JSON_T };
   };
 
-  return { '/report': () => ({ body: template('report.html'), type: HTML }), '/report.json': reportJson, '/heroes': heroesPage, '/heroes.json': heroesJson, '/heroes-status.json': heroesStatus, '/npcs': () => ({ body: template('npcs.html'), type: HTML }), '/droptable': dropPage };
+  // A gift link (giftlinks.js): the story, its gift and how many are left, with the preview tags Discord draws as a
+  // card (og:*), and what this browser's lord can do: collect it (signed in: the aow_session cookie), or sign in at
+  // /?gift=<id>, where the game collects it. who: the request's clientOf() and its session cookie (http.js).
+  const giftPage = (q, body, who = {}) => {
+    const G = game.giftLinks, now = game.now(), s = G.find(q.get('id')), site = String(game.siteUrl() || '').replace(/\/+$/, '');
+    const me = G.sessionLord(who.session, now);
+    if (!s){
+      const msg = 'This gift link doesn\'t work. Check that you copied all of it, or ask for a new one.';
+      return { body: fill(template('gift.html'), { TITLE: 'Gift · Age of War', OG_TITLE: 'Age of War', OG_DESC: esc(msg), OG_URL: esc(site + '/gift'), OG_IMAGE: '', HEADLINE: 'Gift not found',
+        TEXT: esc(msg), FROM: '', ICON: '', ITEM: '', CONTENTS: '', STATUS: '', ACTION: `<a class="btn" href="/">Play Age of War</a>`, DATA: '{}' }), type: HTML };
+    }
+    const b = G.bean(s, now), R = G.rules, a = /^[AEIOU]/i.test(b.itemName) ? 'an' : 'a';
+    const hoursLeft = Math.max(0, Math.ceil((s.until - now) / 3600000));
+    const status = b.expired ? 'This gift has expired.' : b.left ? `${b.collected} of ${b.max} collected · ${hoursLeft} ${hoursLeft === 1 ? 'hour' : 'hours'} left` : `All ${b.max} collected`;
+    let action;
+    if (b.expired || !b.left) action = `<p class="note">${esc(b.expired ? `Gifts can be collected for ${R.hours} hours after they're shared.` : 'Every gift from this post has been collected.')}</p><a class="btn ghost" href="/">Play Age of War</a>`;
+    else if (!me) action = `<a class="btn" href="/?gift=${esc(s.id)}">Sign in to collect</a><p class="note">Sign in to Age of War and the gift goes to your items.</p>`;
+    else if (me.p.id === s.playerId) action = `<p class="note">This is your gift, ${esc(me.p.name)}. Share the link with your friends so they can collect it.</p><button class="btn" type="button" id="copy">Copy link</button>`;
+    else if (s.claims.includes(me.p.id)) action = `<p class="note">You collected this gift, ${esc(me.p.name)}.</p><a class="btn ghost" href="/">Play Age of War</a>`;
+    else action = `<button class="btn" type="button" id="collect">Collect</button><p class="note">Signed in as ${esc(me.p.name)}.</p>`;
+    const icon = b.icon ? site + b.icon : '';
+    return { body: fill(template('gift.html'), {
+      TITLE: esc(`${b.headline} · Age of War`), OG_TITLE: esc(b.headline), OG_DESC: esc(`${b.text} Open the link to collect ${a} ${b.itemName} in Age of War.`), OG_URL: esc(b.url),
+      OG_IMAGE: icon ? `<meta property="og:image" content="${esc(icon)}">` : '', HEADLINE: esc(b.headline), TEXT: esc(b.text), FROM: b.from ? `Shared by ${esc(b.from)}` : '',
+      ICON: b.icon ? `<img src="${esc(b.icon)}" alt="" onerror="this.remove()">` : '', ITEM: esc(b.itemName), CONTENTS: esc(b.contents), STATUS: esc(status), ACTION: action,
+      DATA: JSON.stringify({ id: s.id, url: b.url }).replace(/</g, '\\u003c') }), type: HTML };
+  };
+  // Its Collect button (POST, same site only: http.js).
+  const giftClaim = (q, body, who = {}) => {
+    let id = q.get('id'); try { id = JSON.parse(body || '{}').id || id; } catch (e){}
+    const G = game.giftLinks, me = G.sessionLord(who.session);
+    if (!me) return { ok: 0, msg: 'Sign in to Age of War to collect this gift.', signIn: true };
+    const no = game.security.refusal(who, me.a);
+    if (no) return { ok: 0, msg: no };
+    return G.claim(me.p, id, who);
+  };
+
+  return { '/gift': giftPage, '/gift/claim': giftClaim, '/report': () => ({ body: template('report.html'), type: HTML }), '/report.json': reportJson, '/heroes': heroesPage, '/heroes.json': heroesJson, '/heroes-status.json': heroesStatus, '/npcs': () => ({ body: template('npcs.html'), type: HTML }), '/droptable': dropPage };
 };

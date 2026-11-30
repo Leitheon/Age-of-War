@@ -1,5 +1,6 @@
 'use strict';
 const { centsRate, centsText } = require('../nocents');
+const shop = require('../goldshop');
 // The web client's shop: tabs of items priced in gold, bought with the gold of all the lord's cities together
 // (shop.buyPooled), account-bound gold spent first. Prices are each item's coin price in the client's item table
 // times rules.webShop.goldPerCoin. Tabs by the item table's types (Fox: no Hot tab, and Treasure is "Items"). Items in
@@ -7,16 +8,13 @@ const { centsRate, centsText } = require('../nocents');
 const TABS = [['宝物', 'Items'], ['加速', 'Speed Up'], ['生产', 'Produce'], ['宝箱', 'Chests'], ['计谋', 'Stratagems'], ['材料', 'Materials']];
 
 module.exports = (game, H) => {
-  const rate = () => Number(game.rules.webShop?.goldPerCoin) > 0 ? Number(game.rules.webShop.goldPerCoin) : 10000;
-  // An item's coin price: rules.webShop.prices if it names the item (the hero recruitment items, which the client's
-  // table leaves at 0), else the table's.
-  const coins = it => { const o = game.rules.webShop?.prices?.[it.id]; return o != null ? Number(o) || 0 : it.price; };
-  const priceOf = it => Math.round(coins(it) * rate());
+  // An item's price: its coin price (rules.webShop.prices if it names the item: the hero recruitment items, which the
+  // client's table leaves at 0; else the table's) in gold (goldshop.js).
+  const priceOf = it => shop.priceOf(game.rules, it);
   const text = s => { const r = centsRate(game.rules); return r ? centsText(s, r) : s; };   // (no cents: nocents.js)
   const ware = it => ({ id: it.id, name: text(String(it.name || it.id).trim()), icon: it.icon || '', price: priceOf(it), desc: text(String(it.desc || '').trim()) });
-  const hidden = () => new Set(game.rules.webShop?.hidden || []);
-  const sells = (it, off = hidden()) => !!it && coins(it) > 0 && !/^hero\.taskitem\./.test(it.id) && !off.has(it.id);
-  const forSale = () => { const off = hidden(); return Object.values(game.data.items).filter(i => sells(i, off)); };
+  const sells = it => shop.sells(game.rules, it);
+  const forSale = () => Object.values(game.data.items).filter(sells);
 
   H['shop.getCatalog'] = (conn, d, cmd) => {
     const all = forSale(), tabs = [];
@@ -32,19 +30,9 @@ module.exports = (game, H) => {
     const p = conn.player, it = game.data.items[String(d.itemId || '')], n = Math.floor(Number(d.amount));
     if (!sells(it)) return game.fail(conn, cmd, -44, 'That item is not for sale.');
     if (!(n > 0) || n > 9999) return game.fail(conn, cmd, -40, 'Choose how many to buy.');
-    const now = game.now(), castles = game.castlesOf(p);
-    for (const c of castles) game.logic.settle(c, p, now);
-    const cost = priceOf(it) * n, bound = Math.floor(p.boundGold || 0);
-    const have = bound + castles.reduce((s, c) => s + Math.floor(c.res?.gold || 0), 0);
-    if (have < cost) return game.fail(conn, cmd, -28, `That costs ${cost.toLocaleString('en-US')} gold; your cities have ${have.toLocaleString('en-US')}.`);
-    let left = cost;
-    const fromBound = Math.min(bound, left); p.boundGold = bound - fromBound; left -= fromBound;
-    const touched = [];
-    for (const c of [...castles].sort((a, b) => (b.res?.gold || 0) - (a.res?.gold || 0))){
-      if (left <= 0) break;
-      const take = Math.min(Math.floor(c.res.gold || 0), left);
-      if (take > 0){ c.res.gold -= take; left -= take; touched.push(c); }
-    }
+    const cost = priceOf(it) * n, paid = shop.payGold(game, p, cost);
+    if (!paid.ok) return game.fail(conn, cmd, -28, `That costs ${cost.toLocaleString('en-US')} gold; your cities have ${paid.have.toLocaleString('en-US')}.`);
+    const touched = paid.touched;
     game.items.add(p, it.id, n);
     game.store.touch();
     game.log.info(`${p.name} bought ${n} ${String(it.name).trim()} for ${cost} gold`);

@@ -100,7 +100,7 @@ class Charms {
 
   useAngel(p, itemId, name, now = this.g.now()){
     const g = this.g, a = ANGEL[itemId]; if (!a) return [-40, "That item isn't an angel item."];
-    if (!g.items.ensure(p, itemId)) return [-44, `You don't have ${a.label}.`];
+    { const no = g.items.need(p, itemId); if (no) return [-44, g.items.whyNot ? no : `You don't have ${a.label}.`]; }
     // (They go on another lord, as their descriptions say; the web client's box said "blank = yourself" until 0.1.75.)
     const typed = String(name || '').trim();
     if (!typed) return [-3, `Type the name of the lord to use ${a.label} on: it works on another lord, not on yourself.`];
@@ -122,7 +122,7 @@ class Charms {
   // param: Broken Gates' "1" (open) or "0" (closed); the window asks.
   useDevil(p, itemId, x, y, param, now = this.g.now()){
     const g = this.g, d = DEVIL[itemId]; if (!d) return [-40, "That item isn't a devil item."];
-    if (!g.items.ensure(p, itemId)) return [-44, `You don't have ${d.label}.`];
+    { const no = g.items.need(p, itemId); if (no) return [-44, g.items.whyNot ? no : `You don't have ${d.label}.`]; }
     const fx = Math.floor(Number(x)), fy = Math.floor(Number(y));
     const tile = fx >= 0 && fy >= 0 && fx < world.SIZE && fy < world.SIZE ? world.tileAt(g.store, world.idOf(fx, fy), now) : null;
     const c = tile && tile.type === world.T.CASTLE ? g.db.castles[tile.castleId] : null, q = c && g.db.players[c.playerId];

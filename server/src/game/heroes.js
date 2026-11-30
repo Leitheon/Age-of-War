@@ -303,6 +303,7 @@ class HeroLogic {
     if (h.exp < need) return [-99, 'You have insufficient experience points to upgrade.'];
     h.exp -= need; h.level += 1; h.points += this.pointsPerLevel(h);
     if (h.level >= this.maxLevel(h) && !h.ringHero && !h.historic) h.exp = 0;
+    this.onLevel?.(h, h.level - 1, h.level);
     return { hero: h };
   }
   // What persuading a captive takes besides gold, as the HeroBean's itemId and itemAmount (live, Fox's captures):
@@ -345,6 +346,7 @@ class HeroLogic {
     let n = 0;
     while (h.level < this.maxLevel(h) && h.exp >= this.expToNext(h.level)){ h.exp -= this.expToNext(h.level); h.level += 1; h.points += this.pointsPerLevel(h); n++; }
     if (n && h.level >= this.maxLevel(h) && !h.ringHero && !h.historic) h.exp = 0;
+    if (n) this.onLevel?.(h, h.level - n, h.level);
     return n;
   }
 

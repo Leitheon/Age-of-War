@@ -270,6 +270,7 @@ class ArmyLogic {
     const { x, y } = world.xy(tile.id);
     report(p, { type: REPORT_TYPE.OTHER, title: `New city founded at (${x},${y})`, content: `${nc.name} was built on the flat at (${x},${y}). The workers stayed on to work there.${left ? ' The other troops are heading home.' : ''}` });
     g.log.info(`${p.name} founded ${nc.name} at (${x},${y})`);
+    g.giftLinks?.cityFounded(p, nc.name, x, y);
     return !left;
   }
 
@@ -788,6 +789,9 @@ class ArmyLogic {
     const attXml = battleXml({ ...body, injuredPer, autoHeal: this.healXml(attHeal, c), isAttack: true, won: r.attackerWon, honor: hon?.att, prestige: prestige || undefined, items: found.length ? found.map(f => (f.n > 1 ? `${f.id}=${f.n}` : f.id)).join(',') : undefined });
     report(p, { type: REPORT_TYPE.ARMY, title: atkTitle, content: attXml });
     if (won) this.conquestReports(p, won, here);
+    // (gift link stories, giftlinks.js: a city conquered; a level 10 valley taken by the lord's own attack)
+    if (won) g.giftLinks?.conquered(p, won.castle.name, here);
+    if (captured && !a.auto && tile.level >= 10 && VALLEY_RES[tile.type]) g.giftLinks?.valleyTaken(p, VALLEY_NAME[tile.type] || 'valley', VALLEY_RES[tile.type], here);
     if (conquest?.freed) this.heroReports(p, conquest.freed, here);
     // The allied troops' lords get the battle too; an army with nobody left, or in a city that changed hands, goes home.
     for (const ga of guests){

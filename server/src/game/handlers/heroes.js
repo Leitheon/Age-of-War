@@ -44,6 +44,7 @@ module.exports = (game, H) => {
       if (game.items.take(conn.player, item)) game.pushItems(conn.player, [item]);
     }
     game.log.info(`${conn.player.name} hired ${r.hero.name} (level ${r.hero.level})`);
+    game.giftLinks.innHired(conn.player, r.hero);
   };
   // A captive (status 4) can only be persuaded or released; the client hides the other buttons.
   const heroAct = (fn, after, captives = false) => (conn, d, cmd) => {
@@ -72,6 +73,7 @@ module.exports = (game, H) => {
     if (r.hero.historic) game.hh.hired(r.hero.historic, c, r.hero.id, p);
     game.quests.flag(p, 'captureHero'); if (r.hero.historic) game.quests.flag(p, 'captureFamous'); game.questNotice(p);
     game.log.info(`${p.name} persuaded ${r.hero.name} to join`);
+    game.giftLinks.heroJoined(p, r.hero);
   }, true);
   // A released historic hero goes back to an NPC city somewhere else; another lord's hero goes home (captives.js).
   H['hero.releaseHero'] = heroAct((c, d) => { const r = heroes.release(c, d.heroId); return Array.isArray(r) ? r : { ...r, deleted: true }; },

@@ -27,6 +27,8 @@ const { Friends } = require('./friends');
 const { Packages } = require('./packages');
 const { Charms } = require('./charms');
 const { Gifts } = require('./gifts');
+const { GiftLinks } = require('./giftlinks');
+const goldShop = require('./goldshop');
 const { War } = require('./war');
 const { Captives } = require('./captives');
 const { Fame } = require('./fame');
@@ -73,7 +75,7 @@ const RATE_BURST = 200, RATE_PER_SEC = 50, RATE_CLOSE = 2000;
 const UNHANDLED_MAX = 300, UNHANDLED_DATA = 1000, CMD_NAME = /^[A-Za-z][A-Za-z0-9_]{0,40}(\.[A-Za-z][A-Za-z0-9_]{0,60})?$/;
 const HANDLER_FILES = ['account', 'castle', 'map', 'troops', 'shop', 'research', 'info', 'heroes', 'army', 'reports', 'field', 'forts', 'interior', 'npchero', 'city', 'equipment', 'quests', 'mail', 'market', 'capital', 'colony', 'war', 'fame', 'profile', 'signs', 'chat', 'effort', 'stratagem', 'alliance', 'commission', 'friends', 'common',
   // the web client's own commands (after the rest: they replace any of the same name)
-  'auth', 'webmap', 'webstate', 'webshop', 'webreports', 'webauto', 'webmarket', 'webcalc', 'webmisc', 'webspeed'];
+  'auth', 'webmap', 'webstate', 'webshop', 'webreports', 'webauto', 'webmarket', 'webcalc', 'webmisc', 'webspeed', 'webgift'];
 
 class Game {
   constructor({ store, data, rules, speed, protocol, log, logDir, faces, art, perf, site = '', version = '', welcome = {} }){
@@ -143,6 +145,20 @@ class Game {
     this.packages = new Packages(this);
     this.charms = new Charms(this);
     this.gifts = new Gifts(this);
+    this.giftLinks = new GiftLinks(this);   // stories with a gift link to share (giftlinks.js)
+    // No cents (rules.noCents): an item a lord uses without having it (the Award Hero window's books and medals, a
+    // speed-up) is bought at the gold shop's price, from his cities' gold (goldshop.js); not sold there, not at all.
+    this.items.buyWithGold = (p, itemId, n) => {
+      if (!this.rules.noCents) return this.items.buyWithCents(p, itemId, n);
+      const it = this.data.items[itemId], name = String(it?.name || 'that item').trim(), each = it ? goldShop.goldPrice(this.rules, it) : 0;
+      if (!each) return `You don't have ${name}.`;
+      const cost = each * n, paid = goldShop.payGold(this, p, cost);
+      if (!paid.ok) return `${n > 1 ? `${n} ${name}` : name} cost${n > 1 ? '' : 's'} ${cost.toLocaleString('en-US')} gold in the shop; your cities have ${paid.have.toLocaleString('en-US')}.`;
+      this.items.add(p, itemId, n);
+      this.log.info(`${p.name} bought ${n} ${name} for ${cost} gold, to use at once`);
+      for (const c of paid.touched) this.pushResources(c);
+      return true;
+    };
     this.war = new War(this);
     this.captives = new Captives(this);
     this.fame = new Fame(this);
@@ -174,7 +190,9 @@ class Game {
       h.mayorFrac = total - whole;
       if (whole > 0) this.heroes.gainExp(h, whole);
     };
-    this.logic.hooks.built = (c, p, typeId, level) => { const L = this.data.buildings[typeId]?.levels[level - 1]; gain(c, L); mayor(c, L); };
+    this.logic.hooks.built = (c, p, typeId, level) => { const L = this.data.buildings[typeId]?.levels[level - 1]; gain(c, L); mayor(c, L); if (p) this.giftLinks.built(p, typeId, level, c.name); };
+    // (a hero reaching level 25, 50, ...: a gift link story for his lord)
+    this.heroes.onLevel = (h, from, to) => this.giftLinks.heroLevel(h, from, to);
     // Troops arrive a few at a time (troops.js), so the prestige for training keeps its fractions until they add up.
     this.troops.onDone = (c, type, num) => {
       const p = this.playerOf(c), t = this.data.troops[type];
@@ -702,6 +720,7 @@ class Game {
     for (const r of done){
       p.prestige = (p.prestige || 0) + this.quests.prestigeFor(this.data.techs[r.techId]?.levels[r.level - 1], 1, p);
       this.push(p.id, 'server.ResearchCompleteUpdate', { castleId: r.castleId, typeId: r.techId, level: r.level });
+      this.giftLinks.researched(p, r.techId, r.level);
       const rc = this.db.castles[r.castleId];
       if (rc) this.push(p.id, 'server.AcademyResearchUpdate', { castleId: rc.id, researchBean: this.research.bean(rc, p, r.techId) });
     }

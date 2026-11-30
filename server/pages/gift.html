@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<meta name="description" content="{{OG_DESC}}">
+<meta name="robots" content="noindex">
+<!-- The card Discord (and other chats) draw for a pasted link. -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Age of War">
+<meta property="og:title" content="{{OG_TITLE}}">
+<meta property="og:description" content="{{OG_DESC}}">
+<meta property="og:url" content="{{OG_URL}}">
+{{OG_IMAGE}}
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#e8c66a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Spectral:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+  :root{
+    /* The game's palette, as the other site pages (deep blue with gold trim). */
+    --bg:#0a2036; --bg2:#0e2b45; --panel:#123f66; --panel-hi:#17527f; --field:#0b2740;
+    --gold:#e8c66a; --gold-bright:#ffe3a0; --bronze:#b98a3c;
+    --ink:#eaf3fb; --muted:#9db8cf; --line:#265d84;
+    --win:#8fd97a; --loss:#f08a6a;
+    --shadow:0 2px 8px rgba(0,4,10,.5);
+  }
+  *{box-sizing:border-box}
+  body{margin:0; min-height:100vh; background:var(--bg);
+    background-image:radial-gradient(1200px 640px at 50% -12%, #15507a 0%, var(--bg) 60%), linear-gradient(180deg,#0e3050 0%, var(--bg) 42%);
+    background-attachment:fixed;
+    color:var(--ink); font-family:"Spectral",Georgia,serif; font-size:16px; line-height:1.55; -webkit-font-smoothing:antialiased}
+  a{color:var(--gold-bright)}
+  .topbar{background:rgba(18,14,9,.92); border-bottom:1px solid var(--line)}
+  .topbar .wrap{max-width:640px; margin:0 auto; padding:0 16px; height:58px; display:flex; align-items:center}
+  .brand{font-family:"Cinzel",serif; font-weight:700; color:var(--gold); letter-spacing:.02em; font-size:1.02rem; text-decoration:none}
+  main{max-width:640px; margin:0 auto; padding:34px 16px 48px}
+  .eyebrow{font-family:"Cinzel",serif; color:var(--muted); font-size:.95rem; margin:0 0 10px; text-align:center}
+  .card{background:linear-gradient(180deg,var(--panel-hi),var(--panel)); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow); overflow:hidden}
+  .story{padding:22px 22px 18px}
+  h1{font-family:"Cinzel",serif; font-weight:700; color:var(--gold-bright); font-size:clamp(1.3rem,4.4vw,1.8rem); line-height:1.25; margin:0 0 8px;
+    text-wrap:balance; overflow-wrap:anywhere; text-shadow:0 2px 0 #000}
+  .text{margin:0; color:var(--ink); font-size:1.05rem; overflow-wrap:anywhere}
+  .from{margin:8px 0 0; color:var(--muted); font-style:italic; font-size:.95rem}
+  /* the gift itself, set off like a parcel */
+  .gift{display:flex; gap:16px; align-items:center; margin:0; padding:16px 22px; background:var(--bg2); border-top:1px solid var(--line); border-bottom:1px solid var(--line)}
+  .gift .icon{flex:0 0 auto; width:64px; height:64px; border-radius:10px; border:1px solid var(--bronze); background:var(--field); display:grid; place-items:center; overflow:hidden}
+  .gift .icon img{width:56px; height:56px; object-fit:contain}
+  .gift .what{min-width:0}
+  .gift .name{font-family:"Cinzel",serif; font-weight:600; color:var(--gold); font-size:1.1rem; overflow-wrap:anywhere}
+  .gift .contents{color:var(--muted); font-size:.95rem; overflow-wrap:anywhere}
+  .gift .status{margin-top:2px; color:var(--ink); font-size:.92rem; font-variant-numeric:tabular-nums}
+  .act{padding:18px 22px 22px; display:flex; flex-direction:column; align-items:flex-start; gap:10px}
+  .btn{appearance:none; display:inline-block; border:1px solid var(--bronze); background:linear-gradient(180deg,#f0d27e,#c99a3f); color:#2a1a05; border-radius:8px;
+    font-family:"Cinzel",serif; font-weight:700; font-size:1rem; padding:11px 26px; cursor:pointer; text-decoration:none}
+  .btn:hover{filter:brightness(1.07)}
+  .btn:focus-visible{outline:2px solid var(--gold-bright); outline-offset:2px}
+  .btn[disabled]{opacity:.6; cursor:default; filter:none}
+  .btn.ghost{background:var(--bg2); color:var(--gold-bright); border-color:var(--line)}
+  .note{margin:0; color:var(--muted); font-size:.95rem}
+  .result{margin:0; font-size:1rem}
+  .result.ok{color:var(--win)} .result.no{color:var(--loss)}
+  footer{max-width:640px; margin:0 auto; padding:0 16px 30px; color:var(--muted); font-size:.85rem; text-align:center}
+  @media (max-width:420px){ .story,.act{padding-left:16px; padding-right:16px} .gift{padding:14px 16px} }
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><a class="brand" href="/">Age of War</a></div></div>
+<main>
+  <p class="eyebrow">A gift from Age of War</p>
+  <article class="card">
+    <div class="story">
+      <h1>{{HEADLINE}}</h1>
+      <p class="text">{{TEXT}}</p>
+      <p class="from">{{FROM}}</p>
+    </div>
+    <div class="gift">
+      <div class="icon">{{ICON}}</div>
+      <div class="what">
+        <div class="name">{{ITEM}}</div>
+        <div class="contents">{{CONTENTS}}</div>
+        <div class="status" id="status">{{STATUS}}</div>
+      </div>
+    </div>
+    <div class="act" id="act">{{ACTION}}</div>
+  </article>
+</main>
+<footer>Each gift can be collected once per lord, by the first lords to open it.</footer>
+<script>
+(() => {
+  const D = {{DATA}}, act = document.getElementById('act');
+  const say = (text, ok) => { const p = document.createElement('p'); p.className = 'result ' + (ok ? 'ok' : 'no'); p.textContent = text; return p; };
+  const collect = document.getElementById('collect');
+  if (collect) collect.onclick = async () => {
+    collect.disabled = true; collect.textContent = 'Collecting…';
+    let r = null;
+    try { r = await (await fetch('/gift/claim', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: D.id }) })).json(); }
+    catch (e){ r = { ok: 0, msg: 'Could not reach the server. Try again.' }; }
+    act.replaceChildren(say(r.msg || (r.ok ? 'Collected.' : 'Could not collect this gift.'), !!r.ok));
+    if (r.ok && typeof r.left === 'number'){ const st = document.getElementById('status'); if (st) st.textContent = r.left ? `${r.left} left for other lords` : 'All collected'; }
+    const play = document.createElement('a'); play.className = r.signIn ? 'btn' : 'btn ghost';
+    play.href = r.signIn ? '/?gift=' + encodeURIComponent(D.id) : '/'; play.textContent = r.signIn ? 'Sign in to collect' : 'Play Age of War';
+    act.append(play);
+  };
+  const copy = document.getElementById('copy');
+  if (copy) copy.onclick = async () => {
+    try { await navigator.clipboard.writeText(D.url); copy.textContent = 'Link copied'; } catch (e){ copy.textContent = 'Copy failed'; }
+    setTimeout(() => { copy.textContent = 'Copy link'; }, 1800);
+  };
+})();
+</script>
+</body>
+</html>

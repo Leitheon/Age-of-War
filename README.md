@@ -155,6 +155,18 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   Swordsman attack 100, Transporter life 700, defence 60, range 10, Battering Ram defence 160, range 600.
 - **Coordinated Attacks presets** are shared by all of a lord's cities ("Attack Presets (all cities)"); each city
   still ticks its own levels, turns itself on or off and chooses its heroes.
+- **Gift links** (Evony's Facebook gifts, for Discord): a lord's notable moments pop up in the web client as a story
+  with a link to copy (a new title or rank, a city conquered or founded, a level 10 valley taken by his own attack,
+  a Farm, Sawmill, Quarry, Ironmine or Marketplace at level 10, a research at 10, a hero at level 25, 50, ..., a
+  captive persuaded, an Inn hero with a 70+ attribute or a historic one, the Wheel of Fortune's top prize). The link
+  (`/gift?id=`) shows as a card in Discord; another lord who opens it collects the game's own Facebook pack for that
+  story (all 71: food, lumber, stone, iron, gold and troop packs sized by the sharer's title, and eleven others) into
+  his items, on the page when signed in or in the game after signing in from it. A lord makes 5 stories a day; a
+  link gives 10 gifts for 24 hours, a lord collects 10 a day, never his own or from the sharer's network or browser
+  (`rules.gifts`).
+- **Items bought as they're used** (the Award Hero window's books and medals, speed-ups) cost their gold shop price
+  from the lord's cities (with `rules.noCents`; they were bought with leftover cents, so free); the window says the
+  price, and without the gold, what it costs.
 - **Resource field windows** show the field's base production per hour and production cap (what it adds to the
   city's limit, with Stockpile), now and at the next level: "Base production per hour: 1,500 → Lv 6: 2,100 (+600)"
   (`castle.checkOutUpgrade` levelStats); a field at its top level shows its own.

@@ -1,0 +1,32 @@
+'use strict';
+// The gold shop's prices and how a lord pays them (handlers/webshop.js, and items bought as they're used: Fox, Nov 30
+// 2026: "If a player does not have an item from this screen, it will allow the player to buy them for free. The item
+// should cost the same amount of gold as it does in the shop"). An item's price is its coin price (rules.webShop.prices
+// if it names the item, else the client's item table) times rules.webShop.goldPerCoin; hero portraits (task items)
+// and rules.webShop.hidden aren't sold. Gold comes from all the lord's cities together, account-bound gold first,
+// then the richest city's.
+const rate = rules => Number(rules.webShop?.goldPerCoin) > 0 ? Number(rules.webShop.goldPerCoin) : 10000;
+const coinsOf = (rules, it) => { const o = rules.webShop?.prices?.[it.id]; return o != null ? Number(o) || 0 : it.price; };
+const sells = (rules, it) => !!it && coinsOf(rules, it) > 0 && !/^hero\.taskitem\./.test(it.id) && !(rules.webShop?.hidden || []).includes(it.id);
+const priceOf = (rules, it) => Math.round(coinsOf(rules, it) * rate(rules));
+// The gold price of an item the shop sells, else 0.
+const goldPrice = (rules, it) => (sells(rules, it) ? priceOf(rules, it) : 0);
+
+// Take cost gold from lord p's account-bound gold and cities: { ok, have, touched } (touched: the cities paid from).
+function payGold(game, p, cost, now = game.now()){
+  const castles = game.castlesOf(p);
+  for (const c of castles) game.logic.settle(c, p, now);
+  const bound = Math.floor(p.boundGold || 0), have = bound + castles.reduce((s, c) => s + Math.floor(c.res?.gold || 0), 0);
+  if (have < cost) return { ok: false, have, touched: [] };
+  let left = cost;
+  const fromBound = Math.min(bound, left); p.boundGold = bound - fromBound; left -= fromBound;
+  const touched = [];
+  for (const c of [...castles].sort((a, b) => (b.res?.gold || 0) - (a.res?.gold || 0))){
+    if (left <= 0) break;
+    const take = Math.min(Math.floor(c.res.gold || 0), left);
+    if (take > 0){ c.res.gold -= take; left -= take; touched.push(c); }
+  }
+  return { ok: true, have, touched };
+}
+
+module.exports = { rate, coinsOf, sells, priceOf, goldPrice, payGold };

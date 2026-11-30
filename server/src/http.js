@@ -309,6 +309,29 @@ function startHttp(cfg, root, log, pages = {}, faces = null, art = null, perf = 
       try { const r = pages[p](query, body); return send(res, r.ok ? 200 : 400, JSON.stringify(r), 'application/json; charset=utf-8'); }
       catch (e){ log.error(`${p}: ${e.message}`); return send(res, 500, JSON.stringify({ ok: false, msg: 'Server error: ' + e.message }), 'application/json; charset=utf-8'); }
     }
+    // Gift links (giftlinks.js): /gift?id= (the page, with Discord's preview tags, and what this browser's lord can do
+    // with it) and POST /gift/claim (its Collect button). Both read who is asking: the address, the browser id and the
+    // aow_session sign-in cookie. A claim must come from the site's own page (Sec-Fetch-Site / Origin), and the
+    // cookie is SameSite=Lax, so another site can't collect for a lord.
+    if ((p === '/gift' || p === '/gift/claim') && pages[p]){
+      const ck = (String(req.headers.cookie || '').match(/(?:^|;\s*)aow_session=([^;]+)/) || [])[1];
+      let session = null; try { session = ck ? decodeURIComponent(ck) : null; } catch (e){}
+      const who = { ...clientOf(req, req.socket?.remoteAddress), session };
+      const J = 'application/json; charset=utf-8';
+      if (p === '/gift/claim'){
+        if (req.method !== 'POST'){ req.resume(); return send(res, 405, JSON.stringify({ ok: 0, msg: 'Use the Collect button.' }), J); }
+        const site = String(req.headers['sec-fetch-site'] || ''), origin = String(req.headers.origin || '');
+        let sameOrigin = !origin; try { if (origin) sameOrigin = new URL(origin).host === String(req.headers.host || ''); } catch (e){ sameOrigin = false; }
+        if ((site && site !== 'same-origin') || !sameOrigin){ req.resume(); return send(res, 403, JSON.stringify({ ok: 0, msg: 'Collect gifts from their page on this site.' }), J); }
+        const body = await new Promise(done => { let b = ''; req.setEncoding('utf8'); req.on('data', d => { b += d; if (b.length > 4000){ b = null; req.destroy(); } }); req.on('end', () => done(b)); req.on('error', () => done(null)); });
+        if (body == null) return send(res, 413, JSON.stringify({ ok: 0, msg: 'Too much.' }), J);
+        try { return send(res, 200, JSON.stringify(pages[p](query, body, who)), J); }
+        catch (e){ log.error(`${p}: ${e.message}`); return send(res, 500, JSON.stringify({ ok: 0, msg: 'Server error.' }), J); }
+      }
+      if (req.method !== 'GET' && req.method !== 'HEAD'){ req.resume(); return send(res, 405, 'Method not allowed', 'text/plain'); }
+      try { const r = pages[p](query, null, who); return send(res, 200, r.body, r.type); }
+      catch (e){ log.error(`${p}: ${e.message}`); return send(res, 500, 'Server error.', 'text/plain'); }
+    }
     // The admin page's forms (its actions) come as POSTs: their fields join the query, with _post set.
     if (req.method === 'POST' && ADMIN_PAGES.has(p)){
       if (adminDenied(cfg, req, res, log)) return;

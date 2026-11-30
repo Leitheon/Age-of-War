@@ -84,14 +84,25 @@ class Items {
   has(p, itemId, n = 1){ return (p.items?.[itemId] || 0) >= n; }
   // The item, or the coins to buy it there and then: the client lets an item be used when the lord has it or can
   // afford it (UIUtil.checkItem: playerInfo.medal >= price), and the server buys the missing ones at shop price.
+  // With buyWithGold set (rules.noCents: game.js), the missing ones are bought at the gold shop's price instead (Fox,
+  // Nov 30 2026: an item the Award Hero window lets a lord use without having it "should cost the same amount of
+  // gold as it does in the shop"); why one couldn't be is in whyNot (need()).
   ensure(p, itemId, n = 1){
     const have = p.items?.[itemId] || 0;
+    this.whyNot = null;
     if (have >= n) return true;
-    const it = this.data.items[itemId], cost = it && it.price > 0 ? it.price * (n - have) : 0;
-    if (!cost || (p.coins || 0) < cost) return false;
-    p.coins -= cost; this.add(p, itemId, n - have); this.onBuy?.(p, itemId, n - have, cost);
+    if (this.buyWithGold){ const r = this.buyWithGold(p, itemId, n - have); if (r === true) return true; this.whyNot = r || null; return false; }
+    return this.buyWithCents(p, itemId, n - have) === true;
+  }
+  // (cents, as live: UIUtil.checkItem)
+  buyWithCents(p, itemId, n){
+    const it = this.data.items[itemId], cost = it && it.price > 0 ? it.price * n : 0;
+    if (!cost || (p.coins || 0) < cost) return null;
+    p.coins -= cost; this.add(p, itemId, n); this.onBuy?.(p, itemId, n, cost);
     return true;
   }
+  // ensure(), with why not: null when the lord has the item (or has just bought it), else what to tell him.
+  need(p, itemId, n = 1){ return this.ensure(p, itemId, n) ? null : this.whyNot || `You don't have ${String(this.data.items[itemId]?.name || 'that item').trim()}.`; }
   take(p, itemId, n = 1){ if (!this.has(p, itemId, n)) return false; p.items[itemId] -= n; return true; }
   add(p, itemId, n = 1){ p.items = p.items || {}; p.items[itemId] = (p.items[itemId] || 0) + n; this.onAdd?.(p, itemId, n); }
 
@@ -137,7 +148,7 @@ class Items {
     }
     const s = table[itemId];
     if (!s) return { err: "That item can't speed this up." };
-    if (!this.ensure(p, itemId)) return { err: "You don't have that item." };
+    { const no = this.need(p, itemId); if (no) return { err: no }; }
     if (s.share) return { reduce: r => r * (1 - s.share), item: itemId };
     const ms = s.ms ?? (s.msMin + Math.random() * (s.msMax - s.msMin));
     return { reduce: r => r - ms, item: itemId };

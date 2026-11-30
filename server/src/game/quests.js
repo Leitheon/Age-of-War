@@ -530,8 +530,8 @@ class QuestLogic {
     if (r.cents){ p.coins = (p.coins || 0) + r.cents; changed.coins = true; }
     for (const [id0, n] of Object.entries(r.items)){ const id = this.helmFor(p, id0); this.g.items.add(p, id, n); changed.items.push(id); }
     for (const [k, n] of Object.entries(r.forts)){ c.forts[k] = (c.forts[k] || 0) + n; changed.forts = true; }
-    if (def.promo === 'rank'){ p.rank = def.level; changed.player = true; }
-    if (def.promo === 'title'){ p.title = def.level; changed.player = true; }
+    if (def.promo === 'rank'){ p.rank = def.level; changed.player = true; this.g.giftLinks?.promoted(p, 'rank', RANK_NAMES[def.level] || this.rankName(p)); }
+    if (def.promo === 'title'){ p.title = def.level; changed.player = true; this.g.giftLinks?.promoted(p, 'title', TITLE_NAMES[def.level] || this.titleName(p)); }
     // (the daily Amulet also counts as live's daily event, so the Flash client doesn't offer a second one)
     if (def.daily){ s.daily = this.today(now); if (this.rules.dailyEvent?.enabled !== false) (p.eventTimes || (p.eventTimes = {}))[1] = now; }
     else if (def.weekly) s.weekly = this.week(now);
