@@ -722,6 +722,11 @@ const DEFAULTS = {
   // Teleporting abandons the city's valleys, as on the live game; armies must be home first.
   teleport: { keepValleys: false, needArmiesHome: true },
   maxCities: 10,                   // most cities a lord can hold; each title allows one more (Civilian 1 ... Prinzessin 10)
+  // Valleys (Fox, Nov 30 2026: "A player should be able to own a maximum of 1000 valleys at one time (100 per title
+  // level)"): a lord holds up to perTitle for each title level, Civilian 100 ... Prinzessin 1,000, at most max, in
+  // all his cities together (no longer one a Town Hall level in each city). Their production bonus goes to every one
+  // of his cities ("production bonus from valleys should apply to all cities").
+  valleys: { perTitle: 100, max: 1000 },
   // Flats can be conquered like valleys (they hold no troops and produce nothing), as the City Expansion
   // quest "Conquering" asks. Each one uses a valley slot.
   flatsConquerable: true,

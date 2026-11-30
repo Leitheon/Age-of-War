@@ -29,7 +29,8 @@ function battleXml(b){
     [...b.back.units.map(u => el('troopInfo', { typeId: u.typeId, remain: u.remain })), ...(b.back.loot ? [el('resource', res(b.back.loot))] : [])])]));
   // An NPC or Historic City's loyalty (live: support="-4" complaint="4" seizeProblem="The Loyalty of this city
   // is 83." isSeize="false"; isSeize="true" when the attack conquered it).
-  const q = b.conquest, cq = q ? { support: -q.drop, complaint: q.drop, isSeize: !!q.city, seizeProblem: q.city ? undefined : q.problem || `The Loyalty of this city is ${q.loyalty}.` } : {};
+  const q = b.conquest, cq = q ? { support: -q.drop, complaint: q.drop, isSeize: !!q.city, seizeProblem: q.city ? undefined : q.problem || `The Loyalty of this city is ${q.loyalty}.` }
+    : b.problem ? { seizeProblem: b.problem } : {};   // (a valley not taken: its lord holds all his title allows)
   // Wounded (live: injuredPer="10", and an autoHeal part when Auto Heal cured them).
   if (b.autoHeal) kids.push(el('autoHeal', { des: b.autoHeal.des, gold: b.autoHeal.gold }, b.autoHeal.units.map(u => el('troopUnit', { typeId: u.typeId, count: u.count }))));
   // Colonies (BattleReportDetail): isColonial with colonialStartTime/colonialEndTime on a won Colonize attack,

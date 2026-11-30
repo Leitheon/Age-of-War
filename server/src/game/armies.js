@@ -666,7 +666,7 @@ class ArmyLogic {
     // Abandon Valley) and an NPC city at 0 loyalty, as a lord's own attack does.
     const refresh = (noCap || !!a.auto) && !dc && !tile.ownerCastle;
     // Loot and valley capture.
-    let loot = null, captured = false;
+    let loot = null, captured = false, full = 0;
     if (r.attackerWon){
       const cap = this.load(a.troops, p);
       if (dc && (colonize || rising)){
@@ -680,6 +680,8 @@ class ArmyLogic {
         loot = this.take(npcState.res, cap, k => npcState.res[k]);
       } else if (VALLEY_RES[tile.type] || tile.type === world.T.FLAT){
         captured = noCap ? false : this.capture(c, tile, now);
+        // (a lord who holds all the valleys his title allows wins the battle but not the valley; the report says so)
+        if (!captured && !noCap && !a.auto?.abandon && this.valleysHeld(p) >= this.valleyCap(p)) full = this.valleyCap(p);
         // Coordinated Attacks' Auto Abandon Valley: the valley is given up as soon as it's taken.
         if (captured && a.auto?.abandon){ const gu = this.giveUp(c, tile.id); if (!Array.isArray(gu)){ g.push(c.playerId, 'server.CastleFieldUpdate', { castleId: c.id, updateType: 1, bean: gu.bean }); g.pushResources(c); } }
       }
@@ -750,7 +752,8 @@ class ArmyLogic {
     const body = { round: r.round, heroExp: hero ? xp : undefined,
       // (live, a battle at an NPC city has no "Castle: ..." line on either side: the first line names both places)
       attacker: { king: p.name, hero, pos: dc ? this.placeName(a.from) : undefined, units: units(r.att) },
-      defender: { king: defName, hero: defHero, pos: dc ? here : undefined, units: units(r.def) }, loot, back, conquest, colony };
+      defender: { king: defName, hero: defHero, pos: dc ? here : undefined, units: units(r.def) }, loot, back, conquest, colony,
+      problem: full ? `You already hold ${full.toLocaleString('en-US')} valleys, the most your title allows, so this one wasn't taken.` : undefined };
     const verb = won ? `conquered ${here}` : parked ? `began colonizing ${here}` : colony ? `suppressed the uprising at ${here}` : captured ? `took ${here}` : r.attackerWon ? `won at ${here}` : `was beaten at ${here}`;
     // Honor, in battles between lords: each side's own (combat.honor; live reports carry it as honor="...").
     // (A colonization attack gives no honor either way: live's reports carry honor="0", won or lost (Fox's CC2
@@ -1119,26 +1122,36 @@ class ArmyLogic {
     }
     return out;
   }
+  // The valleys (and flats) lord p holds in all his cities, and the most he may: rules.valleys.perTitle for each
+  // title level (Civilian 100 ... Prinzessin 1,000), at most rules.valleys.max.
+  valleysHeld(p){ return p ? this.g.castlesOf(p).reduce((n, x) => n + (x.valleys || []).length, 0) : 0; }
+  valleyCap(p){ const v = this.g.rules.valleys || {}; return Math.min(v.max ?? 1000, (v.perTitle ?? 100) * ((p?.title || 0) + 1)); }
+  // A valley's bonus goes to all its lord's cities: each is settled at the old rates before his valleys change, and
+  // sent its new rates after.
+  valleysChanging(p, tile, now = this.g.now()){ if (p && VALLEY_RES[tile?.type]) for (const x of this.g.castlesOf(p)) this.g.logic.settle(x, p, now); }
+  valleysChanged(p, tile){ if (p && VALLEY_RES[tile?.type]) for (const x of this.g.castlesOf(p)) this.g.pushResources(x); }
   capture(c, tile, now){
-    const g = this.g, held = (c.valleys || []).length, max = g.logic.townHall(c);
-    if (held >= max) return false;
-    if (tile.ownerCastle){
-      const old = this.db.castles[tile.ownerCastle];
-      if (old){ old.valleys = (old.valleys || []).filter(v => v !== tile.id); g.push(old.playerId, 'server.CastleFieldUpdate', { castleId: old.id, updateType: 1, bean: this.fieldBean({ ...tile, ownerCastle: old.id }) }); }
-    }
+    const g = this.g, owner0 = this.db.players[c.playerId];
+    if (this.valleysHeld(owner0) >= this.valleyCap(owner0)) return false;
+    const old = tile.ownerCastle ? this.db.castles[tile.ownerCastle] : null, oldLord = old && this.db.players[old.playerId];
+    this.valleysChanging(owner0, tile, now); if (oldLord !== owner0) this.valleysChanging(oldLord, tile, now);
+    if (old){ old.valleys = (old.valleys || []).filter(v => v !== tile.id); g.push(old.playerId, 'server.CastleFieldUpdate', { castleId: old.id, updateType: 1, bean: this.fieldBean({ ...tile, ownerCastle: old.id }) }); }
+    if (oldLord !== owner0) this.valleysChanged(oldLord, tile);
     c.valleys = c.valleys || []; c.valleys.push(tile.id);
     const owner = this.db.players[c.playerId];
     if (owner){ if (tile.type === world.T.FLAT) g.quests.flag(owner, 'flat'); else { g.quests.record(owner, 'valley', tile.level || 0); g.effort.valley(owner, tile.level || 0); } }
     this.db.tiles[tile.id] = { type: tile.type, level: tile.level, ownerCastle: c.id };
     g.push(c.playerId, 'server.CastleFieldUpdate', { castleId: c.id, updateType: 0, bean: this.fieldBean({ ...tile, ownerCastle: c.id }) });
-    g.pushResources(c);
+    g.pushResources(c); this.valleysChanged(owner0, tile);
     return true;
   }
   giveUp(c, fieldId){
     if (!(c.valleys || []).includes(fieldId)) return [-18, 'That valley is not yours.'];
-    const t = world.tileAt(this.g.store, fieldId);
+    const t = world.tileAt(this.g.store, fieldId), p = this.db.players[c.playerId];
+    this.valleysChanging(p, t);
     c.valleys = c.valleys.filter(v => v !== fieldId);
     delete this.db.tiles[fieldId];
+    this.valleysChanged(p, t);
     // A valley given up is full again at once: its troops and defenses as a fresh valley's, not what the battle that
     // took it left (which would grow back over an hour) (Fox, Nov 29 2026: "manually abandoning a valley should also
     // reset the troops in it").
@@ -1146,9 +1159,10 @@ class ArmyLogic {
     return { bean: this.fieldBean(t) };
   }
   fieldBean(t){ return { id: t.id, type: t.type, level: t.level, name: t.type === world.T.FLAT ? 'Flat' : VALLEY_NAME[t.type] || 'Valley', statu: 0, armys: [] }; }
+  // The production bonus of every valley the city's lord holds, in any of his cities: it goes to all of them.
   valleyBonuses(c){
-    const b = { food: 0, wood: 0, stone: 0, iron: 0 };
-    for (const id of c.valleys || []){ const t = world.tileAt(this.g.store, id); const k = VALLEY_RES[t.type]; if (k) b[k] += valleyBonus(t); }
+    const b = { food: 0, wood: 0, stone: 0, iron: 0 }, p = this.db.players[c.playerId];
+    for (const x of p ? this.g.castlesOf(p) : [c]) for (const id of x.valleys || []){ const t = world.tileAt(this.g.store, id); const k = VALLEY_RES[t.type]; if (k) b[k] += valleyBonus(t); }
     return b;
   }
 

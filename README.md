@@ -152,6 +152,10 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   Swordsman attack 100, Transporter life 700, defence 60, range 10, Battering Ram defence 160, range 600.
 - **Coordinated Attacks presets** are shared by all of a lord's cities ("Attack Presets (all cities)"); each city
   still ticks its own levels, turns itself on or off and chooses its heroes.
+- **Valleys** count for the lord, not the city: a lord holds up to 100 valleys (and flats) for each title level,
+  Civilian 100 up to 1,000 at Prinzessin, across all his cities (rules.valleys; no longer one a Town Hall level in
+  each city), and every valley's production bonus goes to all his cities. A won attack at the limit takes no valley,
+  and its report says so.
 - **Daily & Weekly quests**: Routine Quests has a Daily & Weekly category with a Daily Amulet and a Weekly Amulet
   quest, each an Aries Amulet. The daily one renews at the daily reset, the weekly one on Monday at the daily reset
   (rules.quests.weekStart). The Daily Amulet is the same one a day as the Flash client's daily event: a lord gets one

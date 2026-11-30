@@ -158,7 +158,7 @@ function catalog(){
       [q(24, 'Sell Resources', [flag('sell', 'Sell resources at the Marketplace')], 'Gold*1000', { needs: 'market' })],
       [q(25, 'Buy Resources', [flag('buyRes', 'Buy resources at the Marketplace')], 'Gold*1000', { needs: 'market' })],
     ] },
-    { typeId: 72, name: 'Domain Expansion', description: 'Open your starter packages and upgrade the Town Hall: each level lets you hold one more valley.', chains: [
+    { typeId: 72, name: 'Domain Expansion', description: 'Open your starter packages and upgrade the Town Hall.', chains: [
       [q(NEWBIE, 'Get a jump start', [flag('newbiePack', 'Open the Newbies Package (Items, Chests)')], 'Prestige*100, Gold*10000')],
       [q(LORDS, 'Package for Lords', [bld(B.TOWN_HALL, 3), flag('lordsPack', 'Open the Package for Lords (Items, Chests)')], 'Prestige*3000, Gold*100000')],
       townHall,
@@ -199,7 +199,7 @@ function catalog(){
       [q(111, 'Forge', [bld(B.FORGE)], res4(500, 1500, 2000, 1500))], [q(112, 'Workshop', [bld(B.WORKSHOP), bld(B.FORGE, 2)], res4(1500, 5000, 5000, 5000))], walls,
       ...FORT_QUESTS.map(([id, name, field, n, L, r]) => [q(id, name, [kind('forts', { field, n })], r, { show: [bld(B.WALLS, L)] })]),
     ] },
-    { typeId: 80, name: 'Colony', description: 'Conquer the valleys around your city for extra production. Each Town Hall level lets you hold one more.', chains: [valleys] },
+    { typeId: 80, name: 'Colony', description: 'Conquer the valleys around your city for extra production in all your cities. You can hold 100 valleys for each title level (1,000 at most).', chains: [valleys] },
     { typeId: 81, name: 'City Expansion', description: 'Conquer a flat and found a second city.', chains: [
       [q(143, 'Conquering', [kind('flat')], 'Prestige*100, Gold*5000, ' + res4(5000, 5000, 5000, 5000))],
       [q(144, 'Satellite City', [kind('cities', { n: 2 })], 'Prestige*100, Gold*50000')],

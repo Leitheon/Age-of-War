@@ -1264,6 +1264,38 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         const st3 = G.npc.state(db, world.tileAt(srv.store, flat), Date.now()), full3 = G.npc.full(world.tileAt(srv.store, flat), Date.now());
         ok(rc.ok === 1 && took && beaten && gu.ok === 1 && !(city.valleys || []).includes(flat) && !db.npc?.[flat] && st3.fresh && JSON.stringify(st3.troops) === JSON.stringify(full3.troops),
           'a valley given up is at full strength again at once, not left with the garrison the battle that took it left' + (rc.ok === 1 ? '' : ': ' + rc.errorMsg)); }
+      // Valleys (Fox, Nov 30 2026): "production bonus from valleys should apply to all cities. A player should be able
+      // to own a maximum of 1000 valleys at one time (100 per title level)": Civilian 100 ... Prinzessin 1,000, in all
+      // his cities together; each valley's bonus goes to every one of them.
+      { const A = G.armies, { VALLEY_RES, valleyBonus } = require('../src/game/armies');
+        const vl = G.createPlayer({ name: 'Vallord' }, { userName: 'Vallord' }), v1 = G.castlesOf(vl)[0], v2 = G.createCastle(vl, { name: 'Second' });
+        const { x: vx, y: vy } = world.xy(v1.fieldId), free = [];
+        for (let d = 1; d < 30 && free.length < 3; d++) for (let dy = -d; dy <= d && free.length < 3; dy++) for (let dx = -d; dx <= d && free.length < 3; dx++){
+          const id = world.idOf(vx + dx, vy + dy), t = world.tileAt(srv.store, id);
+          if (VALLEY_RES[t.type] && !db.tiles[id] && !free.some(f => f.id === id) && (!free.length || VALLEY_RES[t.type] !== VALLEY_RES[free[0].type] || free.length > 1)) free.push(t);
+        }
+        const caps = [0, 1, 4, 9, 12].map(t => { vl.title = t; return A.valleyCap(vl); });
+        vl.title = 0;
+        const took1 = A.capture(v1, free[0], Date.now()), b2 = A.valleyBonuses(v2), k = VALLEY_RES[free[0].type];
+        const r2 = G.logic.rates(v2, vl, Date.now()).detail[k];
+        // 100 held across both cities (Civilian): no more; Knight: one more
+        v1.valleys.push(...Array.from({ length: 60 }, (_, i) => i + 1)); v2.valleys.push(...Array.from({ length: 39 }, (_, i) => i + 100));
+        const held100 = A.valleysHeld(vl), full = A.capture(v2, free[1], Date.now()), heldAfter = A.valleysHeld(vl);
+        vl.title = 1; const knight = A.capture(v2, free[1], Date.now());
+        ok(JSON.stringify(caps) === '[100,200,500,1000,1000]' && took1 && b2[k] === valleyBonus(free[0]) && b2[k] > 0 && r2.field === b2[k] && held100 === 100 && !full && heldAfter === 100 && knight && A.valleysHeld(vl) === 101,
+          `a lord holds 100 valleys a title level (${caps.join(', ')}) in all his cities together, and a valley's bonus counts in every city (+${b2[k]}% ${k} in the second city from the first one's ${world.xy(free[0].id).x},${world.xy(free[0].id).y})`);
+        v1.valleys = v1.valleys.filter(v => v > 1000); v2.valleys = v2.valleys.filter(v => v > 1000);
+        for (const t of [free[0], free[1]]) A.giveUp(v1.valleys.includes(t.id) ? v1 : v2, t.id); }
+      // At the cap, a won attack takes no valley and its report says why.
+      { const keep = [...city.valleys], cap = G.armies.valleyCap(me);
+        city.valleys.push(...Array.from({ length: Math.max(0, cap - G.armies.valleysHeld(me)) }, (_, i) => i + 1));
+        city.troops.lightCavalry = 10000; if (db.npc) delete db.npc[flat];
+        const rc = await c.call('army.newArmy', { castleId: city.id, newArmyBean: { missionType: 5, heroId: hero.id, targetPoint: flat, troops: { lightCavalry: 10000 }, resource: {}, restTime: 0 } });
+        for (let i = 0; i < 200 && Object.values(db.armies).some(a => a.playerId === me.id); i++) await new Promise(res => setTimeout(res, 100));
+        const rp = await lastReport(), took = city.valleys.includes(flat);
+        city.valleys = keep;
+        ok(rc.ok === 1 && !took && /isAttackSuccess="true"/.test(rp?.content || '') && new RegExp(`seizeProblem="You already hold ${cap.toLocaleString('en-US')} valleys, the most your title allows`).test(rp?.content || ''),
+          `a lord with all the valleys his title allows (${cap}) wins but takes none, and the report says so` + (rc.ok === 1 ? ` (${rp?.title}: ${/seizeProblem="[^"]*"/.exec(rp?.content || '')?.[0] || /isAttackSuccess="\w+"/.exec(rp?.content || '')?.[0]})` : ': ' + rc.errorMsg)); }
       // At loyalty 0 the city isn't taken: its hero is a prisoner in the attacking city, and the city starts afresh.
       let other = null;
       for (let d = 1; d < 40 && other == null; d++) for (let dy = -d; dy <= d && other == null; dy++) for (let dx = -d; dx <= d && other == null; dx++){
