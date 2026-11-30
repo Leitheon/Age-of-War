@@ -5659,7 +5659,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       // Gift links (Fox, Nov 30 2026: "the posts generate a link to share in discord. So the post will pop up in-game and
       // will generate a link the user can copy/paste into discord. When other users click on the link, they get the
       // reward in-game. Let's use all of the reward options. Make sure everything works.")
-      const G = srv.game, GL = G.giftLinks, now = G.now(), crypto = require('crypto'), { TIERS } = require('../src/game/giftlinks');
+      const G = srv.game, GL = G.giftLinks, now = G.now(), crypto = require('crypto'), { TIERS, BONUS } = require('../src/game/giftlinks');
       const lord = name => { const acct = { name, createdAt: now, playerId: null }; G.db.accounts[name.toLowerCase()] = acct; const p = G.createPlayer(acct); return { acct, p, c: G.castlesOf(p)[0] }; };
       const signIn = name => { const t = crypto.randomBytes(32).toString('hex'); (G.db.sessions ??= {})[crypto.createHash('sha256').update(t).digest('hex')] = { account: name.toLowerCase(), at: G.now() }; return t; };
       const req = (method, pathq, { cookie, origin, site, body } = {}) => new Promise((resolve, reject) => {
@@ -5673,12 +5673,15 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       const pushed = []; const gconn = { id: 'gift-giver', web: true, player: giver.p, ip: '203.0.113.5', device: 'a'.repeat(32), closed: false, send: (cmd, data) => pushed.push({ cmd, data }), close(){} };
       G.online.set(giver.p.id, gconn);
 
-      // Every reward the game has: the 71 Facebook packs, each one some story's gift at some title.
-      const fams = ['gold', 'minspeaker', 'troop', 'food', 'wood', 'stone', 'iron', 'speaker', 'farming', 'lumbering', 'mining', 'merchant', 'speedup', 'exp', 'herohunting', 'holywater', 'amulet'];
+      // The rewards: the Facebook packs but the Gold and Speaker packs, each one some story's gift at some title, and
+      // the Bonus Reward packs by title (Fox, Nov 30 2026: "Since speakers are useless, we need a better reward").
+      const fams = ['bonus', 'troop', 'food', 'wood', 'stone', 'iron', 'farming', 'lumbering', 'mining', 'merchant', 'speedup', 'exp', 'herohunting', 'holywater', 'amulet'];
       const reach = new Set(); for (let t = 0; t < 10; t++) for (const f of fams) reach.add(GL.pack({ title: t }, f));
-      const all = Object.keys(G.data.items).filter(i => i.startsWith('player.box.fbgift'));
-      ok(all.length === 71 && all.every(i => reach.has(i)) && [...reach].every(i => G.data.items[i]) && TIERS.length === 10,
-        `gift links use every Facebook gift pack in the game (${all.length}): six kinds in ten sizes by the sharer's title, and eleven others`);
+      const all = Object.keys(G.data.items).filter(i => i.startsWith('player.box.fbgift') && !/\.(gold\.|minspeaker$|speaker$)/.test(i));
+      const bonusBy = [...Array(10).keys()].map(t => GL.pack({ title: t }, 'bonus').replace('player.box.visit.', ''));
+      ok(all.length === 59 && all.every(i => reach.has(i)) && [...reach].every(i => G.data.items[i]) && TIERS.length === 10 && BONUS.every(i => G.data.items[i])
+        && bonusBy.join() === 'minor.2,minor.2,lesser.2,lesser.2,medium.2,medium.2,greater.2,greater.2,superior.2,major' && reach.size === 59 + 6,
+        `gift links use the Facebook gift packs but the Gold and Speaker packs (${all.length}) and six Bonus Reward packs by title (${bonusBy.join(', ')})`);
 
       // The stories, from the game itself where it's quick to bring about, each with its gift.
       const kinds = {};
@@ -5707,8 +5710,8 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       for (const [label, fn] of each){ giver.p.giftStories = { day: G.quests.today(now), n: 0 }; note(label, fn()); }
       giver.p.giftStories = t0;
       const none = [GL.built(giver.p, 7, 9, 'X'), GL.built(giver.p, 1, 10, 'X'), GL.researched(giver.p, 8, 9), GL.innHired(giver.p, { name: 'Bob', base: { pol: 69, atk: 69, int: 69 } }), GL.heroLevel(h, 25, 26)];
-      const want = { 'Farm 10': 'farm:farming', 'hero 25': 'heroLevel:exp', Wheel: 'wheel:amulet', title: 'title:gold.normal', rank: 'rank:minspeaker', conquer: 'conquer:troop.normal',
-        'Lake 10': 'valley:food.normal', 'Forest 10': 'valley:wood.normal', 'Desert 10': 'valley:stone.normal', 'Hill 10': 'valley:iron.normal', city: 'city:speaker',
+      const want = { 'Farm 10': 'farm:farming', 'hero 25': 'heroLevel:exp', Wheel: 'wheel:amulet', title: 'title:player.box.visit.lesser.2', rank: 'rank:player.box.visit.lesser.2', conquer: 'conquer:troop.normal',
+        'Lake 10': 'valley:food.normal', 'Forest 10': 'valley:wood.normal', 'Desert 10': 'valley:stone.normal', 'Hill 10': 'valley:iron.normal', city: 'city:player.box.visit.lesser.2',
         'Sawmill 10': 'sawmill:lumbering', 'Quarry 10': 'quarry:stone.normal', 'Ironmine 10': 'ironmine:mining', 'Marketplace 10': 'market:merchant', 'research 10': 'research:speedup',
         'hero joined': 'heroJoined:herohunting', 'Inn hero 72': 'innHero:holywater' };
       const wrong = Object.entries(want).filter(([k, v]) => kinds[k] !== v);
@@ -5778,6 +5781,18 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       const g0 = Math.floor(taker.c.res.gold); taker.p.items['player.box.fbgift.gold.normal'] = 1;
       const open = G.itemUse.use(taker.p, taker.c, 'player.box.fbgift.gold.normal', G.now());
       ok(!Array.isArray(open) && Math.floor(taker.c.res.gold) - g0 === 5000 && !taker.p.items['player.box.fbgift.gold.normal'], `a collected pack opens (Normal Gold Pack: ${Math.floor(taker.c.res.gold) - g0} gold)`);
+      { // The Bonus Reward packs: each gives what its gift says (the Major's own description says 1,280,000 food; it holds 640,000).
+        const RK = ['food', 'wood', 'stone', 'iron', 'gold'], WORD = { food: 'Food', wood: 'Lumber', stone: 'Stone', iron: 'Iron', gold: 'Gold' }, bad = [];
+        for (const id of BONUS){
+          const shown = GL.contents(id), want = Object.fromEntries(RK.map(k => [k, Number((shown.match(new RegExp(`${WORD[k]} ([\\d,]+)`)) || [])[1]?.replace(/,/g, '')) || 0]));
+          G.logic.settle(taker.c, taker.p, G.now()); const was = Object.fromEntries(RK.map(k => [k, Math.floor(taker.c.res[k])]));
+          taker.p.items[id] = 1; const r = G.itemUse.use(taker.p, taker.c, id, G.now());
+          const got = Object.fromEntries(RK.map(k => [k, Math.floor(taker.c.res[k]) - was[k]]));
+          if (Array.isArray(r) || taker.p.items[id] || RK.some(k => got[k] !== want[k]) || !(want.wood > 0)) bad.push(`${id}: shows "${shown}", gave ${JSON.stringify(got)}`);
+        }
+        ok(!bad.length && GL.contents('player.box.visit.major') === 'Includes: Food 640,000, Lumber 320,000, Stone 320,000, Iron 320,000, Gold 320,000'
+          && GL.contents('player.box.fbgift.troop.normal') === String(G.data.items['player.box.fbgift.troop.normal'].desc).trim(),
+          `each Bonus Reward pack gives the food, lumber, stone, iron and gold its gift says (Major: ${GL.contents('player.box.visit.major')})` + (bad.length ? ': ' + bad.join('; ') : '')); }
 
       // The web client: the pop-up, and collecting after signing in from a link.
       const pub = path.join(__dirname, '..', 'public'), idx = fs.readFileSync(path.join(pub, 'index.html'), 'utf8');

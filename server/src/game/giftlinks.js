@@ -7,18 +7,21 @@
 // a story with a gift and a link, <site>/gift?id=<24 hex>, and the web client pops it up with the link to copy. The
 // link's page (pages/gift.html) carries the preview tags Discord shows as a card. Another lord who opens it, signed
 // in (the aow_session cookie), collects the gift into his items there; one who isn't signs in at /?gift=<id> and the
-// client collects it (gift.claim). The gifts are the game's own Facebook packs (player.box.fbgift.*, 71 of them):
-// the food, lumber, stone, iron, gold and troop packs in ten sizes, the size the sharer's title (Civilian "Minor" to
-// Prinzessin "Royal", as the troop packs are named), and eleven others.
+// client collects it (gift.claim). The gifts are the game's own Facebook packs (player.box.fbgift.*): the food,
+// lumber, stone, iron, gold and troop packs in ten sizes, the size the sharer's title (Civilian "Minor" to Prinzessin
+// "Royal", as the troop packs are named), and others; and its friend-visit Bonus Reward packs (player.box.visit.*.2
+// and .major: all five resources) in six sizes, also by title (BONUS). The Speaker packs were the promotions' and a
+// new city's gifts until Fox (Nov 30 2026): "Since speakers are useless, we need a better reward that fits with
+// someone leveling up their title or rank": Bonus Reward packs for both, and for a new city.
 //
 // What makes a story, and its gift:
-//   title       a new title (Quests)                           Gold pack
-//   rank        a new military rank (Quests)                   Minor Speaker Pack
+//   title       a new title (Quests)                           Bonus Reward pack
+//   rank        a new military rank (Quests)                   Bonus Reward pack
 //   conquer     a city conquered (NPC, Historic or a lord's)   Reinforcement (troop) pack
 //   valley      a level 10 valley taken by the lord's own attack (not Coordinated Attacks)
 //                                                              Food (Lake, Swamp, Grassland), Wood (Forest),
 //                                                              Stone (Desert) or Iron (Hill) pack
-//   city        a new city founded (a flat or a city token)    Lesser Speaker Pack
+//   city        a new city founded (a flat or a city token)    Bonus Reward pack
 //   farm, sawmill, quarry, ironmine, market: a Farm, Sawmill, Quarry, Ironmine or Marketplace reaching level 10
 //                                                              Farming, Lumbering, Stone pack, Mining, Merchant
 //   research    a research reaching level 10                   Minor Speedup Pack
@@ -30,12 +33,16 @@
 //
 // rules.gifts: storiesPerDay (a lord's stories a day, 5), claimsPerPost (lords who may collect one, 10), claimsPerDay
 // (gifts a lord may collect a day, 10), hours (how long a link works, 24), heroLevelStep (25), innHeroStat (70),
-// checkAlts (true: not from a network or browser the sharer signs in from, and one a network and browser a post).
+// checkAlts (true: not from a network or browser the sharer signs in from, and one a network and browser a post),
+// bonusPacks (ten item ids, Civilian to Prinzessin: the Bonus Reward packs by title).
 const crypto = require('crypto');
 const { netOf } = require('./security');
 
 const TIERS = ['minor', 'lesser', 'medium', 'normal', 'greater', 'superior', 'major', 'super', 'grand', 'royal'];
 const TIERED = new Set(['food', 'wood', 'stone', 'iron', 'gold', 'troop']);
+// The Bonus Reward pack for each title, Civilian to Prinzessin (rules.gifts.bonusPacks: another ten).
+const BONUS = ['minor.2', 'minor.2', 'lesser.2', 'lesser.2', 'medium.2', 'medium.2', 'greater.2', 'greater.2', 'superior.2', 'major'].map(x => `player.box.visit.${x}`);
+const RES_WORD = { food: 'Food', wood: 'Lumber', stone: 'Stone', iron: 'Iron', gold: 'Gold' };
 const DEFAULTS = { enabled: true, storiesPerDay: 5, claimsPerPost: 10, claimsPerDay: 10, hours: 24, heroLevelStep: 25, innHeroStat: 70, checkAlts: true };
 const SESSION_DAYS = 60, DAY = 86400000;
 const ID = /^[0-9a-f]{24}$/;
@@ -46,7 +53,19 @@ class GiftLinks {
   get db(){ return (this.g.db.giftLinks ??= {}); }
 
   // The pack a story of family fam gives from lord p: a sized pack at his title's size, else the one pack.
-  pack(p, fam){ return TIERED.has(fam) ? `player.box.fbgift.${fam}.${TIERS[Math.max(0, Math.min(9, p?.title || 0))]}` : `player.box.fbgift.${fam}`; }
+  pack(p, fam){
+    const t = Math.max(0, Math.min(9, p?.title || 0));
+    if (fam === 'bonus'){ const b = this.rules.bonusPacks; return (Array.isArray(b) && b.length === 10 ? b : BONUS)[t]; }
+    return TIERED.has(fam) ? `player.box.fbgift.${fam}.${TIERS[t]}` : `player.box.fbgift.${fam}`;
+  }
+  // What a pack holds, in words: what opening it gives when that's all set amounts of resources (the Major Bonus
+  // Reward's description says 1,280,000 food; it holds, and the game says, 640,000), else its description.
+  contents(item){
+    const set = this.g.itemUse?.chests?.sets(item) || [];
+    if (set.length === 1 && set[0].length && set[0].every(e => e.kind === 'res' && e.min === e.max && RES_WORD[e.key]))
+      return 'Includes: ' + set[0].map(e => `${RES_WORD[e.key]} ${e.min.toLocaleString('en-US')}`).join(', ');
+    return String(this.g.data.items[item]?.desc || '').trim();
+  }
   link(id){ return `${String(this.g.siteUrl() || '').replace(/\/+$/, '')}/gift?id=${id}`; }
   find(id){ return ID.test(String(id || '')) ? this.db[id] || null : null; }
   posterOf(s){ return s ? this.g.db.players[s.playerId] || null : null; }
@@ -76,7 +95,7 @@ class GiftLinks {
   // A story as the client and the link page show it.
   bean(s, now = this.g.now()){
     const R = this.rules, it = this.g.data.items[s.item] || {}, poster = this.posterOf(s);
-    return { id: s.id, kind: s.kind, headline: s.headline, text: s.text, item: s.item, itemName: String(it.name || s.item).trim(), contents: String(it.desc || '').trim(),
+    return { id: s.id, kind: s.kind, headline: s.headline, text: s.text, item: s.item, itemName: String(it.name || s.item).trim(), contents: this.contents(s.item),
       icon: it.icon ? `/flash/${it.icon}` : '', url: this.link(s.id), from: poster?.name || '', until: s.until, expired: !(s.until > now),
       max: R.claimsPerPost, hours: R.hours, collected: s.claims.length, left: Math.max(0, R.claimsPerPost - s.claims.length) };
   }
@@ -132,12 +151,12 @@ class GiftLinks {
   // ---------- the stories ----------
   // (each says what happened in a line, and who it happened to)
   promoted(p, kind, name){
-    if (kind === 'title') return this.story(p, 'title', 'gold', `${p.name} is now ${/^[AEIOU]/.test(name) ? 'an' : 'a'} ${name}!`, `${p.name} earned the title of ${name} in Age of War.`);
-    return this.story(p, 'rank', 'minspeaker', `${p.name} was promoted to ${name}!`, `${p.name} rose to the rank of ${name} in Age of War.`);
+    if (kind === 'title') return this.story(p, 'title', 'bonus', `${p.name} is now ${/^[AEIOU]/.test(name) ? 'an' : 'a'} ${name}!`, `${p.name} earned the title of ${name} in Age of War.`);
+    return this.story(p, 'rank', 'bonus', `${p.name} was promoted to ${name}!`, `${p.name} rose to the rank of ${name} in Age of War.`);
   }
   conquered(p, cityName, place){ return this.story(p, 'conquer', 'troop', `${p.name} conquered ${cityName}!`, `${p.name}'s army took ${place} and made it ${p.name}'s city.`); }
   valleyTaken(p, valleyName, res, place){ return this.story(p, 'valley', res, `${p.name} took a level 10 ${valleyName}!`, `${p.name}'s army won the ${valleyName} at ${place}.`); }
-  cityFounded(p, cityName, x, y){ return this.story(p, 'city', 'speaker', `${p.name} founded a new city!`, `${p.name} built ${cityName} at (${x},${y}).`); }
+  cityFounded(p, cityName, x, y){ return this.story(p, 'city', 'bonus', `${p.name} founded a new city!`, `${p.name} built ${cityName} at (${x},${y}).`); }
   built(p, typeId, level, cityName){
     const fam = { 7: 'farming', 4: 'lumbering', 5: 'stone', 6: 'mining', 23: 'merchant' }[typeId];
     if (!fam || level !== 10) return null;
@@ -172,4 +191,4 @@ class GiftLinks {
   }
 }
 
-module.exports = { GiftLinks, TIERS };
+module.exports = { GiftLinks, TIERS, BONUS };
