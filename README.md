@@ -154,7 +154,8 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
 - **Troop stats in the web client** match what battles use: Cataphract range 80 and life 1,000, Pikeman range 50,
   Swordsman attack 100, Transporter life 700, defence 60, range 10, Battering Ram defence 160, range 600.
 - **Coordinated Attacks presets** are shared by all of a lord's cities ("Attack Presets (all cities)"); each city
-  still ticks its own levels, turns itself on or off and chooses its heroes.
+  still ticks its own levels, turns itself on or off, chooses its heroes and chooses the valley types it farms (a city
+  that hasn't chosen keeps the lord's choice from before).
 - **Gift links** (Evony's Facebook gifts, for Discord): a lord's notable moments pop up in the web client as a story
   with a link to copy (a new title or rank, a city conquered or founded, a level 10 valley taken by his own attack,
   a Farm, Sawmill, Quarry, Ironmine or Marketplace at level 10, a research at 10, a hero at level 25, 50, ..., a

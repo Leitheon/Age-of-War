@@ -5201,7 +5201,16 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         city.automation.valley = vp; city.automation.npc = []; c2.automation.valley = [];
         c2.automation.npc = Array.from({ length: 10 }, (_, i) => i === 3 ? [0, 0, 0, 0, 0, 0, 0, 0, 0, 900, 0, 0] : Array(12).fill(0));
         delete pa.autoPresets; const mig = ask('automation.getConfig', {});
-        ok(mig.valley[2][5] === 150 && mig.npc[3][9] === 900 && !('valley' in city.automation) && !('npc' in c2.automation), 'presets kept per city before carry over to the shared ones (each level from the first city that had one)'); }
+        ok(mig.valley[2][5] === 150 && mig.npc[3][9] === 900 && !('valley' in city.automation) && !('npc' in c2.automation), 'presets kept per city before carry over to the shared ones (each level from the first city that had one)');
+        // Each city's own valley types (Fox, Nov 30 2026: "Each city should be able to select which valley types it hits").
+        const t2 = ask2('automation.saveConfig', { valleyTypesOff: [1, 2, 99] }), t1 = ask('automation.getConfig', {}), t2b = ask2('automation.getConfig', {});
+        pa.autoValleyTypesOff = [3]; const c3 = G.createCastle(pa, { name: 'Autoy Three' });
+        replies.length = 0; G.handle(conn, 'automation.getConfig', { castleId: c3.id, packageId: 1 }); const t3 = replies.find(r => r.cmd === 'automation.getConfig')?.data;
+        delete pa.autoValleyTypesOff;
+        const pub = path.join(__dirname, '..', 'public'), js = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
+        ok(t2.ok === 1 && t2.valleyTypesOff.join() === '1,2' && t2b.valleyTypesOff.join() === '1,2' && t1.valleyTypesOff.join() === '6' && city.automation.valleyTypesOff.join() === '6'
+          && t3.valleyTypesOff.join() === '3' && !('valleyTypesOff' in (c3.automation || {})) && js.includes('children:"Valley types this city\'s Coordinated Attacks may farm"'),
+          'each city has its own valley types: one city\'s choice leaves the other\'s alone, and a city that hasn\'t chosen keeps the lord\'s from before'); }
 
       // Waves per valley (Fox, Nov 30 2026: "add a selector that allows the player to choose waves per target valley
       // (1-10) based on their rally spot level for that city. And barbarian npc's will work how they did before
