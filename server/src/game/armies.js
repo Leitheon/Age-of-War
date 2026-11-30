@@ -69,12 +69,15 @@ class ArmyLogic {
   load(troops, p){ let l = 0; for (const t of Object.values(this.g.data.troops)) l += (troops[t.field] || 0) * t.load; return Math.floor(l * (1 + this.g.logic.techEffect(p, TECH.LOGISTICS) / 100)); }
   rallyLevel(c){ return this.g.logic.level(c, 29); }
   // Relief Station: marches between your own cities go this many times faster (army.getTroopParam).
-  stationParam(c){ const L = this.g.logic.level(c, 24); return L ? RELIEF_STATION[L - 1] : 1; }
+  stationParam(c){ return this.stationAt(this.g.logic.level(c, 24)); }
+  stationAt(L){ return L ? RELIEF_STATION[Math.min(L, RELIEF_STATION.length) - 1] : 1; }
   // Most troops one army may hold (NewArmyWin): 10,000 a Rally Spot level up to 10, then 15,000 a level; a
   // captured Historic City multiplies the first part by 1.25 (Village), 1.5 (Town), 2 (Fort) or 3 (City), a
   // Haunted or Christmas Castle adds 0.25 to that, and a War Ensign 25% on top of everything.
-  troopLimit(c, p, ensign = false, now = Date.now()){
-    const L = this.rallyLevel(c), per = this.g.rules.rallyTroopsPerLevel;
+  troopLimit(c, p, ensign = false, now = Date.now()){ return this.troopLimitAt(c, p, this.rallyLevel(c), ensign, now); }
+  // (the same for a Rally Spot of level L: the Rally Spot window's next level)
+  troopLimitAt(c, p, L, ensign = false, now = Date.now()){
+    const per = this.g.rules.rallyTroopsPerLevel;
     const mult = (POWER_FACTOR[c.powerLevel ?? 4] ?? 1) + (this.g.items.castleThemeActive(p, now) ? 0.25 : 0);
     const base = L <= 10 ? L * per * mult : 10 * per * mult + (L - 10) * (this.g.rules.rallyTroopsPerLevelAbove10 ?? 15000);
     return Math.floor(base * (ensign ? 1.25 : 1));

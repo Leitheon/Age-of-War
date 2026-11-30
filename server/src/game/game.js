@@ -28,6 +28,7 @@ const { Packages } = require('./packages');
 const { Charms } = require('./charms');
 const { Gifts } = require('./gifts');
 const { GiftLinks } = require('./giftlinks');
+const { BuildingStats } = require('./buildingstats');
 const goldShop = require('./goldshop');
 const { War } = require('./war');
 const { Captives } = require('./captives');
@@ -146,6 +147,8 @@ class Game {
     this.charms = new Charms(this);
     this.gifts = new Gifts(this);
     this.giftLinks = new GiftLinks(this);   // stories with a gift link to share (giftlinks.js)
+    this.buildingStats = new BuildingStats(this);   // what a building's level gives, for its window (buildingstats.js)
+    this.logic.hooks.buildingStats = (c, p, b, top) => this.buildingStats.of(c, p, b, top);
     // No cents (rules.noCents): an item a lord uses without having it (the Award Hero window's books and medals, a
     // speed-up) is bought at the gold shop's price, from his cities' gold (goldshop.js); not sold there, not at all.
     this.items.buyWithGold = (p, itemId, n) => {

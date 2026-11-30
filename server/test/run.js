@@ -3650,9 +3650,45 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         const others = await c.call('castle.checkOutUpgrade', { castleId: city.id, positionId: Number(Object.entries(city.buildings).find(([, b]) => b.typeId === 31)[0]) });
         const pub = path.join(__dirname, '..', 'public'), js = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
         ok(mp?.value === Math.round(d3.produce * L.speed) && mp.next === Math.round(d4.produce * L.speed) && mc?.value === Math.round(d3.limit * stock) && mc.next === Math.round(d4.limit * stock)
-          && tp?.value === Math.round(d10.produce * L.speed) && tp.next === null && tc?.value === Math.round(d10.limit * stock) && tc.next === null && !others.levelStats
+          && tp?.value === Math.round(d10.produce * L.speed) && tp.next === null && tc?.value === Math.round(d10.limit * stock) && tc.next === null && !st(others, 'Base production per hour')
           && js.includes('(G(A)||(A==null?void 0:A.ok)===-57)&&j({up:G(A)?A.conditionBean||null:null'),
           `a resource field's window shows its base production and production cap, now and at the next level (Farm 3: ${mp?.value} → ${mp?.next} an hour, cap ${mc?.value} → ${mc?.next}; at the top, its own only)`); }
+      { // Fox (Nov 30 2026): "If a building has an applicable bonus, it should be displayed on its window like the resource fields do".
+        const S = G.buildingStats, R = G.rules, at = (typeId, level, top = false) => S.of(city, me, { typeId, level }, top), fx = (s, n) => (s?.effects || []).find(e => e.name === n);
+        const is = (e, value, next, unit) => !!e && e.value === value && e.next === next && (e.unit || undefined) === unit;
+        const inn = at(21, 3), em = at(28, 2), rally = at(29, 5), th = at(31, 4), th10 = at(31, 10, true), wl = at(32, 3), per = R.market?.ordersPerLevel ?? 1, ra = R.rallyArmiesPerLevel ?? 1;
+        const capWas = R.alliances?.memberCap, bkWas = R.trainingSpeedPerBarracksLevel;
+        R.alliances.memberCap = 0; const em0 = at(28, 2); R.alliances.memberCap = capWas;
+        R.trainingSpeedPerBarracksLevel = 0.1; const bk = at(2, 5); R.trainingSpeedPerBarracksLevel = bkWas;
+        const bw = k => fx(at(30, k), 'Incoming enemy marches show');
+        ok(is(fx(at(1, 5), 'Population cap'), L.levelData(1, 5).limit, L.levelData(1, 6).limit) && is(fx(at(1, 10, true), 'Population cap'), L.levelData(1, 10).limit, null)
+          && is(fx(inn, 'Heroes for hire'), 3, 4) && is(fx(inn, 'Highest hero level'), 3 * R.innMaxLevelPerInnLevel, 4 * R.innMaxLevelPerInnLevel)
+          && is(fx(at(23, 2), 'Trade orders at once'), 2 * per, 3 * per) && is(fx(at(24, 3), 'Speed of marches to your other cities'), G.armies.stationAt(3), G.armies.stationAt(4), '×')
+          && G.armies.stationAt(3) === 2 && G.armies.stationAt(4) === 3 && is(fx(at(25, 5), 'Highest research level'), 5, 6) && is(fx(at(27, 4), 'Heroes the city can keep'), 4, 5)
+          && is(fx(em, 'Allied armies it can host'), 2, 3) && (R.alliances.memberCap > 0 ? !fx(em, 'Alliance size, if you lead one') : true) && is(fx(em0, 'Alliance size, if you lead one'), 20, 30)
+          && is(fx(rally, 'Armies out at once'), 5 * ra, 6 * ra) && is(fx(rally, 'Troops per army'), G.armies.troopLimitAt(city, me, 5), G.armies.troopLimitAt(city, me, 6))
+          && is(fx(th, 'Plots outside the walls'), R.outsideStart + 3 * R.outsideAdd, R.outsideStart + 4 * R.outsideAdd) && is(fx(th, 'Highest resource field level'), 5, 6)
+          && is(fx(th10, 'Highest resource field level'), L.maxLevelOf(city, 7), null) && is(fx(th10, 'Plots outside the walls'), R.outsideStart + 9 * R.outsideAdd, null)
+          && is(fx(wl, 'Wall space'), L.levelData(32, 3).limit / 100, L.levelData(32, 4).limit / 100) && is(fx(wl, "Defenders' range bonus"), G.combat.wallRange(3), G.combat.wallRange(4), '%')
+          && is(fx(bk, 'Training speed'), 40, 50, '%') && (bkWas > 0 || at(2, 5) === null) && [20, 22, 26].every(t => at(t, 3) === null),
+          'a building\'s window shows what its level gives and what the next gives: Cottage, Inn, Marketplace, Relief Station, Academy, Feasting Hall, Embassy, Rally Spot, Town Hall and Walls (the Barracks only when its level speeds training; the Stable, Forge and Workshop nothing)');
+        ok(is(bw(1), 'a warning only', '+ mission') && is(bw(3), 'mission, arrival time', '+ lord') && is(bw(7), 'mission, arrival time, lord, starting point, troop types, rough troop numbers', '+ exact troop numbers')
+          && is(bw(8), 'mission, arrival time, lord, starting point, troop types, exact troop numbers', '+ hero') && is(fx(at(30, 10, true), 'Incoming enemy marches show'), 'mission, arrival time, lord, starting point, troop types, exact troop numbers, hero', null),
+          `the Beacon Tower's window says what its level shows of enemy marches and what the next adds (level 3: "${bw(3)?.value}" → "${bw(3)?.next}")`);
+        // (the Warehouse: its window's own capacity line, the city's whole protected amount now and with it a level up)
+        const free = [...Array(32).keys()].find(i => !city.buildings[i]), wh = { typeId: 3, level: 4, status: 0, startTime: 0, endTime: 0 };
+        city.buildings[free] = wh;
+        const w4 = await c.call('castle.checkOutUpgrade', { castleId: city.id, positionId: free }), want4 = L.protectedAmount(city, me);
+        wh.level = 5; const want5 = L.protectedAmount(city, me); wh.level = 10;
+        const w10 = await c.call('castle.checkOutUpgrade', { castleId: city.id, positionId: free }), want10 = L.protectedAmount(city, me);
+        delete city.buildings[free];
+        const thR = await c.call('castle.checkOutUpgrade', { castleId: city.id, positionId: Number(Object.entries(city.buildings).find(([, b]) => b.typeId === 31)[0]) });
+        const pub = path.join(__dirname, '..', 'public'), js = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
+        ok(w4.ok === 1 && w4.levelStats?.warehouseCapacity === want4 && w4.levelStats.nextWarehouseCapacity === want5 && want5 > want4 && !w4.levelStats.effects
+          && w10.ok === -57 && w10.levelStats?.warehouseCapacity === want10 && !('nextWarehouseCapacity' in w10.levelStats)
+          && !!fx(thR.levelStats, 'Plots outside the walls')
+          && js.includes('f=v=>typeof v=="number"?(Math.abs(v)<1e3&&v%1?String(Math.round(v*10)/10):me(v))+(e.unit||""):String(v)') && js.includes('q&&a!==0&&t.jsxs(t.Fragment'),
+          `the Warehouse window gets its capacity now and at the next level (${want4} → ${want5}; at the top, none), the Town Hall's window its lines, and the client draws units, decimals and words`); }
       const r14 = L.levelData(29, 14);
       ok(L.data.buildings[29].levels.length === 18 && r14 && r14.food === 819200 && r14.wood === 4915200 && r14.stone === 16384000 && r14.iron === 1228800 && r14.time === 1228800
         && r14.limit === 14 && r14.workPeople === 140000, 'the Rally Spot goes to level 18, each level past 10 doubling the one before (level 14 as on the live server)');

@@ -170,6 +170,13 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
 - **Resource field windows** show the field's base production per hour and production cap (what it adds to the
   city's limit, with Stockpile), now and at the next level: "Base production per hour: 1,500 → Lv 6: 2,100 (+600)"
   (`castle.checkOutUpgrade` levelStats); a field at its top level shows its own.
+- **Building windows** show what the building's level gives, now and at the next level, the numbers the server
+  uses (`buildingstats.js`): Cottage population cap; Inn heroes for hire and their highest level; Marketplace trade
+  orders; Relief Station march speed to your cities; Academy highest research level; Feasting Hall heroes kept;
+  Embassy allied armies (and alliance size while no member cap holds it lower); Rally Spot armies out and troops per
+  army; Beacon Tower what it shows of enemy marches; Town Hall outside plots and highest field level; Walls wall
+  space and the defenders' range bonus; the Warehouse window its protected capacity at the next level (it said "max
+  level" for every Warehouse). The Barracks only while `rules.trainingSpeedPerBarracksLevel` is set.
 - **Starting resources**: a new lord's first city, a city built on a flat and a city founded with a city token start
   with 100,000 food, lumber, stone and iron (live: 5,000); gold as live (`rules.start`, `rules.buildCity.start`).
 - **Battle report subjects** are one line, just the outcome and the place for each side ("Victory at Hill Lv.2

@@ -58,6 +58,10 @@ class CastleLogic {
   // The Warehouses' whole capacity. Stockpile raises it 10% a level.
   protectedAmount(c, p){
     let s = 0; for (const b of Object.values(c.buildings)) if (b.typeId === TYPE.WAREHOUSE && b.level > 0) s += this.levelData(b.typeId, b.level).limit;
+    return this.protectedFor(p, s);
+  }
+  // Warehouses holding s (their limits added up) keep this much safe for lord p, with Stockpile.
+  protectedFor(p, s){
     const step = this.rules.stockpileStep;
     return Math.round(s * (!p ? 1 : step ? Math.pow(step, this.techLevel(p, TECH_STOCKPILE)) : 1 + this.techEffect(p, TECH_STOCKPILE) / 100));
   }
@@ -223,8 +227,11 @@ class CastleLogic {
   // and next level output to be shown on resource fields"): the web client's building window shows levelStats'
   // effects as "Base production per hour: 1,500 → Lv 6: 2,100 (+600)". Base production is the field's own, before
   // research, valleys and items; the cap is what it adds to the city's limit for its resource, with Stockpile.
+  // Other buildings' bonuses come from the hook (Fox, Nov 30 2026: "If a building has an applicable bonus, it should
+  // be displayed on its window like the resource fields do": buildingstats.js).
   levelStats(c, p, b, top = false){
-    const res = FIELD_RES[b.typeId]; if (!res || b.level < 1) return null;
+    if (b.level < 1) return null;
+    const res = FIELD_RES[b.typeId]; if (!res) return this.hooks.buildingStats?.(c, p, b, top) || null;
     const cur = this.levelData(b.typeId, b.level), nxt = top ? null : this.levelData(b.typeId, b.level + 1);
     if (!cur) return null;
     const stock = 1 + (p ? this.techEffect(p, TECH_STOCKPILE) : 0) / 100;
