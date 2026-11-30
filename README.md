@@ -81,8 +81,10 @@ Everything the client asks for has a handler. On top of the Evony server's game 
 heroes, marches and battles, valleys, NPC and Historic Cities, colonies, alliances, quests, mail, items):
 
 - **Coordinated Attacks**: per-level attack presets for valleys and NPC cities; while on, every free army slot sends
-  the preset with a free hero at the nearest target of a ticked level (and allowed valley type), all at once and all
-  at that one target, wave after wave as armies come home; each wave fights it full again. Settings:
+  the preset with a free hero at the nearest target of a ticked level (and allowed valley type), all at once. Each
+  city's **Waves per valley** (1 to its Rally Spot's armies, at most 10; 1 unless chosen) is how many of its armies
+  may be at one valley at a time, so a high setting keeps hitting the nearest valley; each wave fights it full again.
+  An NPC city takes one of the lord's armies at a time, so the waves go round the nearest ones. Settings:
   `rules.automation` (`radius`, `tickMs`: how often it looks, `dropShare`: the share of treasure it finds, 0.5).
 - **Troop Goals**: 20 priority batches of troop targets, trained automatically across the city's Barracks.
 - **The market**: lords' resource offers, filled piece by piece; deliveries take `rules.webMarket.deliveryMinutes`

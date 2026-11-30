@@ -9,10 +9,12 @@
 //   level, shared by all of the lord's cities (p.autoPresets; Fox, Nov 29 2026: "Attack presets for the automated
 //   attack function should be shared between cities"), and each city's own levels ticked to farm, on/off, heroes
 //   left out and options. While it's on, every free army slot of the city's Rally Spot sends the preset with
-//   a free hero (not one left out) at the nearest unheld valley (of the types allowed) or NPC city of a ticked level,
-//   all of them at that one target, as many waves as the city can send (Fox, Nov 30 2026: "my city should send as
-//   many waves as it can at the hill next to my city at every opportunity, rather than hitting that hill, and every
-//   hill within the radius with only 1 wave each"). Each wave fights it full again (armies.js: refresh).
+//   a free hero (not one left out) at the nearest unheld valley (of the types allowed) or NPC city of a ticked level.
+//   A valley takes up to the city's Waves per Valley (1 to its Rally Spot's armies, at most 10) of its armies at
+//   once, marching or coming home (Fox, Nov 30 2026: "add a selector that allows the player to choose waves per
+//   target valley (1-10) based on their rally spot level for that city"); each wave fights it full again (armies.js:
+//   refresh). An NPC city takes one army of the lord's at a time, so the waves go round the nearest ones for their
+//   goods ("barbarian npc's will work how they did before 0.1.125").
 //   Its reports go to the Automation tab (or nowhere, with No Report), a valley it takes can be given up at once,
 //   and it finds less treasure (rules.automation.dropShare).
 //
@@ -126,7 +128,7 @@ module.exports = (game, H) => {
       checked: Array.from({ length: 20 }, (_, i) => (a.checked[i] ? 1 : 0)), autoAbandonValley: !!a.autoAbandonValley, noReport: !!a.noReport, enabled: !!a.enabled,
       marchLimit: game.armies.rallyLevel(c) ? game.armies.troopLimit(c, p, false, game.now()) : 0,
       heroes: game.heroes.list(c).filter(h => h.status !== HERO_STATUS.SEIZED).map(h => ({ id: h.id, name: h.name, level: h.level, excluded: (a.excluded || []).includes(h.id) })),
-      valleyTypesOff: p.autoValleyTypesOff || [] };
+      valleyTypesOff: p.autoValleyTypesOff || [], valleyWaves: wavesOf(c, a), maxValleyWaves: maxWaves(c) };
   };
   H['automation.getConfig'] = (conn, d, cmd) => { const c = game.castleOr(conn, cmd, d.castleId); if (c) game.reply(conn, cmd, autoReply(c, conn.player)); };
   H['automation.saveConfig'] = (conn, d, cmd) => {
@@ -138,6 +140,7 @@ module.exports = (game, H) => {
     if (Array.isArray(d.checked)) a.checked = Array.from({ length: 20 }, (_, i) => !!Number(d.checked[i]));
     if (d.autoAbandonValley !== undefined) a.autoAbandonValley = !!d.autoAbandonValley;
     if (d.noReport !== undefined) a.noReport = !!d.noReport;
+    if (d.valleyWaves !== undefined) a.valleyWaves = Math.max(1, Math.min(maxWaves(c), Math.floor(Number(d.valleyWaves)) || 1));
     if (Array.isArray(d.valleyTypesOff)) p.autoValleyTypesOff = [...new Set(d.valleyTypesOff.map(Number).filter(t => VALLEY_TYPES.includes(t)))];
     // A ticked level needs a preset, within this city's march limit; a preset emptied unticks its level in every city
     // (one too big for another city's Rally Spot stays ticked there and waits: findTarget passes it over).
@@ -167,8 +170,13 @@ module.exports = (game, H) => {
     game.store.touch(); game.reply(conn, cmd, { heroId: id, excluded: !!d.excluded });
   };
 
+  // Waves per Valley: how many of the city's armies may be at one valley at once (1 to its Rally Spot's armies, at
+  // most 10; 1 unless chosen).
+  const maxWaves = c => Math.max(1, Math.min(10, game.armies.rallyLevel(c) * game.rules.rallyArmiesPerLevel));
+  const wavesOf = (c, a = auto(c)) => Math.max(1, Math.min(maxWaves(c), Math.floor(Number(a.valleyWaves)) || 1));
   // The nearest target for one of the ticked slots the city has the troops for (as the crow flies, as armies march),
-  // searching rings outward to rules.automation.radius. Waves already on their way there don't put it off.
+  // searching rings outward to rules.automation.radius: a valley with fewer of the city's armies at it than its
+  // Waves per Valley, an NPC city none of the lord's armies is at.
   const findTarget = (c, p, a, now) => {
     const limit = game.armies.troopLimit(c, p, false, now), off = new Set(p.autoValleyTypesOff || []);
     const ready = Array.from({ length: 20 }, (_, i) => {
@@ -178,6 +186,9 @@ module.exports = (game, H) => {
       return pre;
     });
     if (!ready.some(Boolean)) return null;
+    const mine = Object.values(game.armies.list()).filter(x => x.playerId === p.id), npcTaken = new Set(mine.map(x => x.target)), atValley = {};
+    for (const x of mine) if (x.castleId === c.id) atValley[x.target] = (atValley[x.target] || 0) + 1;
+    const waves = wavesOf(c, a);
     const { x: cx, y: cy } = world.xy(c.fieldId), R = Math.max(1, Math.min(60, Number(cfg().radius) || 25));
     let best = null;
     for (let r = 1; r <= R; r++){
@@ -187,9 +198,9 @@ module.exports = (game, H) => {
         const id = world.idOf(cx + dx, cy + dy);
         const t = world.tileAt(game.store, id, now);
         let slot = -1;
-        if (t.type === world.T.NPC && !t.historic && t.level >= 1 && t.level <= 10) slot = 9 + t.level;
+        if (t.type === world.T.NPC && !t.historic && t.level >= 1 && t.level <= 10){ if (!npcTaken.has(id)) slot = 9 + t.level; }
         else if (VALLEY_TYPES.includes(t.type) && !t.ownerCastle && !t.castleId && !off.has(t.type) && t.level >= 1 && t.level <= 10
-          && (t.type !== world.T.FLAT || game.rules.flatsConquerable)) slot = t.level - 1;
+          && (t.type !== world.T.FLAT || game.rules.flatsConquerable) && (atValley[id] || 0) < waves) slot = t.level - 1;
         if (slot >= 0 && ready[slot]) best = { id, slot, preset: ready[slot], d2 };
       }
     }
