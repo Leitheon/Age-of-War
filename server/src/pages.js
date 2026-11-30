@@ -82,16 +82,19 @@ module.exports = game => {
     return { body: fill(template('droptable.html'), { MIN_KILL: `${Math.round((cfg.minKillShare ?? 0) * 100)}%`, TABLES: tables }), type: HTML };
   };
 
-  // A battle report a lord shared by its link (reports.js: share ids). Only what the report itself says.
+  // A battle or scout report a lord shared by its link (reports.js: share ids). Only what the report itself says,
+  // with the names of the items, buildings and technologies it mentions.
   const reportJson = q => {
     const found = game.reports.find(q.get('id'));
     if (!found || !game.reports.shareable(found.r)) return { body: JSON.stringify({ ok: 0, error: 'This report is not available. The link may be wrong, or the report was deleted.' }), type: JSON_T };
-    const r = found.r, items = {};
+    const r = found.r, items = {}, buildings = {}, techs = {};
     for (const part of String(/\battackWinnerItems="([^"]*)"/.exec(r.content)?.[1] || '').split(',')){
       const id = part.split('=')[0].trim(); if (!id) continue;
       const it = game.data.items?.[id]; items[id] = { n: it?.name || id, i: it?.icon || '' };
     }
-    return { body: JSON.stringify({ ok: 1, title: r.title || '', eventTime: r.eventTime || '', startPos: r.startPos || '', targetPos: r.targetPos || '', xml: r.content, items }), type: JSON_T };
+    for (const [, t] of String(r.content).matchAll(/<buildingType type="(\d+)"/g)) buildings[t] = game.data.buildings?.[t]?.name || `Building ${t}`;
+    for (const [, t] of String(r.content).matchAll(/<techType type="(\d+)"/g)) techs[t] = game.data.techs?.[t]?.name?.trim() || `Technology ${t}`;
+    return { body: JSON.stringify({ ok: 1, title: r.title || '', eventTime: r.eventTime || '', startPos: r.startPos || '', targetPos: r.targetPos || '', xml: r.content, items, buildings, techs }), type: JSON_T };
   };
 
   return { '/report': () => ({ body: template('report.html'), type: HTML }), '/report.json': reportJson, '/heroes': heroesPage, '/heroes.json': heroesJson, '/heroes-status.json': heroesStatus, '/npcs': () => ({ body: template('npcs.html'), type: HTML }), '/droptable': dropPage };

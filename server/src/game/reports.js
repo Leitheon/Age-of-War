@@ -71,10 +71,11 @@ function scoutXml(s, r = {}, battle = null){
 // A battle report's link (Fox, Nov 24 2026): <site>/report?id=<share>, the report viewer page (pages/report.html),
 // for anyone the lord gives it to. The share id is random (24 hex digits) and given the first time the report is
 // sent; the link works while the report is in the lord's list. The clients show the root's reportUrl under the report.
+// Scout reports have one too (Fox, Nov 30 2026: "scout reports should generate a link the same as battle reports").
 const SHARE = /^[0-9a-f]{24}$/;
 class Reports {
   constructor(game){ this.game = game; this.shares = null; }
-  shareable(r){ return r.type === TYPE.ARMY && /<battleReport[\s>/]/.test(r.content || ''); }
+  shareable(r){ const x = r.content || ''; return (r.type === TYPE.ARMY && /<battleReport[\s>/]/.test(x)) || (r.type === TYPE.SCOUT && /<scoutReport[\s>/]/.test(x)); }
   shareId(p, r){
     if (!this.shareable(r)) return null;
     if (!r.share){ r.share = require('crypto').randomBytes(12).toString('hex'); this.game.store.touch(); }

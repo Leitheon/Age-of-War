@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Age of War · Battle Report</title>
-<meta name="description" content="A battle report from Age of War, shared by its link.">
+<title>Age of War · Reports</title>
+<meta name="description" content="A battle or scout report from Age of War, shared by its link.">
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -106,17 +106,17 @@
 </head>
 <body>
 <div class="topbar"><div class="wrap">
-  <div class="brand"><a href="/">Age of War</a> · <span>Battle Report</span></div>
+  <div class="brand"><a href="/">Age of War</a> · <span>Reports</span></div>
 </div></div>
 <main class="wrap">
   <header class="hero">
-    <h1>Battle Report</h1>
-    <p id="lede">Open a battle report someone shared with you.</p>
+    <h1 id="h1">Reports</h1>
+    <p id="lede">Open a battle or scout report someone shared with you.</p>
     <div class="rule"></div>
   </header>
 
   <form class="open" id="open" hidden>
-    <label for="link">Paste a battle report link</label>
+    <label for="link">Paste a report link</label>
     <div class="row">
       <input id="link" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://playageofwar.com/report?id=...">
       <button class="btn" type="submit">Open report</button>
@@ -127,7 +127,7 @@
   <p class="loading" id="loading" hidden>Loading the report…</p>
   <div id="report" hidden></div>
 
-  <footer><p>Age of War · Battle reports. The link in a battle report opens it here.</p></footer>
+  <footer><p>Age of War · Shared reports. The link under a battle or scout report opens it here.</p></footer>
 </main>
 <script>
 (() => {
@@ -177,21 +177,79 @@
     return card;
   }
 
-  function render(d){
-    const doc = new DOMParser().parseFromString(String(d.xml || ''), 'application/xml'), b = first(doc, 'battleReport');
-    if (!b || doc.getElementsByTagName('parsererror').length) throw new Error('This report could not be read.');
-    const won = attr(b, 'isAttackSuccess') === 'true', rounds = attr(b, 'round');
-    const out = $('report'); out.replaceChildren();
+  // The report's heading box: its title, when and where, the outcome, and the link tools.
+  function summary(d, title, rows, won, outcome, more){
     const meta = h('div', { class: 'meta' },
-      [['Time', d.eventTime], ['From', d.startPos], ['Location', d.targetPos], ['Rounds', rounds]].filter(([, v]) => v).map(([k, v]) => h('div', {}, h('span', { class: 'k', text: k }), h('span', { class: 'v', text: v }))));
+      [['Time', d.eventTime], ['From', d.startPos], ['Location', d.targetPos], ...rows].filter(([, v]) => v).map(([k, v]) => h('div', {}, h('span', { class: 'k', text: k }), h('span', { class: 'v', text: v }))));
     const copy = h('button', { class: 'btn ghost', type: 'button', text: 'Copy link' });
     copy.onclick = async () => { try { await navigator.clipboard.writeText(location.href); copy.textContent = 'Link copied'; } catch (e){ copy.textContent = 'Copy failed'; } setTimeout(() => { copy.textContent = 'Copy link'; }, 1800); };
     const other = h('button', { class: 'btn ghost', type: 'button', text: 'Open another report' });
     other.onclick = () => { $('open').hidden = false; $('link').focus(); };
-    out.append(h('section', { class: 'sum' }, h('h2', { text: d.title || 'Battle report' }), meta,
-      h('p', { class: 'outcome' + (won ? '' : ' loss') }, h('b', { text: won ? 'The attacker won the battle.' : 'The defender won the battle.' }),
-        rounds ? ` It lasted ${rounds} ${rounds === '1' ? 'round' : 'rounds'}.` : ''),
-      h('div', { class: 'tools' }, copy, other)));
+    return h('section', { class: 'sum' }, h('h2', { text: d.title || title }), meta,
+      h('p', { class: 'outcome' + (won ? '' : ' loss') }, h('b', { text: outcome }), more || ''),
+      h('div', { class: 'tools' }, copy, other));
+  }
+  const unitCell = id => h('td', {}, h('span', { class: 'unit' }, img(ICONS[id] ? `/flash/images/Controls/tab/${ICONS[id]}.png` : null), NAMES[id] || `Unit ${id}`));
+  const table = (head, rows) => h('div', { class: 'tblwrap' }, h('table', {}, h('thead', {}, h('tr', {}, head.map(t => h('th', { text: t })))), h('tbody', {}, rows)));
+  const returning = el => {
+    const home = el ? [...el.getElementsByTagName('troopInfo')] : [];
+    return home.length ? h('section', { class: 'box' }, h('h4', { text: 'Returning home' }),
+      h('div', { class: 'chips' }, home.map(t => { const id = Number(attr(t, 'typeId')); return h('span', { class: 'chip' }, img(ICONS[id] ? `/flash/images/Controls/tab/${ICONS[id]}.png` : null), NAMES[id] || `Unit ${id}`, h('b', { text: num(attr(t, 'remain')) })); }))) : null;
+  };
+
+  function render(d){
+    const doc = new DOMParser().parseFromString(String(d.xml || ''), 'application/xml');
+    if (doc.getElementsByTagName('parsererror').length) throw new Error('This report could not be read.');
+    const b = first(doc, 'battleReport'), sr = first(doc, 'scoutReport');
+    if (b) renderBattle(d, b); else if (sr) renderScout(d, sr); else throw new Error('This report could not be read.');
+    document.title = `Age of War · ${d.title || (b ? 'Battle Report' : 'Scout Report')}`;
+    $('report').hidden = false;
+  }
+
+  // A scout report, as the game shows it: the outcome, what the scouts saw (or that Informatics was too low to see
+  // anything), and the scouts coming back.
+  function renderScout(d, sr){
+    const own = attr(sr, 'isAttack') !== 'false', got = attr(sr, 'isSuccess') === 'true';
+    const info = kids(sr, 'scoutInfo')[0] || null, bi = kids(sr, 'battleInfo')[0] || null;
+    const seen = !!info && (info.attributes.length > 0 || info.children.length > 0);
+    const out = $('report'); out.replaceChildren();
+    out.append(summary(d, 'Scout report', [], got === own, own ? (got ? 'The scouts won the fight. Scouted successfully.' : 'The scouts lost the fight. Scouting failed.')
+      : (got ? 'The defenders lost the fight. The enemy scouts got in.' : 'The defenders won the fight and drove off the enemy scouts.')));
+    const note = bi && attr(bi, 'unNomal');
+    if (note && note.trim()) out.append(h('section', { class: 'box' }, h('p', { class: 'note', text: note })));
+    if (seen){
+      const hero = attr(info, 'heroName'), box = h('section', { class: 'box' }, h('h4', { text: 'Intelligence' }));
+      if (hero){ const lv = attr(info, 'heroLevel');
+        box.append(h('div', { class: 'herorow' }, img(art(attr(info, 'heroUrl'))), h('div', {}, h('div', { class: 'nm', text: hero }), h('div', { class: 'sub', text: lv != null ? `Level ${lv}` : '' })))); }
+      const stats = [['Population', attr(info, 'population')], ['Loyalty', attr(info, 'support')], ['Gold', attr(info, 'gold')]].filter(([, v]) => v != null && v !== '');
+      if (stats.length) box.append(h('div', { class: 'stats' }, stats.map(([k, v]) => h('div', { class: 'stat' }, h('span', { class: 'k', text: k }), h('span', { class: 'v', text: num(v) })))));
+      const res = kids(info, 'resource')[0], have = res ? RES.filter(([k]) => k !== 'gold' && attr(res, k) != null).map(([k, n, i]) => [n, attr(res, k), i]) : [];
+      if (have.length) box.append(h('div', { class: 'chips', style: stats.length ? 'margin-top:10px' : null }, have.map(([n, v, i]) => h('span', { class: 'chip' }, img('/flash/' + i), n, h('b', { text: num(v) })))));
+      if (box.children.length > 1) out.append(box);
+      const counts = (tag, item, title) => {
+        const rows = [...(kids(info, tag)[0]?.children || [])].filter(x => x.tagName === item).map(x => h('tr', {}, unitCell(Number(attr(x, 'typeId'))), h('td', { text: num(attr(x, 'count')) })));
+        if (rows.length) out.append(h('section', { class: 'box' }, h('h4', { text: title }), table(['Unit', 'Amount'], rows)));
+      };
+      counts('troops', 'troopStrType', 'Garrison');
+      counts('fortifications', 'fortificationsType', 'Fortifications');
+      const levels = (tag, item, names, key, title, head) => {
+        const rows = [...(kids(info, tag)[0]?.children || [])].filter(x => x.tagName === item).map(x => { const t = attr(x, 'type'), lv = String(attr(x, key) || '').split(',').filter(Boolean).join(', ');
+          return h('tr', {}, h('td', { text: (names || {})[t] || `${head} ${t}` }), h('td', { text: lv })); });
+        if (rows.length) out.append(h('section', { class: 'box' }, h('h4', { text: title }), table([head, 'Level'], rows)));
+      };
+      levels('buildings', 'buildingType', d.buildings, 'levels', 'Buildings', 'Building');
+      levels('techs', 'techType', d.techs, 'level', 'Technologies', 'Technology');
+    } else if (own) out.append(h('section', { class: 'box' }, h('p', { class: 'note', text: got ? 'Level of Informatics is too low to spy for any intelligence.' : 'No intelligence was gathered.' })));
+    const back = returning(bi ? kids(bi, 'backTroop')[0] : null); if (back) out.append(back);
+    $('h1').textContent = 'Scout Report';
+    $('lede').textContent = 'A scout report shared from Age of War.';
+  }
+
+  function renderBattle(d, b){
+    const won = attr(b, 'isAttackSuccess') === 'true', rounds = attr(b, 'round');
+    const out = $('report'); out.replaceChildren();
+    out.append(summary(d, 'Battle report', [['Rounds', rounds]], won, won ? 'The attacker won the battle.' : 'The defender won the battle.',
+      rounds ? ` It lasted ${rounds} ${rounds === '1' ? 'round' : 'rounds'}.` : ''));
     out.append(h('div', { class: 'sides' }, side(first(b, 'attackTroop'), 'Attacker', won), side(first(b, 'defendTroop'), 'Defender', !won)));
 
     const loot = first(b, 'lootResource');
@@ -206,12 +264,9 @@
     const seize = attr(b, 'seizeProblem');
     if (attr(b, 'isSeize') === 'true') out.append(h('section', { class: 'box' }, h('p', { class: 'note', text: 'The attack took the city.' })));
     else if (seize && seize.trim()) out.append(h('section', { class: 'box' }, h('p', { class: 'note', text: seize })));
-    const back = first(b, 'backTroop'), home = back ? [...back.getElementsByTagName('troopInfo')] : [];
-    if (home.length) out.append(h('section', { class: 'box' }, h('h4', { text: 'Returning home' }),
-      h('div', { class: 'chips' }, home.map(t => { const id = Number(attr(t, 'typeId')); return h('span', { class: 'chip' }, img(ICONS[id] ? `/flash/images/Controls/tab/${ICONS[id]}.png` : null), NAMES[id] || `Unit ${id}`, h('b', { text: num(attr(t, 'remain')) })); }))));
+    const back = returning(first(b, 'backTroop')); if (back) out.append(back);
+    $('h1').textContent = 'Battle Report';
     $('lede').textContent = 'A battle report shared from Age of War.';
-    document.title = `Age of War · ${d.title || 'Battle Report'}`;
-    out.hidden = false;
   }
 
   async function load(id){
@@ -229,7 +284,7 @@
   $('open').addEventListener('submit', e => {
     e.preventDefault();
     const id = idIn($('link').value);
-    if (!id){ $('msg').textContent = 'That doesn\'t look like a battle report link. It should end in ?id= and 24 letters and digits.'; return; }
+    if (!id){ $('msg').textContent = 'That doesn\'t look like a report link. It should end in ?id= and 24 letters and digits.'; return; }
     history.pushState(null, '', '/report?id=' + id);
     load(id);
   });

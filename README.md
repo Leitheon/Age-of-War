@@ -152,6 +152,11 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   Swordsman attack 100, Transporter life 700, defence 60, range 10, Battering Ram defence 160, range 600.
 - **Coordinated Attacks presets** are shared by all of a lord's cities ("Attack Presets (all cities)"); each city
   still ticks its own levels, turns itself on or off and chooses its heroes.
+- **Scout reports** read as in the Flash client: scouts that get in won the fight ("Scouted successfully"), and with
+  too little Informatics the report says "Level of Informatics is too low to spy for any intelligence." (a valley's
+  report showed the scouts defeated by none). Counts seen only as words ("Horde") show as words, technologies by name,
+  and the scouts coming home are listed. Scout reports have a share link like battle reports, and the report page
+  (/report) shows them.
 - **Academy tooltips** open just under the mouse (above it near the bottom of the screen) and follow it, scaled with
   the game's UI, and show each research's bonus now and at the next level as the server applies it (Agriculture
   +10% then +20%; Military Science and Metal Casting as training time taken off, -19% then -27.1%). Required

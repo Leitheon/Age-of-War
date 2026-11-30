@@ -4965,9 +4965,29 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           `a battle report has its link (${url}), the same each time it's sent; an Other report has none`);
         const [page, data, bad] = await Promise.all(['/report', `/report.json?id=${id}`, '/report.json?id=0123456789abcdef01234567'].map(get));
         const d = JSON.parse(data.body), b2 = JSON.parse(bad.body);
-        ok(page.status === 200 && /text\/html/.test(page.type) && /Paste a battle report link/.test(page.body) && d.ok === 1 && d.title === 'Battle at (1,1)' && /<battleReport isAttack="true"/.test(d.xml)
+        ok(page.status === 200 && /text\/html/.test(page.type) && /Paste a report link/.test(page.body) && d.ok === 1 && d.title === 'Battle at (1,1)' && /<battleReport isAttack="true"/.test(d.xml)
           && /<troopUnit typeId="3" count="100" lose="5"\/>/.test(d.xml) && b2.ok === 0 && /not available/.test(b2.error),
           'the report viewer (/report) and its data (/report.json?id=): the shared report, and "not available" for an id that names none'); }
+      { // Fox (Nov 30 2026): "scout reports should generate a link the same as battle reports". A valley scouted with too
+        // little Informatics: an empty scoutInfo and battleInfo, which the web client shows as a win that saw nothing.
+        const { scoutXml } = require('../src/game/reports');
+        G.reports.add(pb, { type: 3, title: 'Scout Reports', targetPos: 'Lake(3,4)', content: scoutXml(null, { isAttack: true, isFound: false, isSuccess: true }, {}) });
+        G.reports.add(pb, { type: 3, title: 'Scout Reports', targetPos: 'Barbarian City(5,6)', content: scoutXml({ population: 900, support: 80, hero: { name: 'Gorm', level: 12 }, troops: { 5: 400 },
+          buildings: [{ type: 1, levels: '9' }, { type: 21, levels: '5,4' }], techs: [{ type: 1, level: 3 }] }, { isAttack: true, isFound: true, isSuccess: true }, { unNomal: 'No defending troops found.', back: [{ typeId: 4, remain: 10 }] }) });
+        const scouts = ask('report.receiveReportList', { pageNo: 1, pageSize: 10, reportType: 3, automation: 0 }).reports;
+        const lake = scouts.find(r => r.targetPos === 'Lake(3,4)'), city = scouts.find(r => r.targetPos === 'Barbarian City(5,6)');
+        const idOf = r => /^<reportData reportUrl="[^"]*[?&]id=([0-9a-f]{24})">/.exec(r?.content || '')?.[1];
+        const [dl, dc] = await Promise.all([lake, city].map(r => get(`/report.json?id=${idOf(r)}`).then(x => JSON.parse(x.body))));
+        ok(idOf(lake) && idOf(city) && /<scoutInfo><\/scoutInfo>/.test(lake.content) && /<battleInfo[^>]*><isAttack>true<\/isAttack><\/battleInfo>/.test(lake.content)
+          && dl.ok === 1 && /<scoutReport isAttack="true" isFound="false" isSuccess="true"><battleInfo isAttack="true"\/><scoutInfo\/>/.test(dl.xml)
+          && dc.ok === 1 && /heroName="Gorm"/.test(dc.xml) && dc.buildings[1] === G.data.buildings[1].name && dc.buildings[21] === G.data.buildings[21].name && dc.techs[1] === G.data.techs[1].name.trim(),
+          `a scout report has its link too, and the report viewer gets it with the names of the buildings and technologies it lists (${JSON.stringify(dc.buildings)})`);
+        const pub = path.join(__dirname, '..', 'public'), js = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
+        const page = fs.readFileSync(path.join(__dirname, '..', 'pages', 'report.html'), 'utf8');
+        ok(js.includes('"Your troops won the fight. Scouted successfully."') && js.includes('n?"Level of Informatics is too low to spy for any intelligence.":"No intelligence was gathered."')
+          && js.includes('aowI=!!s&&s.children.length>0') && js.includes('aowK&&t.jsxs("div",{className:"rd-sec",children:[t.jsx("h4",{children:"Scout skirmish"})') && js.includes('t.jsx(Yf,{title:"Returning home",rows:aowB})')
+          && page.includes('function renderScout(') && page.includes('Level of Informatics is too low to spy for any intelligence.'),
+          'a scout that gets in wins the fight and, seeing nothing, says Informatics is too low (no "Scout skirmish" without enemy scouts), in the game and on the report page'); }
       { const keep = G.reports.list(pb).find(r => r.type === 2); keep.isFlagged = 1;
         G.reports.add(pb, { type: 2, title: 'Another other', content: 'x' });
         const del = ask('report.deleteAllReports', { reportType: 2, automation: 0, armyType: -1, attack: -1 }), left = G.reports.list(pb);
