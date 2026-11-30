@@ -559,7 +559,21 @@ class AdminPage {
     const days = [[0, 'nobody new'], [7, '7 days'], [14, '14 days'], [30, '30 days'], [60, '60 days'], [90, '90 days']];
     const holiday = HOLIDAY_ITEMS.filter(id => items[id]);
     const list = [...G2.list].reverse();
-    return `<h2>Gifts to everyone</h2>
+    return `<h2>Gift links</h2>
+      <p>A link anyone can open to collect an item, the way lords' gift links work: the first lords to open it get it, signed in. Use it to replace a lost reward or give a prize. Bonus Reward packs: player.box.visit.minor.2, lesser.2, medium.2, greater.2, superior.2 and player.box.visit.major.</p>
+      ${this.form('giftlink', {}, `<table class="facts">
+        <tr><td>Item</td><td><input name="item" list="aow-items" size="40" value="player.box.visit.major" autocomplete="off"></td></tr>
+        <tr><td>How many</td><td><input name="count" type="number" min="1" max="1000" value="3" style="width:70px"> to each lord</td></tr>
+        <tr><td>Lords</td><td>the first <input name="max" type="number" min="1" max="1000" value="1" style="width:70px"> to open it</td></tr>
+        <tr><td>Works for</td><td><input name="days" type="number" min="1" max="90" value="7" style="width:70px"> days</td></tr>
+        <tr><td>From</td><td><input name="from" size="24" maxlength="40" value="Age of War"></td></tr>
+        <tr><td>Title</td><td><input name="headline" size="40" maxlength="100" placeholder="A gift from Age of War"></td></tr>
+        <tr><td>Text</td><td><input name="text" size="60" maxlength="300" placeholder="Age of War sends you 3 × Major Bonus Reward."></td></tr>
+      </table><button>Make the link</button>`)}
+      ${(() => { const GL = this.g.giftLinks, mine = Object.values(GL.db).filter(x => x.kind === 'admin').sort((x, y) => y.at - x.at);
+        return mine.length ? `<table><tr><th>Gift</th><th>Made (UTC)</th><th>Collected</th><th>Until</th><th>Link</th></tr>${mine.map(x => { const b = GL.bean(x, now);
+          return `<tr><td>${esc(b.itemName)}</td><td class="nw">${when(x.at)}</td><td>${b.collected} of ${b.max}${x.claims.length ? ': ' + x.claims.map(id => esc(this.g.db.players[id]?.name || '?')).join(', ') : ''}</td><td class="nw">${b.expired ? 'expired' : when(x.until)}</td><td><input readonly value="${esc(b.url)}" size="44" onclick="this.select()"></td></tr>`; }).join('')}</table>` : '<p class="dim">No links made here yet.</p>'; })()}
+      <h2>Gifts to everyone</h2>
       <p>Sends an item to every lord at once (<b>${num(lords)}</b> now). Each one finds it in My Items, with a mail in his System box saying so. Lords founded in the days after get it too, when they start. Each lord gets a gift once. A gift still open to new lords carries on after a Fresh start.</p>
       ${this.form('gift', {}, `<table class="facts">
         <tr><td>Item</td><td><input name="item" list="aow-items" size="40" value="${esc(picked)}" placeholder="type a name, such as Christmas Chest" autocomplete="off">${picked ? ` <b>${esc(items[picked].name)}</b>` : ''}</td></tr>
@@ -639,6 +653,17 @@ class AdminPage {
           this.S.audit('made a password reset link for', a.name);
           note = `<p class="note">Reset link for <b>${esc(a.name)}</b>, good for a day. Send it to the player:<br><input readonly value="${esc(url)}" style="width:100%" onclick="this.select()"></p>`;
         }
+      } else if (q.get('action') === 'giftlink'){
+        // A gift link from the server (giftlinks.js make; Fox, Nov 30 2026: "generate a link for a major that will
+        // work to replace the one I wasted"), shown here to copy, and listed in the Gifts tab.
+        const r = g.giftLinks.make({ item: (q.get('item') || '').trim(), count: q.get('count'), max: q.get('max'), hours: Number(q.get('days')) * 24, from: q.get('from'), headline: q.get('headline'), text: q.get('text') });
+        if (Array.isArray(r)) note = `<p class="note bad">${esc(r[1])}</p>`;
+        else {
+          const b = g.giftLinks.bean(r);
+          this.S.audit('made a gift link for', `${b.itemName} (${b.max} ${b.max === 1 ? 'lord' : 'lords'})`);
+          note = `<p class="note">Gift link for <b>${esc(b.itemName)}</b>, for ${b.max === 1 ? 'the first lord' : `the first ${b.max} lords`} to open it, for ${Math.round(b.hours / 24)} days. Copy it:<br><input readonly value="${esc(b.url)}" style="width:100%" onclick="this.select()"></p>`;
+        }
+        q.set('view', 'gifts'); q.delete('item');   // (not into the Gifts to everyone form)
       } else return this.act(q);
     }
     const view = q.get('view') || 'home';

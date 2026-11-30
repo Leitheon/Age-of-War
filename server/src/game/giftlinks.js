@@ -12,7 +12,9 @@
 // "Royal", as the troop packs are named), and others; and its friend-visit Bonus Reward packs (player.box.visit.*.2
 // and .major: all five resources) in six sizes, also by title (BONUS). The Speaker packs were the promotions' and a
 // new city's gifts until Fox (Nov 30 2026): "Since speakers are useless, we need a better reward that fits with
-// someone leveling up their title or rank": Bonus Reward packs for both, and for a new city.
+// someone leveling up their title or rank": Bonus Reward packs for both, and for a new city; "10x the civilian/knight
+// reward, 3x the other rewards": a Bonus Reward gift is that many packs (BONUS_COUNT). The admin page's Gifts tab
+// makes links too (make): any item, any number, from "Age of War", for as many lords and as long as it says.
 //
 // What makes a story, and its gift:
 //   title       a new title (Quests)                           Bonus Reward pack
@@ -34,7 +36,8 @@
 // rules.gifts: storiesPerDay (a lord's stories a day, 5), claimsPerPost (lords who may collect one, 10), claimsPerDay
 // (gifts a lord may collect a day, 10), hours (how long a link works, 24), heroLevelStep (25), innHeroStat (70),
 // checkAlts (true: not from a network or browser the sharer signs in from, and one a network and browser a post),
-// bonusPacks (ten item ids, Civilian to Prinzessin: the Bonus Reward packs by title).
+// bonusPacks (ten item ids, Civilian to Prinzessin: the Bonus Reward packs by title), bonusCounts (ten numbers: how many
+// of that pack a gift is).
 const crypto = require('crypto');
 const { netOf } = require('./security');
 
@@ -42,6 +45,7 @@ const TIERS = ['minor', 'lesser', 'medium', 'normal', 'greater', 'superior', 'ma
 const TIERED = new Set(['food', 'wood', 'stone', 'iron', 'gold', 'troop']);
 // The Bonus Reward pack for each title, Civilian to Prinzessin (rules.gifts.bonusPacks: another ten).
 const BONUS = ['minor.2', 'minor.2', 'lesser.2', 'lesser.2', 'medium.2', 'medium.2', 'greater.2', 'greater.2', 'superior.2', 'major'].map(x => `player.box.visit.${x}`);
+const BONUS_COUNT = [10, 10, 3, 3, 3, 3, 3, 3, 3, 3];
 const RES_WORD = { food: 'Food', wood: 'Lumber', stone: 'Stone', iron: 'Iron', gold: 'Gold' };
 const DEFAULTS = { enabled: true, storiesPerDay: 5, claimsPerPost: 10, claimsPerDay: 10, hours: 24, heroLevelStep: 25, innHeroStat: 70, checkAlts: true };
 const SESSION_DAYS = 60, DAY = 86400000;
@@ -58,14 +62,23 @@ class GiftLinks {
     if (fam === 'bonus'){ const b = this.rules.bonusPacks; return (Array.isArray(b) && b.length === 10 ? b : BONUS)[t]; }
     return TIERED.has(fam) ? `player.box.fbgift.${fam}.${TIERS[t]}` : `player.box.fbgift.${fam}`;
   }
+  // How many of the pack a story of family fam gives (Bonus Reward packs: rules.gifts.bonusCounts by title).
+  countOf(p, fam){
+    if (fam !== 'bonus') return 1;
+    const t = Math.max(0, Math.min(9, p?.title || 0)), c = this.rules.bonusCounts;
+    return Math.max(1, Math.floor(Number((Array.isArray(c) && c.length === 10 ? c : BONUS_COUNT)[t]) || 1));
+  }
   // What a pack holds, in words: what opening it gives when that's all set amounts of resources (the Major Bonus
-  // Reward's description says 1,280,000 food; it holds, and the game says, 640,000), else its description.
-  contents(item){
+  // Reward's description says 1,280,000 food; it holds, and the game says, 640,000), else its description. For n
+  // packs, what they hold in all.
+  contents(item, n = 1){
     const set = this.g.itemUse?.chests?.sets(item) || [];
     if (set.length === 1 && set[0].length && set[0].every(e => e.kind === 'res' && e.min === e.max && RES_WORD[e.key]))
-      return 'Includes: ' + set[0].map(e => `${RES_WORD[e.key]} ${e.min.toLocaleString('en-US')}`).join(', ');
+      return (n > 1 ? 'In all: ' : 'Includes: ') + set[0].map(e => `${RES_WORD[e.key]} ${(e.min * n).toLocaleString('en-US')}`).join(', ');
     return String(this.g.data.items[item]?.desc || '').trim();
   }
+  // A gift's name: "Medium Bonus Reward", or "3 × Medium Bonus Reward".
+  giftName(item, n = 1){ const name = String(this.g.data.items[item]?.name || item).trim(); return n > 1 ? `${n} × ${name}` : name; }
   link(id){ return `${String(this.g.siteUrl() || '').replace(/\/+$/, '')}/gift?id=${id}`; }
   find(id){ return ID.test(String(id || '')) ? this.db[id] || null : null; }
   posterOf(s){ return s ? this.g.db.players[s.playerId] || null : null; }
@@ -82,22 +95,42 @@ class GiftLinks {
     p.giftStories.n++;
     this.prune(now);
     const id = crypto.randomBytes(12).toString('hex');
-    const s = this.db[id] = { id, playerId: p.id, kind, item, headline: String(headline), text: String(text || ''), at: now, until: now + R.hours * 3600000, claims: [], nets: [], devices: [], seen: false };
+    const count = this.countOf(p, fam);
+    const s = this.db[id] = { id, playerId: p.id, kind, item, ...(count > 1 ? { count } : {}), headline: String(headline), text: String(text || ''), at: now, until: now + R.hours * 3600000, claims: [], nets: [], devices: [], seen: false };
     this.g.store.touch();
     const conn = this.g.online.get(p.id);
     if (conn?.web) this.g.push(p.id, 'server.GiftStory', { story: this.bean(s, now) });
-    this.g.log.info(`Gift link for ${p.name}: ${headline} (${this.g.items.name(item)})`);
+    this.g.log.info(`Gift link for ${p.name}: ${headline} (${this.giftName(item, count)})`);
+    return s;
+  }
+  // A link from the server itself (the admin page): n of item, for the first max lords, for hours. Its sharer is
+  // from ("Age of War"); no lord's, so anyone may collect it. The new story, or [code, message].
+  make({ item, count = 1, max = 1, hours = 168, from = 'Age of War', headline = '', text = '' }, now = this.g.now()){
+    if (!this.g.data.items[item]) return [-1, `There is no item ${item}.`];
+    count = Math.floor(Number(count)); max = Math.floor(Number(max)); hours = Number(hours);
+    if (!(count >= 1 && count <= 1000)) return [-1, 'How many: 1 to 1,000.'];
+    if (!(max >= 1 && max <= 1000)) return [-1, 'Lords who may collect it: 1 to 1,000.'];
+    if (!(hours > 0 && hours <= 24 * 90)) return [-1, 'How long: up to 90 days.'];
+    const id = crypto.randomBytes(12).toString('hex'), by = String(from || 'Age of War').trim().slice(0, 40) || 'Age of War';
+    const s = this.db[id] = { id, playerId: null, from: by, kind: 'admin', item, ...(count > 1 ? { count } : {}), max, hours,
+      headline: String(headline || '').trim().slice(0, 100) || `A gift from ${by}`, text: String(text || '').trim().slice(0, 300) || `${by} sends you ${this.giftName(item, count)}.`,
+      at: now, until: now + hours * 3600000, claims: [], nets: [], devices: [], seen: true };
+    this.g.store.touch();
+    this.g.log.info(`Gift link made on the admin page: ${this.giftName(item, count)} for ${max} ${max === 1 ? 'lord' : 'lords'}, ${hours} hours (${id})`);
     return s;
   }
   // Links whose time is up go (a day after, so their page can still say so).
   prune(now = this.g.now()){ for (const [id, s] of Object.entries(this.db)) if (!(s.until > now - DAY)) delete this.db[id]; }
+  // (a link's own limits: the admin page's links have theirs)
+  maxOf(s){ return s.max ?? this.rules.claimsPerPost; }
+  hoursOf(s){ return s.hours ?? this.rules.hours; }
 
   // A story as the client and the link page show it.
   bean(s, now = this.g.now()){
-    const R = this.rules, it = this.g.data.items[s.item] || {}, poster = this.posterOf(s);
-    return { id: s.id, kind: s.kind, headline: s.headline, text: s.text, item: s.item, itemName: String(it.name || s.item).trim(), contents: this.contents(s.item),
-      icon: it.icon ? `/flash/${it.icon}` : '', url: this.link(s.id), from: poster?.name || '', until: s.until, expired: !(s.until > now),
-      max: R.claimsPerPost, hours: R.hours, collected: s.claims.length, left: Math.max(0, R.claimsPerPost - s.claims.length) };
+    const it = this.g.data.items[s.item] || {}, poster = this.posterOf(s), n = s.count || 1, max = this.maxOf(s);
+    return { id: s.id, kind: s.kind, headline: s.headline, text: s.text, item: s.item, count: n, itemName: this.giftName(s.item, n), contents: this.contents(s.item, n),
+      icon: it.icon ? `/flash/${it.icon}` : '', url: this.link(s.id), from: s.from || poster?.name || '', until: s.until, expired: !(s.until > now),
+      max, hours: this.hoursOf(s), collected: s.claims.length, left: Math.max(0, max - s.claims.length) };
   }
   // The stories lord p hasn't dismissed yet, still open (the client asks when it starts: gift.pending).
   pending(p, now = this.g.now()){ return Object.values(this.db).filter(s => s.playerId === p.id && !s.seen && s.until > now).sort((a, b) => a.at - b.at).map(s => this.bean(s, now)); }
@@ -120,11 +153,11 @@ class GiftLinks {
     if (!R.enabled) return no('Gift links are turned off on this server.');
     const s = this.find(id);
     if (!s) return no("This gift link doesn't work. Check that you copied all of it.");
-    if (!(s.until > now)) return no(`This gift has expired. Gifts can be collected for ${R.hours} hours after they're shared.`);
+    if (!(s.until > now)) return no(`This gift has expired. Gifts can be collected for ${this.hoursOf(s)} hours after they're shared.`);
     if (!p) return no('Sign in to Age of War to collect this gift.');
     if (s.playerId === p.id) return no('This is your own gift. Share the link with your friends so they can collect it.');
     if (s.claims.includes(p.id)) return no('You already collected this gift.');
-    if (s.claims.length >= R.claimsPerPost) return no(`All ${R.claimsPerPost} gifts from this post have been collected.`);
+    if (s.claims.length >= this.maxOf(s)) return no(this.maxOf(s) === 1 ? 'This gift has been collected.' : `All ${this.maxOf(s)} gifts from this post have been collected.`);
     const day = this.g.quests.today(now), got = p.giftClaims?.day === day ? p.giftClaims.n : 0;
     if (got >= R.claimsPerDay) return no(`You've collected ${R.claimsPerDay} gifts today, the most a day. Come back after the daily reset.`);
     // (a lord's other accounts: not from a network or browser the sharer signs in from; one a network and browser)
@@ -135,17 +168,19 @@ class GiftLinks {
       if ((net && posterNets.has(net)) || (dev && posterDevs.has(dev))) return no("Gifts can't be collected from a network or browser the lord who shared them uses.");
       if ((net && s.nets.includes(net)) || (dev && s.devices.includes(dev))) return no('This gift was already collected from your network or browser.');
     }
-    this.g.items.add(p, s.item, 1);
+    const n = s.count || 1;
+    this.g.items.add(p, s.item, n);
     p.giftClaims = { day, n: got + 1 };
     s.claims.push(p.id); if (net) s.nets.push(net); if (dev) s.devices.push(dev);
     this.g.store.touch();
     this.g.pushItems(p, [s.item]);
     const poster = this.posterOf(s);
-    this.g.security?.activity?.({ type: 'gift', lord: p.name, ids: [p.id, s.playerId], ip: who.ip, local: who.local || undefined, device: dev || undefined, note: `collected ${s.item} from ${poster?.name || '?'}'s link ${s.id}` }, now);
-    this.g.log.info(`${p.name} collected ${this.g.items.name(s.item)} from ${poster?.name || '?'}'s gift link`);
+    const by = s.from || poster?.name || '?';
+    this.g.security?.activity?.({ type: 'gift', lord: p.name, ids: [p.id, s.playerId].filter(Boolean), ip: who.ip, local: who.local || undefined, device: dev || undefined, note: `collected ${n > 1 ? n + ' ' : ''}${s.item} from ${by}'s link ${s.id}` }, now);
+    this.g.log.info(`${p.name} collected ${this.giftName(s.item, n)} from ${by}'s gift link`);
     const b = this.bean(s, now);
-    return { ok: 1, item: s.item, itemName: b.itemName, contents: b.contents, icon: b.icon, from: b.from, left: b.left,
-      msg: `${/^[AEIOU]/i.test(b.itemName) ? 'An' : 'A'} ${b.itemName} is in your items in Age of War. Open it from My Items.` };
+    return { ok: 1, item: s.item, count: n, itemName: b.itemName, contents: b.contents, icon: b.icon, from: b.from, left: b.left,
+      msg: n > 1 ? `${b.itemName} are in your items in Age of War. Open them from My Items.` : `${/^[AEIOU]/i.test(b.itemName) ? 'An' : 'A'} ${b.itemName} is in your items in Age of War. Open it from My Items.` };
   }
 
   // ---------- the stories ----------

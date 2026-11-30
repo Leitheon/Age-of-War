@@ -5793,6 +5793,40 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         ok(!bad.length && GL.contents('player.box.visit.major') === 'Includes: Food 640,000, Lumber 320,000, Stone 320,000, Iron 320,000, Gold 320,000'
           && GL.contents('player.box.fbgift.troop.normal') === String(G.data.items['player.box.fbgift.troop.normal'].desc).trim(),
           `each Bonus Reward pack gives the food, lumber, stone, iron and gold its gift says (Major: ${GL.contents('player.box.visit.major')})` + (bad.length ? ': ' + bad.join('; ') : '')); }
+      { // A Bonus Reward gift is many packs (Fox, Nov 30 2026: "10x the civilian/knight reward, 3x the other rewards").
+        const counts = [...Array(10).keys()].map(t => GL.countOf({ title: t }, 'bonus'));
+        const t0 = giver.p.title, gs = giver.p.giftStories; giver.p.title = 0; giver.p.giftStories = { day: G.quests.today(G.now()), n: 0 };
+        const st = GL.promoted(giver.p, 'rank', 'Captain'); giver.p.title = 4; giver.p.giftStories.n = 0; const st4 = GL.cityFounded(giver.p, 'Nova', 7, 8); giver.p.title = t0; giver.p.giftStories = gs;
+        const b = GL.bean(st), had = third.p.items[st.item] || 0; third.p.giftClaims = null;
+        const r = GL.claim(third.p, st.id, { ip: '198.51.100.77', device: 'e'.repeat(32) });
+        ok(counts.join() === '10,10,3,3,3,3,3,3,3,3' && st.count === 10 && st.item === 'player.box.visit.minor.2' && b.itemName === '10 × Minor Bonus Reward' && b.count === 10
+          && b.contents === 'In all: Food 40,000, Lumber 20,000, Stone 20,000, Iron 20,000, Gold 20,000' && st4.count === 3 && GL.bean(st4).itemName === '3 × Medium Bonus Reward'
+          && r.ok === 1 && (third.p.items[st.item] || 0) - had === 10 && r.msg === '10 × Minor Bonus Reward are in your items in Age of War. Open them from My Items.'
+          && GL.countOf({ title: 5 }, 'troop') === 1 && !GL.db[Object.keys(GL.db).find(k => GL.db[k].kind === 'conquer')]?.count,
+          `a Bonus Reward gift is 10 packs at Civilian and Knight and 3 from Baronet up (${b.itemName}: ${b.contents}); a friend collects them all; other gifts are one pack`); }
+      { // The admin page's gift links (Fox, Nov 30 2026: "generate a link for a major that will work to replace the one I wasted").
+        const post = fields => new Promise((resolve, reject) => {
+          const body = new URLSearchParams(fields).toString();
+          const rq = http.request({ host: '127.0.0.1', port: PORTS.httpPort, path: '/admin', method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Content-Length': Buffer.byteLength(body), Authorization: 'Basic ' + Buffer.from('admin:' + ADMIN.pw).toString('base64') } },
+            res => { const c = []; res.on('data', d => c.push(d)); res.on('end', () => resolve({ status: res.statusCode, location: res.headers.location || '', body: Buffer.concat(c).toString() })); });
+          rq.on('error', reject); rq.end(body);
+        });
+        const tab = (await get('/admin?view=gifts')).body.toString();
+        const made = await post({ t: G.adminToken, action: 'giftlink', item: 'player.box.visit.major', count: '3', max: '1', days: '7', from: 'Age of War', headline: '', text: '' });
+        const bad = await post({ t: G.adminToken, action: 'giftlink', item: 'player.box.visit.major', count: '0', max: '1', days: '7', from: '', headline: '', text: '' });
+        const id = (made.body.match(/\/gift\?id=([0-9a-f]{24})/) || [])[1], s = id && GL.db[id];
+        taker.p.giftClaims = null; third.p.giftClaims = null;
+        const had = taker.p.items['player.box.visit.major'] || 0;
+        const page0 = (await get(`/gift?id=${id}`)).body.toString();
+        const r1 = GL.claim(taker.p, id, { ip: '198.51.100.78', device: 'f'.repeat(32) }), r2 = GL.claim(third.p, id, { ip: '198.51.100.79', device: '9'.repeat(32) });
+        const page1 = (await get(`/gift?id=${id}`)).body.toString(), tab1 = (await get('/admin?view=gifts')).body.toString();
+        ok(/Gift links/.test(tab) && /value="player.box.visit.major"/.test(tab) && made.status === 200 && s && s.kind === 'admin' && s.playerId === null && s.count === 3 && s.max === 1 && s.until - s.at === 7 * 86400000
+          && /Gift link for <b>3 × Major Bonus Reward<\/b>/.test(made.body) && /must|1 to 1,000/.test(bad.body) && Object.values(GL.db).filter(x => x.kind === 'admin').length === 1
+          && /3 × Major Bonus Reward/.test(page0) && /In all: Food 1,920,000, Lumber 960,000, Stone 960,000, Iron 960,000, Gold 960,000/.test(page0) && /Shared by Age of War/.test(page0) && /A gift from Age of War/.test(page0)
+          && /0 of 1 collected · 168 hours left/.test(page0) && /collect 3 × Major Bonus Reward in Age of War/.test(page0)
+          && r1.ok === 1 && (taker.p.items['player.box.visit.major'] || 0) - had === 3 && r2.ok === 0 && r2.msg === 'This gift has been collected.'
+          && /Every gift from this post has been collected/.test(page1) && new RegExp(`1 of 1: ${taker.p.name}`).test(tab1) && G.security.db.audit.at(-1).action === 'made a gift link for',
+          `the admin page makes a gift link (3 × Major Bonus Reward for 1 lord, 7 days): its page, the first lord collects all 3, the next is told it's collected, and the Gifts tab lists who did`); }
 
       // The web client: the pop-up, and collecting after signing in from a link.
       const pub = path.join(__dirname, '..', 'public'), idx = fs.readFileSync(path.join(pub, 'index.html'), 'utf8');

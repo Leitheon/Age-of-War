@@ -109,18 +109,18 @@ module.exports = game => {
       return { body: fill(template('gift.html'), { TITLE: 'Gift · Age of War', OG_TITLE: 'Age of War', OG_DESC: esc(msg), OG_URL: esc(site + '/gift'), OG_IMAGE: '', HEADLINE: 'Gift not found',
         TEXT: esc(msg), FROM: '', ICON: '', ITEM: '', CONTENTS: '', STATUS: '', ACTION: `<a class="btn" href="/">Play Age of War</a>`, DATA: '{}' }), type: HTML };
     }
-    const b = G.bean(s, now), R = G.rules, a = /^[AEIOU]/i.test(b.itemName) ? 'an' : 'a';
+    const b = G.bean(s, now), a = b.count > 1 ? '' : /^[AEIOU]/i.test(b.itemName) ? 'an ' : 'a ';
     const hoursLeft = Math.max(0, Math.ceil((s.until - now) / 3600000));
     const status = b.expired ? 'This gift has expired.' : b.left ? `${b.collected} of ${b.max} collected · ${hoursLeft} ${hoursLeft === 1 ? 'hour' : 'hours'} left` : `All ${b.max} collected`;
     let action;
-    if (b.expired || !b.left) action = `<p class="note">${esc(b.expired ? `Gifts can be collected for ${R.hours} hours after they're shared.` : 'Every gift from this post has been collected.')}</p><a class="btn ghost" href="/">Play Age of War</a>`;
+    if (b.expired || !b.left) action = `<p class="note">${esc(b.expired ? `Gifts can be collected for ${b.hours} hours after they're shared.` : 'Every gift from this post has been collected.')}</p><a class="btn ghost" href="/">Play Age of War</a>`;
     else if (!me) action = `<a class="btn" href="/?gift=${esc(s.id)}">Sign in to collect</a><p class="note">Sign in to Age of War and the gift goes to your items.</p>`;
     else if (me.p.id === s.playerId) action = `<p class="note">This is your gift, ${esc(me.p.name)}. Share the link with your friends so they can collect it.</p><button class="btn" type="button" id="copy">Copy link</button>`;
     else if (s.claims.includes(me.p.id)) action = `<p class="note">You collected this gift, ${esc(me.p.name)}.</p><a class="btn ghost" href="/">Play Age of War</a>`;
     else action = `<button class="btn" type="button" id="collect">Collect</button><p class="note">Signed in as ${esc(me.p.name)}.</p>`;
     const icon = b.icon ? site + b.icon : '';
     return { body: fill(template('gift.html'), {
-      TITLE: esc(`${b.headline} · Age of War`), OG_TITLE: esc(b.headline), OG_DESC: esc(`${b.text} Open the link to collect ${a} ${b.itemName} in Age of War.`), OG_URL: esc(b.url),
+      TITLE: esc(`${b.headline} · Age of War`), OG_TITLE: esc(b.headline), OG_DESC: esc(`${b.text} Open the link to collect ${a}${b.itemName} in Age of War.`), OG_URL: esc(b.url),
       OG_IMAGE: icon ? `<meta property="og:image" content="${esc(icon)}">` : '', HEADLINE: esc(b.headline), TEXT: esc(b.text), FROM: b.from ? `Shared by ${esc(b.from)}` : '',
       ICON: b.icon ? `<img src="${esc(b.icon)}" alt="" onerror="this.remove()">` : '', ITEM: esc(b.itemName), CONTENTS: esc(b.contents), STATUS: esc(status), ACTION: action,
       DATA: JSON.stringify({ id: s.id, url: b.url }).replace(/</g, '\\u003c') }), type: HTML };

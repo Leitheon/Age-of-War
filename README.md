@@ -161,9 +161,11 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   captive persuaded, an Inn hero with a 70+ attribute or a historic one, the Wheel of Fortune's top prize). The link
   (`/gift?id=`) shows as a card in Discord; another lord who opens it collects the game's own pack for that story
   (the Facebook food, lumber, stone, iron and troop packs sized by the sharer's title, and nine others; for a new
-  title, rank or city, a Bonus Reward pack of all five resources, Minor to Major by title) into his items, on the page when signed in or in the game after signing in from it. A lord makes 5 stories a day; a
+  title, rank or city, Bonus Reward packs of all five resources, Minor to Major by title: 10 of them at Civilian and
+  Knight, 3 from Baronet up) into his items, on the page when signed in or in the game after signing in from it. A lord makes 5 stories a day; a
   link gives 10 gifts for 24 hours, a lord collects 10 a day, never his own or from the sharer's network or browser
-  (`rules.gifts`).
+  (`rules.gifts`). The admin page's Gifts tab makes a link too: any item, any number, for the first lords to open it,
+  for up to 90 days (to replace a lost reward or give a prize).
 - **Items bought as they're used** (the Award Hero window's books and medals, speed-ups, a Merchant Fleet) cost their gold shop price
   from the lord's cities (with `rules.noCents`; they were bought with leftover cents, so free); the window says the
   price, and without the gold, what it costs.
