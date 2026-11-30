@@ -152,6 +152,10 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   Swordsman attack 100, Transporter life 700, defence 60, range 10, Battering Ram defence 160, range 600.
 - **Coordinated Attacks presets** are shared by all of a lord's cities ("Attack Presets (all cities)"); each city
   still ticks its own levels, turns itself on or off and chooses its heroes.
+- **Daily & Weekly quests**: Routine Quests has a Daily & Weekly category with a Daily Amulet and a Weekly Amulet
+  quest, each an Aries Amulet. The daily one renews at the daily reset, the weekly one on Monday at the daily reset
+  (rules.quests.weekStart). The Daily Amulet is the same one a day as the Flash client's daily event: a lord gets one
+  a day whichever he claims.
 - **Scout reports** read as in the Flash client: scouts that get in won the fight ("Scouted successfully"), and with
   too little Informatics the report says "Level of Informatics is too low to spy for any intelligence." (a valley's
   report showed the scouts defeated by none). Counts seen only as words ("Horde") show as words, technologies by name,

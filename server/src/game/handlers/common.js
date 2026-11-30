@@ -18,11 +18,12 @@ module.exports = (game, H) => {
   // Random events (RandomEventWin): Accept says the event is done. Event 1, the only one shown to a lord without
   // Facebook, gives an Aries Amulet once a day (rules.dailyEvent), as live: Fox's recordings (Nov 2026) have 85
   // claims, each the lord's first of the day and each answered by one Amulet just after. The rest give nothing.
+  // It is the Daily Amulet quest's Amulet too (quests.js): one a day, whichever the lord claims.
   H['common.setEventDone'] = (conn, d, cmd) => {
     const p = conn.player, id = Math.floor(Number(d?.id)), now = game.now(), r = game.rules.dailyEvent || {};
     if (!(id >= 1 && id <= 41)) return okEmpty(conn, d, cmd);
     const times = p.eventTimes || (p.eventTimes = {});
-    const due = id === 1 && r.enabled !== false && r.item && game.npc.day(times[1] || 0) < game.npc.day(now);
+    const due = id === 1 && r.enabled !== false && r.item && game.npc.day(times[1] || 0) < game.npc.day(now) && !game.quests.dailyTaken(p, now);
     if (id !== 1 || due){ times[id] = now; game.store.touch(); }
     okEmpty(conn, d, cmd);
     if (due){ game.items.add(p, r.item, r.count || 1); game.pushItems(p, [r.item]); }

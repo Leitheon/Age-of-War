@@ -45,7 +45,7 @@ const TITLES = [
   { gold: 500000, rank: 5, prestige: 256000, medals: { 'hero.loyalty.8': 30, 'hero.loyalty.9': 15 } },
 ];
 const RES_NAME = { food: 'Food', wood: 'Lumber', stone: 'Stone', iron: 'Iron', gold: 'Gold' };
-const DAILY = 1001, NEWBIE = 535, LORDS = 536, AMULET = 223, EVONIAN = 226;
+const DAILY = 1001, WEEKLY = 1002, NEWBIE = 535, LORDS = 536, AMULET = 223, EVONIAN = 226;
 const QUEEN_FIRST = 601;
 const KING_HELM = 'player.box.hero.king', QUEEN_HELM = 'player.box.hero.queen';
 const PLURALS = { Pikeman: 'Pikemen', Swordsman: 'Swordsmen', Cavalry: 'Cavalry', Ballista: 'Ballistae', Abatis: 'Abatises', 'Rolling log': 'Rolling Logs' };
@@ -254,8 +254,15 @@ function catalog(){
       ...GEAR_QUESTS.map(([name, r], i) => [q(641 + i, name, [kind('gearTech', { type: i + 1, level: 1 })], r, { show: [bld(B.WORKSHOP)] })]),
       [q(655, 'One click change', [flag('wearAll', 'Use One Click Change to put all of a hero\'s gear on (hero window)')], 'Gold*500', { show: [bld(B.WORKSHOP)] })],
     ] },
-    // Not a live category: a free Amulet a day (rules.quests.dailyAmulet turns it off).
-    { typeId: 100, name: 'Daily Amulet', description: 'One free Aries Amulet every day.', optional: 'dailyAmulet', chains: [[q(DAILY, 'Daily Amulet', [kind('daily')], 'Aries Amulet*1', { daily: true })]] },
+    // Not a live category: a free Aries Amulet every day and another every week (Fox, Nov 30 2026: "There should be a
+    // daily and weekly quest that awards an aries amulet. This should repeat daily/weekly"). The day turns at the daily
+    // reset (dailyResetHourUTC), the week on rules.quests.weekStart. The daily one is live's daily Amulet (the Flash
+    // client's random event 1) by another door: a lord gets one a day whichever he claims. rules.quests.dailyAmulet
+    // false turns the category off.
+    { typeId: 100, name: 'Daily & Weekly', description: 'A free Aries Amulet every day, and another every week.', optional: 'dailyAmulet', chains: [
+      [q(DAILY, 'Daily Amulet', [kind('daily')], 'Aries Amulet*1', { daily: true })],
+      [q(WEEKLY, 'Weekly Amulet', [kind('weekly')], 'Aries Amulet*1', { weekly: true })],
+    ] },
   ];
 }
 
@@ -299,7 +306,7 @@ class QuestLogic {
   define(raw, cat){
     const targets = raw.targets.map(t => t.kind === 'tech' ? { ...t, id: Number(Object.values(this.g.data.techs).find(x => x.name === t.name)?.id) || 0 } : t);
     return { id: raw.id, typeId: cat.typeId, version: cat.version || 0, name: raw.name, targets, show: raw.show || [], needs: raw.needs || null, members: raw.members || 0,
-      promo: raw.promo || null, level: raw.level || 0, daily: !!raw.daily, repeat: false, reward: this.parseReward(raw.reward), text: raw.text || null };
+      promo: raw.promo || null, level: raw.level || 0, daily: !!raw.daily, weekly: !!raw.weekly, repeat: false, reward: this.parseReward(raw.reward), text: raw.text || null };
   }
   parseReward(text){
     const r = { res: {}, pop: 0, prestige: 0, cents: 0, items: {}, forts: {} };
@@ -339,7 +346,7 @@ class QuestLogic {
   }
 
   // ---------- state ----------
-  state(p){ return p.quest || (p.quest = { done: {}, flags: {}, max: {}, daily: '', notified: {}, v: STATE_VERSION }); }
+  state(p){ return p.quest || (p.quest = { done: {}, flags: {}, max: {}, daily: '', weekly: '', notified: {}, v: STATE_VERSION }); }
   // Saves from before 0.3.15: move quests whose ids changed. Returns true when something was moved.
   upgrade(p){
     const s = this.state(p); if ((s.v || 0) >= STATE_VERSION) return false;
@@ -349,7 +356,19 @@ class QuestLogic {
     s.notified = {}; s.v = STATE_VERSION;
     return true;
   }
-  today(now = Date.now()){ return new Date(now).toISOString().slice(0, 10); }
+  // The day (as its date) and the week (a count of weeks) the daily and weekly quests are in: the day turns at the daily
+  // reset, the week at the daily reset on rules.quests.weekStart (0 Sunday ... 6 Saturday; Monday unless set).
+  resetMs(){ return (this.rules.dailyResetHourUTC || 0) * 3600000; }
+  today(now = Date.now()){ return new Date(now - this.resetMs()).toISOString().slice(0, 10); }
+  week(now = Date.now()){ const day = Math.floor((now - this.resetMs()) / 86400000), off = (((this.rules.quests?.weekStart ?? 1) - 4) % 7 + 7) % 7; return Math.floor((day - off) / 7); }
+  // Has lord p had today's Amulet, from the Daily Amulet quest or from live's daily event (common.setEventDone)?
+  dailyTaken(p, now = Date.now()){ const s = this.state(p), ev = p.eventTimes?.[1]; return s.daily === this.today(now) || (!!ev && this.today(ev) === this.today(now)); }
+  weeklyTaken(p, now = Date.now()){ return this.state(p).weekly === this.week(now); }
+  // When the next one comes: "at 00:00 UTC" (the daily reset), "on Monday at 00:00 UTC".
+  nextText(weekly){
+    const h = `${String(this.rules.dailyResetHourUTC || 0).padStart(2, '0')}:00 UTC`;
+    return weekly ? `on ${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][this.rules.quests?.weekStart ?? 1]} at ${h}` : `at ${h}`;
+  }
   flag(p, key){ const s = this.state(p); if (s.flags[key]) return false; s.flags[key] = true; return true; }
   record(p, key, value){ const s = this.state(p); if ((s.max[key] || 0) < value){ s.max[key] = value; return true; } return false; }
   rank(p){ return p.rank || 0; }
@@ -391,7 +410,8 @@ class QuestLogic {
       case 'title': return { cur: this.title(p), need: t.n };
       case 'gold': return { cur: Math.floor(c?.res.gold || 0), need: t.n };
       case 'item': return { cur: p.items?.[t.id] || 0, need: t.n };
-      case 'daily': return { cur: s.daily === this.today(now) ? 0 : 1, need: 1 };
+      case 'daily': return { cur: this.dailyTaken(p, now) ? 0 : 1, need: 1 };
+      case 'weekly': return { cur: this.weeklyTaken(p, now) ? 0 : 1, need: 1 };
       case 'always': return { cur: 1, need: 1 };
       case 'gearTech': return { cur: p.gear?.[t.type]?.lv || 0, need: t.level };
       case 'gearStarred': return { cur: Object.values(p.gear || {}).some(x => x.star > 0) ? 1 : 0, need: 1 };
@@ -425,6 +445,7 @@ class QuestLogic {
       case 'gold': return `${fmt(t.n)} gold in this city (used up)`;
       case 'item': return `${fmt(t.n)} ${plural(g.items.name(t.id), t.n)} (used up)`;
       case 'daily': return 'Claim your Amulet for today';
+      case 'weekly': return 'Claim your Amulet for this week';
       case 'gearTech': return `Research ${g.data.equipTechs?.[t.type]?.name || 'a gear technology'} to level ${t.level} (Workshop)`;
       case 'always': case 'gearStarred': return t.text;
     }
@@ -438,7 +459,7 @@ class QuestLogic {
   catVisible(cat){ return !cat.optional || this.rules.quests?.[cat.optional] !== false; }
   // The quest a chain offers: its first not yet completed (daily quests stay), if that one can be offered.
   current(p, chain, c, now){
-    const s = this.state(p), d = chain.find(x => x.daily || !s.done[x.id]);
+    const s = this.state(p), d = chain.find(x => x.daily || x.weekly || !s.done[x.id]);
     if (!d || !this.offered(d) || (d.show.length && !this.met(p, c, d.show, now))) return null;
     return d;
   }
@@ -448,12 +469,16 @@ class QuestLogic {
   questBean(p, c, def, now){
     const st = this.status(p, c, def, now), fmt = n => Number(n).toLocaleString('en-US');
     const counted = ['popMax', 'pop', 'prod', 'tax', 'prestige', 'troops', 'forts', 'cities'];
-    const targets = st.parts.map(x => ({ name: this.targetText(x.t) + (x.need > 1 && counted.includes(x.t.kind) ? ` (${fmt(Math.min(x.cur, x.need))}/${fmt(x.need)})` : ''), finished: x.cur >= x.need }));
+    // (a daily or weekly Amulet already claimed says when the next one comes)
+    const again = x => x.t.kind === 'daily' ? `Claimed for today. The next Amulet comes ${this.nextText(false)}.` : `Claimed for this week. The next Amulet comes ${this.nextText(true)}.`;
+    const targets = st.parts.map(x => ({ name: (x.cur < x.need && (x.t.kind === 'daily' || x.t.kind === 'weekly') ? again(x) : this.targetText(x.t))
+      + (x.need > 1 && counted.includes(x.t.kind) ? ` (${fmt(Math.min(x.cur, x.need))}/${fmt(x.need)})` : ''), finished: x.cur >= x.need }));
     const cat = this.categories.find(x => x.typeId === def.typeId), live = LIVE_TEXT[def.id] || def.text;
     const isRank = def.promo === 'rank', isTitle = def.promo === 'title', isMedal = def.id >= 214 && def.id <= 222;
     const description = isRank ? `Earn the rank of ${RANK_NAMES[def.level]}.` : isTitle ? `Earn the title of ${TITLE_NAMES[def.level]}, which lets you rule ${def.level + 1} cities.`
       : isMedal ? `Contribute a ${this.g.items.name(def.targets[0].id)} and receive two in return. Medals come from battles with NPC and Historic Cities, chests and the Wheel of Fortune.`
-      : def.daily ? 'Collect a free Aries Amulet once a day, then spin the Wheel of Fortune.' : live ? live.description : cat.description;
+      : def.daily ? 'Collect a free Aries Amulet once a day, then spin the Wheel of Fortune.' : def.weekly ? 'Collect a free Aries Amulet once a week, then spin the Wheel of Fortune.'
+      : live ? live.description : cat.description;
     const manual = isRank || isTitle ? 'Complete Quest uses up the gold and medals listed. Medals come from the Wheel of Fortune, chests, the medal boxes in the shop and battles against NPC cities.'
       : live ? live.manual : 'When every target is ticked, click Complete Quest to claim the reward.';
     return { questId: def.id, name: def.name, description, manual, award: this.rewardText(def.reward, p) + (isRank ? ` The rank of ${RANK_NAMES[def.level]}.` : isTitle ? ` The title of ${TITLE_NAMES[def.level]}.` : ''),
@@ -464,7 +489,7 @@ class QuestLogic {
     return this.categories.map(cat => {
       const cur = this.currentOf(p, cat, c, now); if (!cur.length) return null;
       const finished = cur.some(d => this.status(p, c, d, now).finished);
-      const recommend = !recommended && !cur.every(d => d.daily);
+      const recommend = !recommended && !cur.every(d => d.daily || d.weekly);
       if (recommend) recommended = true;
       return { typeId: cat.typeId, mainId: 1, name: cat.name, description: cat.description, isFinish: finished, recommend, version: cat.version || 0 };
     }).filter(Boolean);
@@ -507,7 +532,9 @@ class QuestLogic {
     for (const [k, n] of Object.entries(r.forts)){ c.forts[k] = (c.forts[k] || 0) + n; changed.forts = true; }
     if (def.promo === 'rank'){ p.rank = def.level; changed.player = true; }
     if (def.promo === 'title'){ p.title = def.level; changed.player = true; }
-    if (def.daily) s.daily = this.today(now);
+    // (the daily Amulet also counts as live's daily event, so the Flash client doesn't offer a second one)
+    if (def.daily){ s.daily = this.today(now); if (this.rules.dailyEvent?.enabled !== false) (p.eventTimes || (p.eventTimes = {}))[1] = now; }
+    else if (def.weekly) s.weekly = this.week(now);
     else s.done[def.id] = now;
     delete s.notified[def.id];
     return { def, changed };
@@ -541,4 +568,4 @@ class QuestLogic {
   }
 }
 
-module.exports = { QuestLogic, RANKS, TITLES, RANK_NAMES, TITLE_NAMES, DAILY, MEDALS, B };
+module.exports = { QuestLogic, RANKS, TITLES, RANK_NAMES, TITLE_NAMES, DAILY, WEEKLY, MEDALS, B };

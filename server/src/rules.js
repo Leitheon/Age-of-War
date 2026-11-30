@@ -741,13 +741,14 @@ const DEFAULTS = {
   // event 1, whose Accept (common.setEventDone { id: 1 }) gives this once a day; the window offers it again after
   // the daily reset (dailyResetHourUTC).
   dailyEvent: { enabled: true, item: 'player.box.gambling.3', count: 1 },
-  // Routine quests. dailyAmulet: the Daily Amulet category, this server's stand-in for the daily Amulet before
-  // live's way (dailyEvent) was known; true shows it as well.
+  // Routine quests. dailyAmulet: the Daily & Weekly category (an Aries Amulet a day and one a week; the daily one
+  // shared with dailyEvent, so one a day either way); false hides it. weekStart: the day the weekly quest renews
+  // (0 Sunday ... 6 Saturday), at the daily reset.
   // Quests that need a system are offered while it's true here. The web client has no screens for uprisings or
   // commissions (Fox, Nov 28 2026: "double check all quests to make sure they are completeable"), so their quests are
   // off; true offers them again (the Flash client has those screens). Stratagems have the city window's Stratagem
   // button (patch-stratagem.py).
-  quests: { dailyAmulet: false, systems: { mail: true, market: true, injured: true, uprising: false, chat: true, achievement: true, stratagem: true, alliance: true, commission: false } },
+  quests: { dailyAmulet: true, weekStart: 1, systems: { mail: true, market: true, injured: true, uprising: false, chat: true, achievement: true, stratagem: true, alliance: true, commission: false } },
   // Anti-Colonization commission quests (commission.js; the client's texts): the uprising they start lasts hours
   // ("available for default 24 hours"), and the reward is at least minReward cents.
   commission: { hours: 24, minReward: 1 },

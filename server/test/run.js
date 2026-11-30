@@ -1945,7 +1945,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       const WIKI = ['Queen', 'Rebuild', 'Commodity Gathering', 'Consolation', 'Resources Levy', 'Administration', 'Trading', 'Domain Expansion', 'Scientific Research', 'Alliance',
         'Correspondence', 'Hero Recruitment', 'Military Service', 'Scouting', 'Fortification', 'Colony', 'City Expansion', 'Rich Store', 'Transportation', 'Alarming',
         'Population Increase', 'Wealthy Society', 'Prestige Building', 'Item Purchase', 'Promotion', 'Battlefield', 'Guidelines', 'Military Operation', 'The Medals',
-        'Be an Evonian', 'Stratagem', 'Achievement', 'Uprising', 'Hero Gear', 'Daily Amulet'];
+        'Be an Evonian', 'Stratagem', 'Achievement', 'Uprising', 'Hero Gear', 'Daily & Weekly'];
       const at = names.map(n => WIKI.indexOf(n));
       // (Uprising is off: the web client has no screens for uprisings or commissions; Fox, Nov 28 2026)
       ok(at.every((v, i) => v >= 0 && (i === 0 || v > at[i - 1])) && ['Colony', 'Scouting', 'Wealthy Society', 'Battlefield', 'Correspondence', 'Military Operation', 'Achievement', 'Stratagem'].every(n => names.includes(n))
@@ -2051,12 +2051,36 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           `and its panel matches the live screenshot: loyalty 90/0, population 45, food -150 an hour (250 Workers' upkeep), 100 of the rest, 4 gold (${JSON.stringify({ s: rb?.support, c: rb?.complaint, pop: rb?.curPopulation, food: nr.food, up: nr.foodUpkeep, wood: nr.wood, gold: nr.gold })})`);
         me.title = 1;
       }
-      // Daily Amulet (this server's stand-in quest, off unless rules.quests.dailyAmulet): once a day.
-      G.rules.quests.dailyAmulet = true;
-      const am0 = me.items['player.box.gambling.3'] || 0;
-      ok((await c.call('quest.award', { castleId: castle.id, questId: 1001 })).ok === 1 && me.items['player.box.gambling.3'] === am0 + 1, 'the Daily Amulet quest gives an Aries Amulet');
-      ok((await c.call('quest.award', { castleId: castle.id, questId: 1001 })).ok < 0, 'but only once a day');
-      G.rules.quests.dailyAmulet = false;
+      // Fox (Nov 30 2026): "There should be a daily and weekly quest that awards an aries amulet. This should repeat
+      // daily/weekly." The daily one shares its day with live's daily event (random event 1): one Amulet a day.
+      {
+        const AM = 'player.box.gambling.3', n = () => me.items[AM] || 0, qs = G.quests.state(me), now = G.now();
+        delete me.eventTimes; qs.daily = ''; qs.weekly = '';
+        const cat = (await c.call('quest.getQuestType', { castleId: castle.id, type: 1 })).types?.find(t => t.typeId === 100);
+        const list = (await c.call('quest.getQuestList', { castleId: castle.id, typeId: 100 })).quests || [];
+        const a0 = n(), d1 = await c.call('quest.award', { castleId: castle.id, questId: 1001 }), a1 = n();
+        const d2 = await c.call('quest.award', { castleId: castle.id, questId: 1001 }), ev = await c.call('common.setEventDone', { id: 1 }), a2 = n();
+        const after = (await c.call('quest.getQuestList', { castleId: castle.id, typeId: 100 })).quests || [];
+        const w1 = await c.call('quest.award', { castleId: castle.id, questId: 1002 }), a3 = n(), w2 = await c.call('quest.award', { castleId: castle.id, questId: 1002 }), a4 = n();
+        // the next day: the daily one again (not the weekly); the next week: the weekly one again
+        qs.daily = G.quests.today(now - 86400000); me.eventTimes[1] -= 86400000;
+        const d3 = await c.call('quest.award', { castleId: castle.id, questId: 1001 }), a5 = n(), w3 = await c.call('quest.award', { castleId: castle.id, questId: 1002 });
+        qs.weekly = G.quests.week(now) - 1;
+        const w4 = await c.call('quest.award', { castleId: castle.id, questId: 1002 }), a6 = n();
+        // the event claimed first: the daily quest waits for tomorrow
+        qs.daily = ''; me.eventTimes[1] = now - 86400000;
+        const ev2 = await c.call('common.setEventDone', { id: 1 }), a7 = n(), d4 = await c.call('quest.award', { castleId: castle.id, questId: 1001 }), a8 = n();
+        const wk = q => after.find(x => x.questId === q);
+        ok(cat?.name === 'Daily & Weekly' && list.map(x => x.questId).join() === '1001,1002' && list.every(x => x.isFinish && /Aries Amulet 1/.test(x.award))
+          && d1.ok === 1 && a1 === a0 + 1 && d2.ok < 0 && ev.ok === 1 && a2 === a1 && me.eventTimes[1] > 0
+          && !wk(1001).isFinish && /Claimed for today\. The next Amulet comes at 00:00 UTC\./.test(wk(1001).targets[0].name) && wk(1002).isFinish
+          && w1.ok === 1 && a3 === a2 + 1 && w2.ok < 0 && a4 === a3 && d3.ok === 1 && a5 === a4 + 1 && w3.ok < 0 && w4.ok === 1 && a6 === a5 + 1
+          && ev2.ok === 1 && a7 === a6 + 1 && d4.ok < 0 && a8 === a7,
+          `the Daily & Weekly quests each give an Aries Amulet, again the next day and the next week; with live's daily event one a day either way (${[a0, a1, a2, a3, a4, a5, a6, a7, a8].join(' ')})`);
+        ok(G.quests.week(Date.UTC(2026, 10, 30, 0, 0)) === G.quests.week(Date.UTC(2026, 11, 6, 23, 59)) && G.quests.week(Date.UTC(2026, 10, 29, 23, 59)) === G.quests.week(Date.UTC(2026, 10, 30)) - 1,
+          'the weekly quest renews on Monday at the daily reset');
+        qs.daily = ''; delete me.eventTimes;
+      }
       // Live's daily Amulet (Fox's recordings): random event 1 in LoginResponse with when it was last done; its
       // Accept (common.setEventDone { id: 1 }) gives one Aries Amulet, once a day.
       {
