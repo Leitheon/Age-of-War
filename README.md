@@ -80,9 +80,10 @@ Players need to reach `httpPort` (8090) on the PC running the server. Two ways:
 Everything the client asks for has a handler. On top of the Evony server's game (buildings, research, troops,
 heroes, marches and battles, valleys, NPC and Historic Cities, colonies, alliances, quests, mail, items):
 
-- **Coordinated Attacks**: per-level attack presets for valleys and NPC cities; while on, each free army slot sends
-  the preset with a free hero at the nearest target of a ticked level. Settings: `rules.automation` (`radius`,
-  `dropShare`: the share of treasure it finds, 0.5).
+- **Coordinated Attacks**: per-level attack presets for valleys and NPC cities; while on, every free army slot sends
+  the preset with a free hero at the nearest target of a ticked level (and allowed valley type), all at once and all
+  at that one target, wave after wave as armies come home; each wave fights it full again. Settings:
+  `rules.automation` (`radius`, `tickMs`: how often it looks, `dropShare`: the share of treasure it finds, 0.5).
 - **Troop Goals**: 20 priority batches of troop targets, trained automatically across the city's Barracks.
 - **The market**: lords' resource offers, filled piece by piece; deliveries take `rules.webMarket.deliveryMinutes`
   (30), or none with a Merchant Fleet. A city has one open offer per Marketplace level.

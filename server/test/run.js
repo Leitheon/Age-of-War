@@ -5144,6 +5144,34 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         delete pa.autoPresets; const mig = ask('automation.getConfig', {});
         ok(mig.valley[2][5] === 150 && mig.npc[3][9] === 900 && !('valley' in city.automation) && !('npc' in c2.automation), 'presets kept per city before carry over to the shared ones (each level from the first city that had one)'); }
 
+      // Every wave at the nearest target (Fox, Nov 30 2026: "my city should send as many waves as it can at the hill next
+      // to my city at every opportunity, rather than hitting that hill, and every hill within the radius with only 1
+      // wave each"): all the free slots go at once, all to the one nearest valley of a ticked level and allowed type.
+      { for (const x of Object.values(G.armies.list()).filter(x => x.playerId === pa.id)) delete G.armies.list()[x.id];
+        for (const h of G.heroes.list(city)) h.status = 0;
+        city.automation.excluded = [];
+        while (G.heroes.list(city).length < 12) G.heroes.list(city).push({ ...G.heroes.makeHero(5, null, new Set()), id: G.store.id(), status: 0 });
+        city.troops.militia = 100000;
+        const { VALLEY_RES } = require('../src/game/armies'), { x: cx, y: cy } = world.xy(city.fieldId);
+        let near = null;
+        for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++){
+          const t = world.tileAt(G.store, world.idOf(cx + dx, cy + dy)), d2 = dx * dx + dy * dy;
+          if (VALLEY_RES[t.type] && !t.ownerCastle && t.level >= 1 && (!near || d2 < near.d2)) near = { t, d2 };
+        }
+        const same = [];   // other valleys of that kind and level within the radius
+        for (let dy = -25; dy <= 25; dy++) for (let dx = -25; dx <= 25; dx++){ const t = world.tileAt(G.store, world.idOf(cx + dx, cy + dy)); if (t.type === near.t.type && t.level === near.t.level && t.id !== near.t.id && !t.ownerCastle) same.push(t.id); }
+        const vp = Array.from({ length: 10 }, (_, i) => i === near.t.level - 1 ? [0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] : Array(12).fill(0));
+        const ck = Array.from({ length: 20 }, (_, i) => (i === near.t.level - 1 ? 1 : 0));
+        const sv = ask('automation.saveConfig', { valley: vp, checked: ck, autoAbandonValley: true, noReport: true, valleyTypesOff: [1, 2, 3, 4, 5, 6, 10].filter(t => t !== near.t.type) });
+        ask('automation.setEnabled', { enabled: true });
+        const slots = G.armies.rallyLevel(city) * G.rules.rallyArmiesPerLevel;
+        G.webTick(G.now() + 120000);
+        const waves = Object.values(G.armies.list()).filter(x => x.castleId === city.id);
+        ask('automation.setEnabled', { enabled: false });
+        ok(sv.ok === 1 && slots > 1 && waves.length === slots && waves.every(x => x.target === near.t.id && x.auto?.abandon) && new Set(waves.map(x => x.heroId)).size === slots,
+          `Coordinated Attacks send every free wave at once at the nearest valley (${waves.length} of ${slots} slots at the level ${near.t.level} ${['', 'Forest', 'Desert', 'Hill', 'Swamp', 'Grassland', 'Lake'][near.t.type]} ${Math.sqrt(near.d2).toFixed(1)} miles away; ${same.length} more like it within the radius get none)`);
+        for (const x of waves) delete G.armies.list()[x.id];
+        for (const h of G.heroes.list(city)) h.status = 0; }
       // The Battle Calculator, raising a barbarian city on a held flat, castle skins, mail attachments, the banner.
       const calc = ask('army.calcBattle', { attacker: { troops: { archer: 3000 }, mt: 10, heroAtt: 80, heroLdr: 60 }, defender: { troops: { militia: 200 }, walls: 3, forts: { trap: 50 } } });
       const none = ask('army.calcBattle', { attacker: { troops: {} }, defender: {} });

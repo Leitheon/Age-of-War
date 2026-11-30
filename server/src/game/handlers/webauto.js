@@ -8,8 +8,11 @@
 // Coordinated Attacks (automation.*): an attack preset (troops of each type) for each valley level and NPC city
 //   level, shared by all of the lord's cities (p.autoPresets; Fox, Nov 29 2026: "Attack presets for the automated
 //   attack function should be shared between cities"), and each city's own levels ticked to farm, on/off, heroes
-//   left out and options. While it's on, each free army slot of the city's Rally Spot sends the preset with
-//   a free hero (not one left out) at the nearest unheld valley (of the types allowed) or NPC city of a ticked level.
+//   left out and options. While it's on, every free army slot of the city's Rally Spot sends the preset with
+//   a free hero (not one left out) at the nearest unheld valley (of the types allowed) or NPC city of a ticked level,
+//   all of them at that one target, as many waves as the city can send (Fox, Nov 30 2026: "my city should send as
+//   many waves as it can at the hill next to my city at every opportunity, rather than hitting that hill, and every
+//   hill within the radius with only 1 wave each"). Each wave fights it full again (armies.js: refresh).
 //   Its reports go to the Automation tab (or nowhere, with No Report), a valley it takes can be given up at once,
 //   and it finds less treasure (rules.automation.dropShare).
 //
@@ -164,7 +167,8 @@ module.exports = (game, H) => {
     game.store.touch(); game.reply(conn, cmd, { heroId: id, excluded: !!d.excluded });
   };
 
-  // The nearest target for one of the ticked slots the city has the troops for, searching rings outward.
+  // The nearest target for one of the ticked slots the city has the troops for (as the crow flies, as armies march),
+  // searching rings outward to rules.automation.radius. Waves already on their way there don't put it off.
   const findTarget = (c, p, a, now) => {
     const limit = game.armies.troopLimit(c, p, false, now), off = new Set(p.autoValleyTypesOff || []);
     const ready = Array.from({ length: 20 }, (_, i) => {
@@ -174,43 +178,49 @@ module.exports = (game, H) => {
       return pre;
     });
     if (!ready.some(Boolean)) return null;
-    const taken = new Set(Object.values(game.armies.list()).filter(x => x.playerId === p.id).map(x => x.target));
     const { x: cx, y: cy } = world.xy(c.fieldId), R = Math.max(1, Math.min(60, Number(cfg().radius) || 25));
+    let best = null;
     for (let r = 1; r <= R; r++){
-      const ring = [];
-      for (let dx = -r; dx <= r; dx++) for (const dy of (Math.abs(dx) === r ? Array.from({ length: 2 * r + 1 }, (_, k) => k - r) : [-r, r])) ring.push([dx, dy]);
-      ring.sort((u, v) => (u[0] ** 2 + u[1] ** 2) - (v[0] ** 2 + v[1] ** 2));
-      for (const [dx, dy] of ring){
+      if (best && r * r > best.d2) break;   // (nothing in this ring or beyond is nearer)
+      for (let dx = -r; dx <= r; dx++) for (const dy of (Math.abs(dx) === r ? Array.from({ length: 2 * r + 1 }, (_, k) => k - r) : [-r, r])){
+        const d2 = dx * dx + dy * dy; if (best && d2 >= best.d2) continue;
         const id = world.idOf(cx + dx, cy + dy);
-        if (taken.has(id)) continue;
         const t = world.tileAt(game.store, id, now);
         let slot = -1;
         if (t.type === world.T.NPC && !t.historic && t.level >= 1 && t.level <= 10) slot = 9 + t.level;
         else if (VALLEY_TYPES.includes(t.type) && !t.ownerCastle && !t.castleId && !off.has(t.type) && t.level >= 1 && t.level <= 10
           && (t.type !== world.T.FLAT || game.rules.flatsConquerable)) slot = t.level - 1;
-        if (slot >= 0 && ready[slot]) return { id, slot, preset: ready[slot] };
+        if (slot >= 0 && ready[slot]) best = { id, slot, preset: ready[slot], d2 };
       }
     }
-    return null;
+    return best;
   };
+  // One wave from city c, if it has a free Rally Spot slot, a free hero and the troops; true when one went.
+  const sendWave = (c, p, a, now) => {
+    const rally = game.armies.rallyLevel(c);
+    if (!rally || game.armies.fromCastle(c).length >= rally * game.rules.rallyArmiesPerLevel) return false;
+    const hero = game.heroes.list(c).find(h => h.status === HERO_STATUS.FREE && !(a.excluded || []).includes(h.id));
+    if (!hero) return false;
+    const target = findTarget(c, p, a, now);
+    if (!target) return false;
+    const troops = {}; target.preset.forEach((n, i) => { if (n > 0) troops[field(ORDER[i])] = n; });
+    const r = game.armies.send(c, p, { missionType: OCCUPY, targetPoint: target.id, heroId: hero.id, troops }, now);
+    if (Array.isArray(r)){ game.log.debug?.(`Coordinated Attacks from ${c.name}: ${r[1]}`); return false; }
+    r.army.auto = { noReport: !!a.noReport, abandon: !!a.autoAbandonValley };
+    game.store.touch();
+    game.pushHero(c, r.hero || hero, 2);
+    return true;
+  };
+  // Every free slot at once, not one wave a tick.
   const attackTick = (c, p, now) => {
     const a = auto(c);
     if (!a.enabled) return;
-    const rally = game.armies.rallyLevel(c);
-    if (!rally || game.armies.fromCastle(c).length >= rally * game.rules.rallyArmiesPerLevel) return;
-    const hero = game.heroes.list(c).find(h => h.status === HERO_STATUS.FREE && !(a.excluded || []).includes(h.id));
-    if (!hero) return;
-    const target = findTarget(c, p, a, now);
-    if (!target) return;
-    const troops = {}; target.preset.forEach((n, i) => { if (n > 0) troops[field(ORDER[i])] = n; });
-    const r = game.armies.send(c, p, { missionType: OCCUPY, targetPoint: target.id, heroId: hero.id, troops }, now);
-    if (Array.isArray(r)){ game.log.debug?.(`Coordinated Attacks from ${c.name}: ${r[1]}`); return; }
-    r.army.auto = { noReport: !!a.noReport, abandon: !!a.autoAbandonValley };
-    game.store.touch();
-    game.pushTroops(c); game.pushHero(c, r.hero || hero, 2); game.pushArmies(p);
+    let sent = 0;
+    while (sent < 60 && sendWave(c, p, a, now)) sent++;
+    if (sent){ game.pushTroops(c); game.pushArmies(p); }
   };
 
-  // Every few seconds: each city's troop goals, then one attack per city with automation on.
+  // Every few seconds: each city's troop goals, then its attacks with automation on.
   let last = 0;
   game.webTick = now => {
     if (now >= last && now - last < (Number(cfg().tickMs) || 5000)) return;   // (and if the clock went back, carry on)
