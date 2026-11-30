@@ -7,10 +7,12 @@ const path = require('path');
 
 const DEFAULTS = {
   // A new lord's first city, as on the live game (Fox's screenshot of a brand-new account, Oct 2026): a level 1 Town
-  // Hall and nothing else (the tutorial starts with "let's build a cottage"), 5,000 food, lumber, stone and iron,
-  // 18,771 gold, 10% tax, an 80% production rate, and 45 people (no Cottage: limit 50, x 90% at 10% tax).
+  // Hall and nothing else (the tutorial starts with "let's build a cottage"), 18,771 gold, 10% tax, an 80% production
+  // rate, and 45 people (no Cottage: limit 50, x 90% at 10% tax). Food, lumber, stone and iron: 100,000 of each
+  // (Fox, Nov 30 2026: "make new accounts and new cities start with 100k of each resource"; live 5,000).
+  // A city founded with a city token starts the same way.
   start: {
-    resources: { food: 5000, wood: 5000, stone: 5000, iron: 5000, gold: 18771 },
+    resources: { food: 100000, wood: 100000, stone: 100000, iron: 100000, gold: 18771 },
     population: 45,
     taxRate: 10,
     productionRate: 80,
@@ -736,13 +738,13 @@ const DEFAULTS = {
   // and materials it takes from the sending city. The materials are used up and the workers stay on as the new
   // city's workers; any other troops come home (or stay, if the march window says so). Each title allows one more
   // city (maxCities above). `start` is what the new city has, as on the live game (Fox, Oct 2026): the same as a new
-  // lord's first city (start above) but with 68,550 gold.
+  // lord's first city (start above) but with 68,550 gold; 100,000 food, lumber, stone and iron (Fox, Nov 30 2026).
   // The name a city built on a flat (or founded with a city token) gets: "new" on the live game (Fox's screenshot).
   // City names are at most 10 characters in the client's rename window.
   newCityName: 'new',
   buildCity: {
     workers: 250, cost: { food: 10000, wood: 10000, stone: 10000, iron: 10000, gold: 10000 },
-    start: { buildings: { '-1': [31, 1] }, resources: { food: 5000, wood: 5000, stone: 5000, iron: 5000, gold: 68550 }, population: 45, taxRate: 10, productionRate: 80 },
+    start: { buildings: { '-1': [31, 1] }, resources: { food: 100000, wood: 100000, stone: 100000, iron: 100000, gold: 68550 }, population: 45, taxRate: 10, productionRate: 80 },
   },
   // The daily Aries Amulet, as live gives it (Fox's recordings, Nov 2026: 85 claims, one Amulet each): random
   // event 1, whose Accept (common.setEventDone { id: 1 }) gives this once a day; the window offers it again after
