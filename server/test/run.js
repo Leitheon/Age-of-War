@@ -5024,6 +5024,14 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         ok(page.status === 200 && /text\/html/.test(page.type) && /Paste a report link/.test(page.body) && d.ok === 1 && d.title === 'Battle at (1,1)' && /<battleReport isAttack="true"/.test(d.xml)
           && /<troopUnit typeId="3" count="100" lose="5"\/>/.test(d.xml) && b2.ok === 0 && /not available/.test(b2.error),
           'the report viewer (/report) and its data (/report.json?id=): the shared report, and "not available" for an id that names none'); }
+      { // Fox (Nov 30 2026): the map's valley tooltip shows the bonus the valley gives, as retail's ("Increase Food
+        // production by 35%"), with its coordinates and the distance to a tenth of a mile.
+        const pub = path.join(__dirname, '..', 'public'), js = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
+        const vb = /aowVB=(\{[^}]*\})/.exec(js)?.[1], table = vb ? Function(`return ${vb}`)() : {};
+        const { VALLEY_RES, valleyBonus } = require('../src/game/armies'), NAME = { wood: 'Lumber', stone: 'Stone', iron: 'Iron', food: 'Food' };
+        const same = Object.keys(VALLEY_RES).every(t => [1, 5, 10].every(L => table[t] && table[t][0] + table[t][1] * L === valleyBonus({ type: Number(t), level: L }) && table[t][2] === NAME[VALLEY_RES[t]]));
+        ok(same && js.includes('r.push(["Production",`+${aowB[0]+aowB[1]*Number(e.level)}% ${aowB[2]}`])') && js.includes('?aowMi(n,s,e.rx,e.ry):null'),
+          'the map\'s valley tooltip shows the production bonus the server gives (a level 10 Lake +35% Food), its coordinates and the distance to a tenth of a mile'); }
       { // Fox (Nov 30 2026): "scout reports should generate a link the same as battle reports". A valley scouted with too
         // little Informatics: an empty scoutInfo and battleInfo, which the web client shows as a win that saw nothing.
         const { scoutXml } = require('../src/game/reports');

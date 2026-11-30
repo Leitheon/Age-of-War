@@ -152,6 +152,8 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   Swordsman attack 100, Transporter life 700, defence 60, range 10, Battering Ram defence 160, range 600.
 - **Coordinated Attacks presets** are shared by all of a lord's cities ("Attack Presets (all cities)"); each city
   still ticks its own levels, turns itself on or off and chooses its heroes.
+- **Valley tooltips** on the web map show what retail's does: the valley's production bonus (a level 10 Lake
+  "+35% Food"), with its coordinates and the distance to a tenth of a mile (every tile's distance is to a tenth now).
 - **Valleys** count for the lord, not the city: a lord holds up to 100 valleys (and flats) for each title level,
   Civilian 100 up to 1,000 at Prinzessin, across all his cities (rules.valleys; no longer one a Town Hall level in
   each city), and every valley's production bonus goes to all his cities. A won attack at the limit takes no valley,
