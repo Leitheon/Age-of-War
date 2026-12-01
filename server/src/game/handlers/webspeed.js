@@ -4,19 +4,24 @@
 // Guidelines that would finish it, whatever the lord owns (items.finishPlan; Fox, Nov 24 2026). Instant Complete
 // is the other way: only the lord's own items. Paid like the
 // shop: the account-bound gold first, then the city doing the work, then the others, richest first.
-// rules.webShop.goldFinish: false turns it off (the client then shows no Pay with Gold row: /welcome.js).
+// rules.webShop.goldFinish: false turns it off (the client then shows no Pay with Gold row: /welcome.js), and
+// rules.webShop.goldFinishOff for some kinds of work only (troops: Fox, Dec 1 2026: "Troop que's should not be able to
+// be finished with gold like buildings can").
 const GOLD = 'gold.speed';
-const CMDS = ['castle.speedUpBuildCommand', 'castle.speedupBuildingQueue', 'tech.speedUpResearch', 'troop.accTroopProduce', 'fortifications.accTroopProduce'];
+const KIND = { 'castle.speedUpBuildCommand': 'build', 'castle.speedupBuildingQueue': 'queue', 'tech.speedUpResearch': 'tech', 'troop.accTroopProduce': 'troop', 'fortifications.accTroopProduce': 'fort' };
+const CMDS = Object.keys(KIND);
+const WORDS = { build: 'Buildings', queue: 'Queued buildings', tech: 'Research', troop: 'Troops in training', fort: 'Wall defenses' };
 
 module.exports = (game, H) => {
   game.goldFinishRate = () => game.rules.webShop?.goldFinish === false ? 0 : Number(game.rules.webShop?.goldPerCoin) || 0;
 
-  // The city whose work is being sped up, for paying from it first.
-  let here = null;
+  // The city whose work is being sped up, for paying from it first, and what kind of work it is.
+  let here = null, kind = null;
   for (const cmd of CMDS){
     const orig = H[cmd]; if (!orig) continue;
-    H[cmd] = (conn, d, c) => { here = game.db.castles[d?.castleId] || null; try { return orig(conn, d, c); } finally { here = null; } };
+    H[cmd] = (conn, d, c) => { here = game.db.castles[d?.castleId] || null; kind = KIND[cmd]; try { return orig(conn, d, c); } finally { here = null; kind = null; } };
   }
+  game.goldFinishOff = () => (Array.isArray(game.rules.webShop?.goldFinishOff) ? game.rules.webShop.goldFinishOff : []).filter(k => WORDS[k]);
   // What finishing remainingMs costs in gold (0: off): see the top.
   game.goldToFinish = remainingMs => {
     const rate = game.goldFinishRate(); if (!rate || !(remainingMs > 0)) return 0;
@@ -54,6 +59,7 @@ module.exports = (game, H) => {
     if (itemId !== GOLD) return speedup(p, itemId, left, coins, table);
     const rate = game.goldFinishRate();
     if (!rate) return { err: 'Finishing with gold is turned off on this server.' };
+    if (kind && game.goldFinishOff().includes(kind)) return { err: `${WORDS[kind]} can't be finished with gold. Use speed-up items.` };
     if (!(left > 0)) return { err: 'There is nothing left to finish.' };
     const gold = game.goldToFinish(left), have = pooled(p), from = here;
     if (have < gold) return { err: `Finishing now costs ${gold.toLocaleString('en-US')} gold; your cities have ${have.toLocaleString('en-US')}.` };

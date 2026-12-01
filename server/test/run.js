@@ -4994,6 +4994,21 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         pb.items = itemsWas;
       }
       city.buildings[18].status = 0;
+      { // Troops in training aren't finished with gold (Fox, Dec 1 2026: "Troop que's should not be able to be finished
+        // with gold like buildings can"; rules.webShop.goldFinishOff), and the web client shows no Pay with Gold for them.
+        const pos = [...Array(32).keys()].find(i => !city.buildings[i]); city.buildings[pos] = { typeId: 2, level: 5, status: 0, startTime: 0, endTime: 0 };
+        for (const k of ['food', 'wood', 'stone', 'iron']) city.res[k] = 1e9; city.pop = Math.max(city.pop, 5000);
+        for (const x of cities) x.res.gold = 0; city.res.gold = 2e6;
+        const made = G.troops.produce(city, pb, pos, 3, 200, G.now(), false), item = G.troops.queues(city)[pos]?.[0];
+        if (item) item.endTime = G.now() + 3 * 3600e3;
+        const tr = ask('troop.accTroopProduce', { positionId: pos, queueId: item?.queueId, itemId: 'gold.speed' });
+        const welcome = String((await get('/welcome')).body);
+        const pub = path.join(__dirname, '..', 'public'), js = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
+        ok(!made && item && tr?.ok < 0 && /Troops in training can't be finished with gold/.test(tr.errorMsg) && Math.floor(city.res.gold) === 2e6 && item.endTime > G.now() + 3600e3
+          && /window\.AOW_GOLD_FINISH_OFF=\["troop"\]/.test(welcome) && js.includes('aowG=$>cl&&!(Array.isArray(window.AOW_GOLD_FINISH_OFF)&&window.AOW_GOLD_FINISH_OFF.includes(e))?aowGoldFor($):0'),
+          `troops in training can't be finished with gold ("${tr?.errorMsg}"), nothing is spent, and the speed-up window offers no Pay with Gold for them`);
+        G.troops.queues(city)[pos] = []; delete city.buildings[pos];
+      }
       // Historic Cities carry the client's own introduction for the field window.
       // (A few, Victoria, Anman, Mesa..., have an empty introduction in the client's list too; the window then says
       // the client's own line about attacking it.)

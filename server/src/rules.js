@@ -548,6 +548,8 @@ const DEFAULTS = {
   valleyCycle: true,
   // The web client's shop (handlers/webshop.js): gold per coin of an item's price in the client's item table.
   // goldFinish: the speed-up window's Pay with Gold, finishing work for its price in Guidelines at that rate (webspeed.js).
+  // goldFinishOff: work it doesn't finish (build, queue, tech, troop, fort; Fox, Dec 1 2026: "Troop que's should not be
+  // able to be finished with gold like buildings can").
   // hidden: items the shop doesn't list or sell (Fox, Nov 2026); they still work wherever else they turn up.
   // prices: coin prices for items the client's table gives none (so the shop didn't sell them), or to change one.
   //   The hero recruitment items (Fox, Nov 27 2026: "enable the hero recruitment items in the market. Everything
@@ -557,7 +559,7 @@ const DEFAULTS = {
   // Speech Text (loyalty to 100, grievance to 0) works on a city once in this many minutes (Fox, Nov 27 2026: "1 hour
   // use cooldown", "Cooldown is per city"); 0: no wait.
   speechTextCooldownMinutes: 60,
-  webShop: { goldPerCoin: 10000, goldFinish: true,
+  webShop: { goldPerCoin: 10000, goldFinish: true, goldFinishOff: ['troop'],
     prices: {
       // Fox's prices (Nov 27 2026: "we only need 4 at these prices. the other can be hidden").
       'player.box.hero.c': 50,           // Plate Helm of Lancelot: a level 26-35 hero, one attribute 70-80 (500,000 gold)
