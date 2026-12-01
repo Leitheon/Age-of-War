@@ -160,6 +160,7 @@ class AdminPage {
         if (!lv) return back(`${p.name} has no ${kind} promotion yet.`);
         const what = kind === 'rank' ? g.quests.rankName(p) : g.quests.titleName(p), st = g.giftLinks.promoted(p, kind, what);
         if (!st) return back('Gift links are turned off on this server.');
+        g.giftLinks.share(p, st.id, now, { free: true });   // (shared already, and not one of his day's)
         S.audit('made a gift link for', p.name, `his ${kind}: ${what}`);
         return back(`${p.name}'s ${what} gift link is made: it pops up in his game${g.online.get(p.id)?.web ? ' now' : ' next time he plays'}.`);
       }
@@ -415,14 +416,14 @@ class AdminPage {
   // A lord's gift links (giftlinks.js): what made each, its gift, whether he has closed it and who collected it; how
   // many the day's limit has left; and his promotion's link made again.
   lordGiftLinks(a, p, now){
-    const g = this.g, GL = g.giftLinks, R = GL.rules, day = g.quests.today(now), used = p.giftStories?.day === day ? p.giftStories.n : 0;
+    const g = this.g, GL = g.giftLinks, R = GL.rules;
     const mine = Object.values(GL.db).filter(x => x.playerId === p.id).sort((x, y) => y.at - x.at);
     const again = [p.title ? this.form('promolink', { name: a.name, kind: 'title' }, `<button class="ghost">Make his ${esc(g.quests.titleName(p))} link again</button>`, { inline: true }) : '',
       p.rank ? this.form('promolink', { name: a.name, kind: 'rank' }, `<button class="ghost">Make his ${esc(g.quests.rankName(p))} link again</button>`, { inline: true }) : ''].join(' ');
-    return `<h3>Gift links</h3><p class="dim">Today: ${used} of ${R.storiesPerDay} (a new title or rank doesn't count). Links last ${R.hours} hours and are kept a day after.</p>
-      ${mine.length ? `<table><tr><th>Story</th><th>Gift</th><th>Made (UTC)</th><th>Closed</th><th>Collected</th><th>Link</th></tr>${mine.map(x => { const b = GL.bean(x, now);
-        return `<tr><td>${esc(x.headline)}</td><td>${esc(b.itemName)}</td><td class="nw">${when(x.at)}</td><td>${x.seen ? 'yes' : 'not yet'}</td><td>${b.collected} of ${b.max}${x.claims.length ? ': ' + x.claims.map(id => esc(g.db.players[id]?.name || '?')).join(', ') : ''}</td>
-          <td>${b.expired ? '<span class="dim">expired</span>' : `<input readonly value="${esc(b.url)}" size="40" onclick="this.select()">`}</td></tr>`; }).join('')}</table>` : '<p class="dim">None in the last day or two.</p>'}
+    return `<h3>Gift links</h3><p class="dim">He can share ${GL.sharesLeft(p, now)} more of his today (of ${R.sharesPerDay}) and collect ${GL.claimsLeft(p, now)} more of others'. Stories wait ${R.hours} hours to be shared, links last ${R.hours} hours, and both are kept a day after.</p>
+      ${mine.length ? `<table><tr><th>Story</th><th>Gift</th><th>Made (UTC)</th><th>Shared</th><th>Collected</th><th>Link</th></tr>${mine.map(x => { const b = GL.bean(x, now);
+        return `<tr><td>${esc(x.headline)}</td><td>${esc(b.itemName)}</td><td class="nw">${when(x.at)}</td><td class="nw">${x.shared === false ? (x.declined ? 'turned down' : 'not yet') : x.sharedAt ? when(x.sharedAt) : 'yes'}${x.sharerPaid ? ' <span class="b on">got his copy</span>' : ''}</td><td>${b.collected} of ${b.max}${x.claims.length ? ': ' + x.claims.map(id => esc(g.db.players[id]?.name || '?')).join(', ') : ''}</td>
+          <td>${b.expired ? '<span class="dim">expired</span>' : b.url ? `<input readonly value="${esc(b.url)}" size="40" onclick="this.select()">` : '<span class="dim">no link until shared</span>'}</td></tr>`; }).join('')}</table>` : '<p class="dim">None in the last day or two.</p>'}
       <div class="acts">${again}</div>`;
   }
   alts(now){

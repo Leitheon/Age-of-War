@@ -3457,10 +3457,11 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           `the web client's Achievements tab gets all ${w.branches?.length} categories and ${total} achievements, each with its progress, points and bonus, the bonuses the lord has and the Attain Achievement rewards; the Flash client still gets its own list`); }
       // Domain: owning 2 cities cuts construction by 5%; points open the Achievement quests.
       st.done[367] = Date.now();
-      const cost1 = L.condition(city, me, 1, 2).wood;
+      // (the tester owns several cities, so more Domain steps may be done already: the level when the cost is taken)
+      const blv = E.level(me, 'DecProduceBuildEffortBuff'), cost1 = L.condition(city, me, 1, 2).wood;
       st.points = 150; E.check(me, Date.now());
-      const blv = E.level(me, 'DecProduceBuildEffortBuff');   // (the tester owns several cities, so more Domain steps may be done)
-      ok(blv >= 1 && cost1 === Math.round(cost0 * (1 - 0.05 * blv)) && G.quests.state(me).flags.achievement100 && !G.quests.state(me).flags.achievement500 && G.beans.playerInfo(me, G.castlesOf(me)).effortPoint >= 150,
+      const fl = G.quests.state(me).flags;
+      ok(blv >= 1 && cost1 === Math.round(cost0 * (1 - 0.05 * blv)) && fl.achievement100 && !!fl.achievement500 === st.points >= 500 && G.beans.playerInfo(me, G.castlesOf(me)).effortPoint >= 150,
         'the Domain bonus cuts construction costs, and achievement points count toward the Achievement quests and show in the profile');
       me.effort = JSON.parse(saved);
     }
@@ -5774,19 +5775,29 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         `each event makes its story with its gift (a Farm finishing level 10, a hero reaching 25 and the Wheel's top prize from the game itself); a level 9 Farm, a Cottage, research 9, an Inn hero under 70 and level 26 make none`
         + (wrong.length ? ': ' + wrong.map(([k]) => `${k} ${kinds[k]}`).join(', ') : ''));
 
-      // A lord's stories: 5 a day, sent to his web client, waiting until he closes them.
-      giver.p.giftStories = { day: G.quests.today(now), n: 4 };
+      // A lord's stories are offered (Fox, Dec 1 2026: "Make it so you have to confirm that you want to generate the
+      // link? ... Then you can pick which 5 you do each day"): as many as happen, sent to his web client without a link;
+      // shared (gift.share), it gets its link, 5 a day; turned down (gift.dismiss), it's gone; they wait (gift.pending).
+      giver.p.giftShares = null;
       pushed.length = 0;
       const story = GL.conquered(giver.p, 'Carthage <b>', "Barbarian's city(9,9)"), over = GL.conquered(giver.p, 'Utica', "Barbarian's city(9,8)");
+      const more = Array.from({ length: 6 }, (_, i) => GL.heroJoined(giver.p, { name: 'H' + i, level: 9 }));
       const push = pushed.find(x => x.cmd === 'server.GiftStory')?.data?.story;
       const replies = []; const ask = (conn, cmd, data) => { replies.length = 0; G.handle(conn, cmd, { ...data, packageId: 1 }); return replies.find(r => r.cmd === cmd)?.data; };
       const gsend = gconn.send; gconn.send = (cmd, data) => replies.push({ cmd, data });
+      const pend0 = ask(gconn, 'gift.pending', {}), sh = ask(gconn, 'gift.share', { id: story.id }), sh2 = ask(gconn, 'gift.share', { id: story.id });
+      const no = ask(gconn, 'gift.dismiss', { id: over.id }), noShare = ask(gconn, 'gift.share', { id: over.id });
+      const fives = more.slice(0, 4).map(x => ask(gconn, 'gift.share', { id: x.id })), sixth = ask(gconn, 'gift.share', { id: more[4].id });
       const pend = ask(gconn, 'gift.pending', {}), dis = ask(gconn, 'gift.dismiss', { id: story.id }), pend2 = ask(gconn, 'gift.pending', {});
       gconn.send = gsend;
-      ok(story && over === null && push?.id === story.id && push.url === `${G.siteUrl().replace(/\/+$/, '')}/gift?id=${story.id}` && /^[0-9a-f]{24}$/.test(story.id)
+      const overPage = await req('GET', `/gift?id=${more[5].id}`);
+      ok(story && over && push?.id === story.id && push.shared === false && push.url === '' && push.sharesLeft === 5 && push.sharerGift === true && /^[0-9a-f]{24}$/.test(story.id)
         && push.itemName === 'Baron Reinf. Pack' && push.itemName === String(G.data.items['player.box.fbgift.troop.normal'].name).trim()
-        && pend?.stories?.some(x => x.id === story.id) && dis?.ok === 1 && !pend2.stories.some(x => x.id === story.id),
-        `a story goes to the sharer's web client with its link (${push?.url}); a sixth that day doesn't come; it waits (gift.pending) until he closes it (gift.dismiss)`);
+        && [story, over, ...more].every(x => pend0?.stories?.some(y => y.id === x.id && !y.shared)) && sh?.ok === 1 && sh.story.shared && sh.story.url === `${G.siteUrl().replace(/\/+$/, '')}/gift?id=${story.id}` && sh.story.sharesLeft === 4 && sh2?.ok === 1 && sh2.story.sharesLeft === 4
+        && no?.ok === 1 && over.declined && noShare?.ok < 0 && fives.every(r => r?.ok === 1) && sixth?.ok < 0 && /shared 5 gift links today/.test(sixth.errorMsg) && GL.sharesLeft(giver.p) === 0
+        && pend?.stories?.some(x => x.id === story.id) && !pend.stories.some(x => x.id === over.id) && pend.stories.some(x => x.id === more[4].id && !x.shared) && dis?.ok === 1 && !pend2.stories.some(x => x.id === story.id)
+        && /Gift not found/.test(overPage.body) && !GL.claim(taker.p, more[5].id, {}).ok,
+        `stories are offered without a link, as many as happen (${pend0?.stories?.length} waiting); shared, one gets its link (${sh?.story?.url}), 5 a day ("${sixth?.errorMsg}"); turned down it's gone; one not shared has no page and can't be collected`);
 
       // The link's page: Discord's card, and what each visitor can do.
       const tGiver = signIn('Giver'), tTaker = signIn('Taker'), tThird = signIn('Thirdy');
@@ -5794,7 +5805,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       const bad = await req('GET', '/gift?id=0123456789abcdef01234567'), badForm = await req('GET', '/gift?id=../../etc');
       ok(anon.status === 200 && /<meta property="og:title" content="Giver conquered Carthage &lt;b&gt;!">/.test(anon.body) && /<meta property="og:description" content="[^"]*collect a Baron Reinf\. Pack/.test(anon.body)
         && /<meta property="og:image" content="https?:\/\/[^"]+\/flash\/images\//.test(anon.body) && anon.body.includes(`href="/?gift=${story.id}">Sign in to collect`) && !/<b>!/.test(anon.body)
-        && /This is your gift, Giver/.test(own.body) && /id="copy"/.test(own.body) && /id="collect"/.test(mine.body) && /Signed in as Taker/.test(mine.body)
+        && /This is your gift, Giver/.test(own.body) && /id="copy"/.test(own.body) && /id="collect"/.test(mine.body) && /Signed in as Taker\. You can collect 10 more gifts today\./.test(mine.body)
         && /Gift not found/.test(bad.body) && /Gift not found/.test(badForm.body),
         'the gift page carries Discord\'s card (og:title, og:description, og:image), escaped; signed out it offers Sign in to collect (/?gift=), the sharer gets Copy link, another lord Collect');
 
@@ -5814,7 +5825,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       const inGame = ask(tconn, 'gift.claim', { id: story.id }), itemPush = replies.find(r => r.cmd === 'server.ItemUpdate');
       const after = await req('GET', `/gift?id=${story.id}`, { cookie: `aow_session=${tTaker}` });
       ok(cross.status === 403 && foreign.status === 403 && viaGet.status === 405 && noCookie.ok === 0 && noCookie.signIn
-        && got.ok === 1 && (taker.p.items[story.item] || 0) === items0 + 1 && /in your items/.test(got.msg) && again.ok === 0 && /already collected/.test(again.msg)
+        && got.ok === 1 && (taker.p.items[story.item] || 0) === items0 + 1 && /in your items.*You can collect 9 more gifts today\./.test(got.msg) && got.claimsLeft === 9 && again.ok === 0 && /already collected/.test(again.msg)
         && self.ok === 0 && /your own gift/.test(self.msg) && sameBrowser.ok === 0 && /already collected from your network or browser/.test(sameBrowser.msg)
         && giversBrowser.ok === 0 && /network or browser the lord who shared/.test(giversBrowser.msg)
         && inGame?.ok === 1 && third.p.items[story.item] === 1 && itemPush?.data.items.some(i => i.id === story.item) && /You collected this gift, Taker/.test(after.body) && /2 of 10 collected/.test(after.body),
@@ -5826,10 +5837,14 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       const fourth = lord('Fourthy'), fconn = { ...tconn, id: 'gift-4', player: fourth.p, ip: '198.51.100.21', device: 'e'.repeat(32) };
       const full = ask(fconn, 'gift.claim', { id: story.id });
       giver.p.giftStories = { day: G.quests.today(now), n: 0 };
-      const s2 = GL.wheelWon(giver.p, '5 Cents'), daily = ask(tconn, 'gift.claim', { id: s2.id });
+      const lit = st => (GL.share(G.db.players[st.playerId], st.id, G.now(), { free: true }), st);   // (shared, past his day's 5)
+      const s2 = lit(GL.wheelWon(giver.p, '5 Cents')), daily = ask(tconn, 'gift.claim', { id: s2.id });
       s2.until = G.now() - 1; const late = ask(fconn, 'gift.claim', { id: s2.id }), latePage = await req('GET', `/gift?id=${s2.id}`);
+      // (a lord with none left today: the page says so, without Collect; the last one he collects says it was)
+      const s3 = lit(GL.wheelWon(giver.p, '7 Cents')), noneLeft = await req('GET', `/gift?id=${s3.id}`, { cookie: `aow_session=${tThird}` });
+      const lastOne = GL.claim(fourth.p, lit(GL.wheelWon(giver.p, '6 Cents')).id, { ip: '198.51.100.31' });
       G.rules.gifts = R0;
-      ok(full?.ok < 0 && /All 2 gifts/.test(full.errorMsg) && daily?.ok < 0 && /collected 1 gifts today/.test(daily.errorMsg) && late?.ok < 0 && /expired/.test(late.errorMsg) && /This gift has expired/.test(latePage.body),
+      ok(full?.ok < 0 && /All 2 gifts/.test(full.errorMsg) && /That was your last gift for today\./.test(lastOne.msg) && lastOne.claimsLeft === 0 && /the most a day/.test(noneLeft.body) && !/id="collect"/.test(noneLeft.body) && daily?.ok < 0 && /collected 1 gifts today/.test(daily.errorMsg) && late?.ok < 0 && /expired/.test(late.errorMsg) && /This gift has expired/.test(latePage.body),
         `a post gives out rules.gifts.claimsPerPost gifts, a lord collects claimsPerDay a day, and a link works for its hours ("${full?.errorMsg}" / "${daily?.errorMsg}" / "${late?.errorMsg}")`);
 
       // What was collected opens as its description says.
@@ -5852,30 +5867,40 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         const counts = [...Array(10).keys()].map(t => GL.countOf({ title: t }, 'bonus'));
         const t0 = giver.p.title, gs = giver.p.giftStories; giver.p.title = 0; giver.p.giftStories = { day: G.quests.today(G.now()), n: 0 };
         const st = GL.promoted(giver.p, 'rank', 'Captain'); giver.p.title = 4; giver.p.giftStories.n = 0; const st4 = GL.cityFounded(giver.p, 'Nova', 7, 8); giver.p.title = t0; giver.p.giftStories = gs;
+        GL.share(giver.p, st.id, G.now(), { free: true });
         const b = GL.bean(st), had = third.p.items[st.item] || 0; third.p.giftClaims = null;
         const r = GL.claim(third.p, st.id, { ip: '198.51.100.77', device: 'e'.repeat(32) });
         ok(counts.join() === '10,10,3,3,3,3,3,3,3,3' && st.count === 10 && st.item === 'player.box.visit.minor.2' && b.itemName === '10 × Minor Bonus Reward' && b.count === 10
           && b.contents === 'In all: Food 40,000, Lumber 20,000, Stone 20,000, Iron 20,000, Gold 20,000' && st4.count === 3 && GL.bean(st4).itemName === '3 × Medium Bonus Reward'
-          && r.ok === 1 && (third.p.items[st.item] || 0) - had === 10 && r.msg === '10 × Minor Bonus Reward are in your items in Age of War. Open them from My Items.'
+          && r.ok === 1 && (third.p.items[st.item] || 0) - had === 10 && r.msg === '10 × Minor Bonus Reward are in your items in Age of War. Open them from My Items. You can collect 9 more gifts today.'
           && GL.countOf({ title: 5 }, 'troop') === 1 && !GL.db[Object.keys(GL.db).find(k => GL.db[k].kind === 'conquer')]?.count,
           `a Bonus Reward gift is 10 packs at Civilian and Knight and 3 from Baronet up (${b.itemName}: ${b.contents}); a friend collects them all; other gifts are one pack`); }
-      { // A promotion always makes its link (Fox, Dec 1 2026: "A player just reached Viscount and did not get a reward link
-        // to share"): claimed in the Quests window on the web client, past the day's 5, which it doesn't count toward.
+      { // A promotion claimed in the Quests window on the web client offers its link (Fox, Dec 1 2026: "A player just reached
+        // Viscount and did not get a reward link to share"), and sharing it counts toward the day's 5 like any other.
         const v = lord('Viscy'), qs = G.quests.state(v.p);
         v.p.title = 3; v.p.rank = 5; v.p.prestige = 100000; v.c.res.gold = 1e7; v.c.buildings['-1'].level = 10;
         for (let i = 1; i <= 9; i++) v.p.items['hero.loyalty.' + i] = 100;
         for (const d of G.quests.defs.values()) if ((d.promo === 'title' && d.level < 4) || d.promo === 'rank') qs.done[d.id] = G.now();
         const got = [], vconn = { id: 'gift-viscy', web: true, player: v.p, ip: '203.0.113.9', closed: false, send: (cmd, data) => got.push({ cmd, data }), close(){} };
         G.online.set(v.p.id, vconn);
-        v.p.giftStories = { day: G.quests.today(G.now()), n: 5 };
-        const capped = GL.innHired(v.p, { name: 'Ada', historic: true, base: {} });
+        v.p.giftShares = { day: G.quests.today(G.now()), n: 5 };
         G.handle(vconn, 'quest.award', { castleId: v.c.id, questId: 202, packageId: 1 });
         const aw = got.find(x => x.cmd === 'quest.award')?.data, push = got.find(x => x.cmd === 'server.GiftStory')?.data?.story;
-        const rank = GL.promoted(v.p, 'rank', 'General');
+        got.length = 0; G.handle(vconn, 'gift.share', { id: push?.id, packageId: 1 }); const full = got.find(x => x.cmd === 'gift.share')?.data;
+        v.p.giftShares = null; got.length = 0; G.handle(vconn, 'gift.share', { id: push?.id, packageId: 1 }); const fine = got.find(x => x.cmd === 'gift.share')?.data;
         G.online.delete(v.p.id);
-        ok(capped === null && aw?.ok === 1 && v.p.title === 4 && push?.headline === 'Viscy is now a Viscount!' && push.itemName === '3 × Medium Bonus Reward' && rank && v.p.giftStories.n === 5,
-          `a new title claimed in the Quests window makes its gift link even when the day's ${GL.rules.storiesPerDay} are used (${push?.headline}: ${push?.itemName}), and promotions don't count toward them`);
-        // The admin page: a lord's gift links, and his promotion's link made again.
+        ok(aw?.ok === 1 && v.p.title === 4 && push?.headline === 'Viscy is now a Viscount!' && push.itemName === '3 × Medium Bonus Reward' && push.shared === false
+          && full?.ok < 0 && fine?.ok === 1 && fine.story.url && GL.sharesLeft(v.p) === 4,
+          `a new title claimed in the Quests window offers its gift link (${push?.headline}: ${push?.itemName}); sharing it counts toward the day's 5 ("${full?.errorMsg}")`);
+        // The sharer gets the gift too when the first lord collects it, not one of his day's collections.
+        const vItems = v.p.items[fine.story.item] || 0, vClaims = JSON.stringify(v.p.giftClaims || null), mails0 = G.mail.list(v.p).length;
+        const c1 = lord('Claimone'), c2 = lord('Claimtwo');
+        const r1 = GL.claim(c1.p, fine.story.id, { ip: '198.51.100.61' }), mid = v.p.items[fine.story.item] || 0, r2 = GL.claim(c2.p, fine.story.id, { ip: '198.51.100.62' });
+        const mail = G.mail.list(v.p)[0];   // (newest first)
+        ok(r1.ok === 1 && r2.ok === 1 && mid - vItems === 3 && (v.p.items[fine.story.item] || 0) === mid && JSON.stringify(v.p.giftClaims || null) === vClaims && G.mail.list(v.p).length === mails0 + 1
+          && /Claimone collected your gift/.test(mail?.title) && /You got them too/.test(mail?.content) && GL.db[fine.story.id].sharerPaid && GL.claimsLeft(v.p) === GL.rules.claimsPerDay,
+          `when the first lord collects a shared gift the sharer gets it too (${mid - vItems} packs, a mail: "${mail?.title}"), once, and not as one of his day's collections`);
+        // The admin page: a lord's gift links, and his promotion's link made again (shared already, not one of his 5).
         const post = fields => new Promise((resolve, reject) => {
           const body = new URLSearchParams(fields).toString();
           const rq = http.request({ host: '127.0.0.1', port: PORTS.httpPort, path: '/admin', method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Content-Length': Buffer.byteLength(body), Authorization: 'Basic ' + Buffer.from('admin:' + ADMIN.pw).toString('base64') } },
@@ -5884,10 +5909,11 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         });
         const n0 = Object.values(GL.db).filter(x => x.playerId === v.p.id && x.kind === 'title').length;
         const page = (await get('/admin?view=player&name=Viscy')).body.toString(), again = await post({ t: G.adminToken, action: 'promolink', name: 'Viscy', kind: 'title' });
-        const n1 = Object.values(GL.db).filter(x => x.playerId === v.p.id && x.kind === 'title').length;
-        ok(/<h3>Gift links<\/h3>/.test(page) && /Today: 5 of 5/.test(page) && /Viscy is now a Viscount!/.test(page) && /Make his Viscount link again/.test(page) && /Make his General link again|link again/.test(page)
-          && again.status === 303 && /Viscount gift link is made/.test(new URLSearchParams(again.location.split('?')[1]).get('note')) && n1 === n0 + 1 && G.security.db.audit.at(-1).detail === 'his title: Viscount',
-          'the admin page lists a lord\'s gift links (what made each, its gift, who collected it) and can make his promotion\'s link again'); }
+        const made = Object.values(GL.db).filter(x => x.playerId === v.p.id && x.kind === 'title');
+        ok(/<h3>Gift links<\/h3>/.test(page) && /He can share 4 more of his today \(of 5\) and collect 10 more of others'/.test(page) && /Viscy is now a Viscount!/.test(page) && /got his copy/.test(page) && /Make his Viscount link again/.test(page)
+          && again.status === 303 && /Viscount gift link is made/.test(new URLSearchParams(again.location.split('?')[1]).get('note')) && made.length === n0 + 1 && made.every(x => x.shared) && GL.sharesLeft(v.p) === 4
+          && G.security.db.audit.at(-1).detail === 'his title: Viscount',
+          'the admin page lists a lord\'s gift links (shared or not, his copy, who collected each) and can make his promotion\'s link again, shared and not one of his 5'); }
       { // The admin page's gift links (Fox, Nov 30 2026: "generate a link for a major that will work to replace the one I wasted").
         const post = fields => new Promise((resolve, reject) => {
           const body = new URLSearchParams(fields).toString();
@@ -5915,7 +5941,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       // The web client: the pop-up, and collecting after signing in from a link.
       const pub = path.join(__dirname, '..', 'public'), idx = fs.readFileSync(path.join(pub, 'index.html'), 'utf8');
       const js = fs.readFileSync(path.join(pub, 'assets', idx.match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8'), css = fs.readFileSync(path.join(pub, 'assets', idx.match(/index-aow[0-9a-f]+\.css/)[0]), 'utf8');
-      ok(js.includes('function aowGiftPop(') && js.includes('children:[t.jsx(aowGiftPop,{}),Jf,Jf,') && js.includes('c==="server.GiftStory"') && js.includes('H("gift.pending",{})') && js.includes('H("gift.dismiss",{id:s.id})')
+      ok(js.includes('function aowGiftPop(') && js.includes('children:[t.jsx(aowGiftPop,{}),Jf,Jf,') && js.includes('c==="server.GiftStory"') && js.includes('H("gift.pending",{})') && js.includes('H("gift.dismiss",{id:s.id})') && js.includes('H("gift.share",{id:s.id})') && js.includes('"Share with your friends?"') && js.includes('children:"No thanks"')
         && js.includes('get("gift")') && js.includes('H("gift.claim",{id:gid})') && js.includes('"Share with your friends"') && js.includes('"Copy link"') && css.includes('/* aow: gift link dialogs */'),
         'the web client pops up a story with its link to copy, and collects a gift after signing in from /?gift=');
       G.online.delete(giver.p.id); G.online.delete(third.p.id);
@@ -5968,7 +5994,8 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       // Aries Amulet: a spin of the Wheel of Fortune, a prize given.
       give('player.box.gambling.3'); const snap = JSON.stringify([c.res, p.items, p.coins, c.troops]);
       const spin = ask('shop.useGoods', { itemId: 'player.box.gambling.3', num: 1 });
-      res.amulet = spin?.ok === 1 && !p.items['player.box.gambling.3'] && JSON.stringify([c.res, p.items, p.coins, c.troops]) !== snap;
+      const wonAries = spin?.itemBeans?.[0]?.id === 'player.box.gambling.3' ? spin.itemBeans[0].count : 0;   // (the wheel can give an Aries Amulet back)
+      res.amulet = spin?.ok === 1 && (p.items['player.box.gambling.3'] || 0) === wonAries && JSON.stringify([c.res, p.items, p.coins, c.troops]) !== snap;
       // Anabasis: 1,000 experience or 8% of the level's, whichever is more.
       give('player.experience.1.a'); const want = Math.max(1000, Math.round(G.heroes.expToNext(5) * 0.08)), xp0 = h.exp, lv0 = h.level;
       const ana = ask('hero.useItem', { heroId: h.id, itemId: 'player.experience.1.a' });

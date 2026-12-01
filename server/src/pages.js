@@ -102,7 +102,7 @@ module.exports = game => {
   // card (og:*), and what this browser's lord can do: collect it (signed in: the aow_session cookie), or sign in at
   // /?gift=<id>, where the game collects it. who: the request's clientOf() and its session cookie (http.js).
   const giftPage = (q, body, who = {}) => {
-    const G = game.giftLinks, now = game.now(), s = G.find(q.get('id')), site = String(game.siteUrl() || '').replace(/\/+$/, '');
+    const G = game.giftLinks, now = game.now(), s0 = G.find(q.get('id')), s = s0 && s0.shared !== false ? s0 : null, site = String(game.siteUrl() || '').replace(/\/+$/, '');   // (a story not shared has no link)
     const me = G.sessionLord(who.session, now);
     if (!s){
       const msg = 'This gift link doesn\'t work. Check that you copied all of it, or ask for a new one.';
@@ -117,7 +117,8 @@ module.exports = game => {
     else if (!me) action = `<a class="btn" href="/?gift=${esc(s.id)}">Sign in to collect</a><p class="note">Sign in to Age of War and the gift goes to your items.</p>`;
     else if (me.p.id === s.playerId) action = `<p class="note">This is your gift, ${esc(me.p.name)}. Share the link with your friends so they can collect it.</p><button class="btn" type="button" id="copy">Copy link</button>`;
     else if (s.claims.includes(me.p.id)) action = `<p class="note">You collected this gift, ${esc(me.p.name)}.</p><a class="btn ghost" href="/">Play Age of War</a>`;
-    else action = `<button class="btn" type="button" id="collect">Collect</button><p class="note">Signed in as ${esc(me.p.name)}.</p>`;
+    else if (!G.claimsLeft(me.p, now)) action = `<p class="note">You've collected ${G.rules.claimsPerDay} gifts today, ${esc(me.p.name)}, the most a day. Come back after the daily reset.</p><a class="btn ghost" href="/">Play Age of War</a>`;
+    else { const left = G.claimsLeft(me.p, now); action = `<button class="btn" type="button" id="collect">Collect</button><p class="note">Signed in as ${esc(me.p.name)}. You can collect ${left} more ${left === 1 ? 'gift' : 'gifts'} today.</p>`; }
     const icon = b.icon ? site + b.icon : '';
     return { body: fill(template('gift.html'), {
       TITLE: esc(`${b.headline} · Age of War`), OG_TITLE: esc(b.headline), OG_DESC: esc(`${b.text} Open the link to collect ${a}${b.itemName} in Age of War.`), OG_URL: esc(b.url),

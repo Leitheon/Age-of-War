@@ -4,7 +4,12 @@
 // click on the link, they get the reward in-game. Let's use all of the reward options").
 //
 // Something worth telling happens to a lord (a new title, a conquered city, a level 10 valley, ...): the server makes
-// a story with a gift and a link, <site>/gift?id=<24 hex>, and the web client pops it up with the link to copy. The
+// a story with a gift, an offer, and the web client pops it up asking whether to share it (Fox, Dec 1 2026: "Make it so
+// you have to confirm that you want to generate the link? ... Then you can pick which 5 you do each day. And you can
+// get the reward from it when another player claims it"). Shared (gift.share; rules.gifts.sharesPerDay a day, every
+// kind counting), it gets its link, <site>/gift?id=<24 hex>, to copy; turned down (gift.dismiss), it's gone; left, it
+// waits for its hours. When the first other lord collects it, the sharer gets the gift too (not one of his day's
+// collections: "The player getting a copy of the reward will not count toward their daily 10 claims"). The
 // link's page (pages/gift.html) carries the preview tags Discord shows as a card. Another lord who opens it, signed
 // in (the aow_session cookie), collects the gift into his items there; one who isn't signs in at /?gift=<id> and the
 // client collects it (gift.claim). The gifts are the game's own Facebook packs (player.box.fbgift.*): the food,
@@ -33,8 +38,9 @@
 //                                                              Minor Redistribution Pack (Holy Water)
 //   wheel       the Wheel of Fortune's top prize               Minor Fortune Pack
 //
-// rules.gifts: storiesPerDay (a lord's stories a day, 5; a new title or rank always makes one, and isn't counted), claimsPerPost (lords who may collect one, 10), claimsPerDay
-// (gifts a lord may collect a day, 10), hours (how long a link works, 24), heroLevelStep (25), innHeroStat (70),
+// rules.gifts: sharesPerDay (stories a lord may share a day, 5; as many as happen are offered), claimsPerPost (lords
+// who may collect one, 10), claimsPerDay (gifts a lord may collect a day, 10), hours (how long an offer waits, and a
+// link works once shared, 24), sharerGift (true: the sharer gets the gift too at the first collection), heroLevelStep (25), innHeroStat (70),
 // checkAlts (true: not from a network or browser the sharer signs in from, and one a network and browser a post),
 // bonusPacks (ten item ids, Civilian to Prinzessin: the Bonus Reward packs by title), bonusCounts (ten numbers: how many
 // of that pack a gift is).
@@ -46,10 +52,8 @@ const TIERED = new Set(['food', 'wood', 'stone', 'iron', 'gold', 'troop']);
 // The Bonus Reward pack for each title, Civilian to Prinzessin (rules.gifts.bonusPacks: another ten).
 const BONUS = ['minor.2', 'minor.2', 'lesser.2', 'lesser.2', 'medium.2', 'medium.2', 'greater.2', 'greater.2', 'superior.2', 'major'].map(x => `player.box.visit.${x}`);
 const BONUS_COUNT = [10, 10, 3, 3, 3, 3, 3, 3, 3, 3];
-// Stories a lord gets however many he has had that day: promotions (story).
-const UNLIMITED = new Set(['title', 'rank']);
 const RES_WORD = { food: 'Food', wood: 'Lumber', stone: 'Stone', iron: 'Iron', gold: 'Gold' };
-const DEFAULTS = { enabled: true, storiesPerDay: 5, claimsPerPost: 10, claimsPerDay: 10, hours: 24, heroLevelStep: 25, innHeroStat: 70, checkAlts: true };
+const DEFAULTS = { enabled: true, sharesPerDay: 5, sharerGift: true, claimsPerPost: 10, claimsPerDay: 10, hours: 24, heroLevelStep: 25, innHeroStat: 70, checkAlts: true };
 const SESSION_DAYS = 60, DAY = 86400000;
 const ID = /^[0-9a-f]{24}$/;
 
@@ -86,26 +90,39 @@ class GiftLinks {
   posterOf(s){ return s ? this.g.db.players[s.playerId] || null : null; }
   accountOf(p){ return p ? Object.values(this.g.db.accounts || {}).find(a => a.playerId === p.id) || null : null; }
 
-  // A story for lord p (null when gift links are off, the pack is unknown, or he has had today's stories). It goes to
-  // his web client at once if he is on; else it waits (pending) for the next time he is.
-  // A new title or rank always makes one, and doesn't count toward the day's (UNLIMITED: Fox, Dec 1 2026: "A player
-  // just reached Viscount and did not get a reward link to share": his day's 5 had gone on hero levels and Inn heroes).
-  // One the day's limit stops is in the log, so the admin can see why.
+  // A story for lord p, offered to share (null when gift links are off or the pack is unknown): to his web client at
+  // once if he is on; else it waits (pending) for the next time he is, for its hours. As many as happen.
   story(p, kind, fam, headline, text, now = this.g.now()){
     const R = this.rules; if (!R.enabled || !p) return null;
     const item = this.pack(p, fam); if (!this.g.data.items[item]) return null;
-    const day = this.g.quests.today(now), always = UNLIMITED.has(kind);
-    if (p.giftStories?.day !== day) p.giftStories = { day, n: 0 };
-    if (!always && p.giftStories.n >= R.storiesPerDay){ this.g.log.info(`No gift link for ${p.name}: ${headline} (${R.storiesPerDay} already today)`); return null; }
-    if (!always) p.giftStories.n++;
     this.prune(now);
     const id = crypto.randomBytes(12).toString('hex');
     const count = this.countOf(p, fam);
-    const s = this.db[id] = { id, playerId: p.id, kind, item, ...(count > 1 ? { count } : {}), headline: String(headline), text: String(text || ''), at: now, until: now + R.hours * 3600000, claims: [], nets: [], devices: [], seen: false };
+    const s = this.db[id] = { id, playerId: p.id, kind, item, ...(count > 1 ? { count } : {}), headline: String(headline), text: String(text || ''), at: now, until: now + R.hours * 3600000,
+      shared: false, claims: [], nets: [], devices: [], seen: false };
     this.g.store.touch();
-    const conn = this.g.online.get(p.id);
-    if (conn?.web) this.g.push(p.id, 'server.GiftStory', { story: this.bean(s, now) });
-    this.g.log.info(`Gift link for ${p.name}: ${headline} (${this.giftName(item, count)})`);
+    this.offer(p, s, now);
+    this.g.log.info(`Gift link offered to ${p.name}: ${headline} (${this.giftName(item, count)})`);
+    return s;
+  }
+  offer(p, s, now = this.g.now()){ if (this.g.online.get(p.id)?.web) this.g.push(p.id, 'server.GiftStory', { story: this.bean(s, now) }); }
+  // Stories lord p may still share today.
+  sharesLeft(p, now = this.g.now()){ const day = this.g.quests.today(now); return Math.max(0, this.rules.sharesPerDay - (p?.giftShares?.day === day ? p.giftShares.n : 0)); }
+  // Lord p shares his story id: it gets its link, working for its hours from now. free: not one of his day's (the
+  // admin page's "make his link again"). The story, or [code, message].
+  share(p, id, now = this.g.now(), { free = false } = {}){
+    const s = this.find(id), R = this.rules;
+    if (!s || s.playerId !== p?.id || s.declined) return [-1, 'That story is gone.'];
+    if (s.shared !== false) return s;
+    if (!(s.until > now)) return [-1, 'That story has expired.'];
+    const day = this.g.quests.today(now);
+    if (!free){
+      if (!this.sharesLeft(p, now)) return [-1, `You've shared ${R.sharesPerDay} gift links today, the most a day. You can share more after the daily reset.`];
+      p.giftShares = { day, n: (p.giftShares?.day === day ? p.giftShares.n : 0) + 1 };
+    }
+    Object.assign(s, { shared: true, sharedAt: now, until: now + this.hoursOf(s) * 3600000 });
+    this.g.store.touch();
+    this.g.log.info(`${p.name} shared a gift link: ${s.headline} (${this.giftName(s.item, s.count || 1)})`);
     return s;
   }
   // A link from the server itself (the admin page): n of item, for the first max lords, for hours. Its sharer is
@@ -126,6 +143,8 @@ class GiftLinks {
   }
   // Links whose time is up go (a day after, so their page can still say so).
   prune(now = this.g.now()){ for (const [id, s] of Object.entries(this.db)) if (!(s.until > now - DAY)) delete this.db[id]; }
+  // Gifts lord p may still collect today (rules.gifts.claimsPerDay).
+  claimsLeft(p, now = this.g.now()){ const day = this.g.quests.today(now); return Math.max(0, this.rules.claimsPerDay - (p?.giftClaims?.day === day ? p.giftClaims.n : 0)); }
   // (a link's own limits: the admin page's links have theirs)
   maxOf(s){ return s.max ?? this.rules.claimsPerPost; }
   hoursOf(s){ return s.hours ?? this.rules.hours; }
@@ -133,13 +152,16 @@ class GiftLinks {
   // A story as the client and the link page show it.
   bean(s, now = this.g.now()){
     const it = this.g.data.items[s.item] || {}, poster = this.posterOf(s), n = s.count || 1, max = this.maxOf(s);
+    const shared = s.shared !== false, R = this.rules;
     return { id: s.id, kind: s.kind, headline: s.headline, text: s.text, item: s.item, count: n, itemName: this.giftName(s.item, n), contents: this.contents(s.item, n),
-      icon: it.icon ? `/flash/${it.icon}` : '', url: this.link(s.id), from: s.from || poster?.name || '', until: s.until, expired: !(s.until > now),
-      max, hours: this.hoursOf(s), collected: s.claims.length, left: Math.max(0, max - s.claims.length) };
+      icon: it.icon ? `/flash/${it.icon}` : '', url: shared ? this.link(s.id) : '', shared, from: s.from || poster?.name || '', until: s.until, expired: !(s.until > now),
+      max, hours: this.hoursOf(s), collected: s.claims.length, left: Math.max(0, max - s.claims.length),
+      ...(poster ? { sharesLeft: this.sharesLeft(poster, now), sharesPerDay: R.sharesPerDay, sharerGift: !!R.sharerGift } : {}) };
   }
   // The stories lord p hasn't dismissed yet, still open (the client asks when it starts: gift.pending).
   pending(p, now = this.g.now()){ return Object.values(this.db).filter(s => s.playerId === p.id && !s.seen && s.until > now).sort((a, b) => a.at - b.at).map(s => this.bean(s, now)); }
-  dismiss(p, id){ const s = this.find(id); if (s && s.playerId === p.id && !s.seen){ s.seen = true; this.g.store.touch(); } }
+  // Closing a story: a shared one's pop-up is done with; one not shared is turned down, for good.
+  dismiss(p, id){ const s = this.find(id); if (s && s.playerId === p.id && !s.seen){ s.seen = true; if (s.shared === false) s.declined = true; this.g.store.touch(); } }
 
   // The lord signed in in a browser, from its aow_session cookie (handlers/auth.js keeps sha256(token) -> account).
   sessionLord(token, now = this.g.now()){
@@ -157,7 +179,7 @@ class GiftLinks {
     const R = this.rules, no = msg => ({ ok: 0, msg });
     if (!R.enabled) return no('Gift links are turned off on this server.');
     const s = this.find(id);
-    if (!s) return no("This gift link doesn't work. Check that you copied all of it.");
+    if (!s || s.shared === false) return no("This gift link doesn't work. Check that you copied all of it.");
     if (!(s.until > now)) return no(`This gift has expired. Gifts can be collected for ${this.hoursOf(s)} hours after they're shared.`);
     if (!p) return no('Sign in to Age of War to collect this gift.');
     if (s.playerId === p.id) return no('This is your own gift. Share the link with your friends so they can collect it.');
@@ -181,11 +203,19 @@ class GiftLinks {
     this.g.pushItems(p, [s.item]);
     const poster = this.posterOf(s);
     const by = s.from || poster?.name || '?';
+    // The first lord to collect it: the sharer gets the gift too, not one of his day's collections.
+    if (poster && R.sharerGift && !s.sharerPaid){
+      s.sharerPaid = now;
+      this.g.items.add(poster, s.item, n); this.g.pushItems(poster, [s.item]);
+      this.g.mail?.system(poster, `${p.name} collected your gift`, `${p.name} collected the ${this.giftName(s.item, n)} from your gift link ("${s.headline}"). You got ${n > 1 ? 'them' : 'one'} too: ${n > 1 ? 'they are' : 'it is'} in My Items.`, now);
+      this.g.log.info(`${poster.name} got ${this.giftName(s.item, n)} for sharing (first collected by ${p.name})`);
+    }
     this.g.security?.activity?.({ type: 'gift', lord: p.name, ids: [p.id, s.playerId].filter(Boolean), ip: who.ip, local: who.local || undefined, device: dev || undefined, note: `collected ${n > 1 ? n + ' ' : ''}${s.item} from ${by}'s link ${s.id}` }, now);
     this.g.log.info(`${p.name} collected ${this.giftName(s.item, n)} from ${by}'s gift link`);
-    const b = this.bean(s, now);
-    return { ok: 1, item: s.item, count: n, itemName: b.itemName, contents: b.contents, icon: b.icon, from: b.from, left: b.left,
-      msg: n > 1 ? `${b.itemName} are in your items in Age of War. Open them from My Items.` : `${/^[AEIOU]/i.test(b.itemName) ? 'An' : 'A'} ${b.itemName} is in your items in Age of War. Open it from My Items.` };
+    const b = this.bean(s, now), more = this.claimsLeft(p, now);
+    const after = more ? ` You can collect ${more} more ${more === 1 ? 'gift' : 'gifts'} today.` : ' That was your last gift for today.';
+    return { ok: 1, item: s.item, count: n, itemName: b.itemName, contents: b.contents, icon: b.icon, from: b.from, left: b.left, claimsLeft: more,
+      msg: (n > 1 ? `${b.itemName} are in your items in Age of War. Open them from My Items.` : `${/^[AEIOU]/i.test(b.itemName) ? 'An' : 'A'} ${b.itemName} is in your items in Age of War. Open it from My Items.`) + after };
   }
 
   // ---------- the stories ----------
@@ -231,4 +261,4 @@ class GiftLinks {
   }
 }
 
-module.exports = { GiftLinks, TIERS, BONUS, UNLIMITED };
+module.exports = { GiftLinks, TIERS, BONUS };

@@ -159,17 +159,19 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   still ticks its own levels, turns itself on or off, chooses its heroes and chooses the valley types it farms (a city
   that hasn't chosen keeps the lord's choice from before).
 - **Gift links** (Evony's Facebook gifts, for Discord): a lord's notable moments pop up in the web client as a story
-  with a link to copy (a new title or rank, a city conquered or founded, a level 10 valley taken by his own attack,
-  a Farm, Sawmill, Quarry, Ironmine or Marketplace at level 10, a research at 10, a hero at level 25, 50, ..., a
-  captive persuaded, an Inn hero with a 70+ attribute or a historic one, the Wheel of Fortune's top prize). The link
-  (`/gift?id=`) shows as a card in Discord; another lord who opens it collects the game's own pack for that story
-  (the Facebook food, lumber, stone, iron and troop packs sized by the sharer's title, and nine others; for a new
+  offered to share (a new title or rank, a city conquered or founded, a level 10 valley taken by his own attack, a
+  Farm, Sawmill, Quarry, Ironmine or Marketplace at level 10, a research at 10, a hero at level 25, 50, ..., a captive
+  persuaded, an Inn hero with a 70+ attribute or a historic one, the Wheel of Fortune's top prize), as many as happen.
+  He picks: Share (5 a day, any kind) gives it a link to copy, No thanks drops it, Later keeps it for its 24 hours.
+  The link (`/gift?id=`) shows as a card in Discord; another lord who opens it collects the game's own pack for that
+  story (the Facebook food, lumber, stone, iron and troop packs sized by the sharer's title, and nine others; for a new
   title, rank or city, Bonus Reward packs of all five resources, Minor to Major by title: 10 of them at Civilian and
-  Knight, 3 from Baronet up) into his items, on the page when signed in or in the game after signing in from it. A lord makes 5 stories a day (a new title or rank always makes one and doesn't count; one the limit stops is in
-  server.log); a link gives 10 gifts for 24 hours, a lord collects 10 a day, never his own or from the sharer's network or browser
+  Knight, 3 from Baronet up) into his items, on the page when signed in or in the game after signing in from it, and
+  the sharer gets the gift too when the first lord collects it (with a mail; not one of his day's collections). A link
+  gives 10 gifts for 24 hours, a lord collects 10 a day, never his own or from the sharer's network or browser
   (`rules.gifts`). The admin page's Gifts tab makes a link too: any item, any number, for the first lords to open it,
-  for up to 90 days (to replace a lost reward or give a prize). A lord's admin page lists his gift links (what made
-  each, its gift, who collected it) and can make his title's or rank's link again.
+  for up to 90 days (to replace a lost reward or give a prize). A lord's admin page lists his gift links (shared or
+  not, his copy, who collected each) and can make his title's or rank's link again, shared and not one of his 5.
 - **Items bought as they're used** (the Award Hero window's books and medals, speed-ups, a Merchant Fleet) cost their gold shop price
   from the lord's cities (with `rules.noCents`; they were bought with leftover cents, so free); the window says the
   price, and without the gold, what it costs.
