@@ -129,8 +129,9 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
 - **E-mail domains**: Grok Bot's addresses (grokbot.com) can't sign up, and banning every account at a domain on the
   Bans tab also refuses new sign-ups from it (and its subdomains) until the tab lets them in again.
 - **Zodiac amulets** (`rules.amulets`, `rules.battleDrops`): the Virgo, Cancer, Leo and Gemini Amulets spin the
-  Wheel of Fortune for 5,000-25,000 food, lumber, stone or iron (by 5,000), found at lakes, grasslands and swamps,
-  forests, deserts and hills; the Aquarius Amulet for 5,000-25,000 of any of the four or gold, at any valley (10% at level
+  Wheel of Fortune for 20,000-100,000 food, lumber, stone or iron (by 20,000; 4 times what they gave before 1.1.2),
+  found at lakes, grasslands and swamps, forests, deserts and hills; the Aquarius Amulet for 20,000-100,000 of any of
+  the four or gold, at any valley (10% at level
   1 to 100% at 10); the Taurus Amulet for 100,000-250,000 of any of the four or gold and the Pisces Amulet for Beginner to
   Ultimate Guidelines, at NPC cities 5-10 (5% to 30%). Each prize is as likely as the others, except the Pisces
   Amulet's, which go by `weights` (Beginner 67.12%, Primary 16.78%, Intermediate 10%, Senior 5%, Master 1%, Ultimate

@@ -973,12 +973,15 @@ const DEFAULTS = {
   // without). Where they're found: rules.battleDrops. tables: prize tables (the Aries Amulet, below). An amulet not
   // named here spins the shared wheel (itemUse.js PRIZES).
   // (Aquarius and Taurus, the amulets of any resource, give gold too: Fox, Nov 29 2026)
+  // (the amulets found at valleys, Virgo, Cancer, Leo, Gemini and Aquarius, give 4 times what they did, 20,000 to
+  // 100,000: Fox, Dec 1 2026: "4x the amount of each resource on the loot table for the resource amulets obtained from
+  // valleys")
   amulets: {
-    'player.box.gambling.8': { res: ['food'], amounts: [5000, 10000, 15000, 20000, 25000] },                              // Virgo Amulet
-    'player.box.gambling.6': { res: ['wood'], amounts: [5000, 10000, 15000, 20000, 25000] },                              // Cancer Amulet
-    'player.box.gambling.7': { res: ['stone'], amounts: [5000, 10000, 15000, 20000, 25000] },                             // Leo Amulet
-    'player.box.gambling.5': { res: ['iron'], amounts: [5000, 10000, 15000, 20000, 25000] },                              // Gemini Amulet
-    'player.box.gambling.1': { res: ['food', 'wood', 'stone', 'iron', 'gold'], amounts: [5000, 10000, 15000, 20000, 25000] },   // Aquarius Amulet
+    'player.box.gambling.8': { res: ['food'], amounts: [20000, 40000, 60000, 80000, 100000] },                              // Virgo Amulet
+    'player.box.gambling.6': { res: ['wood'], amounts: [20000, 40000, 60000, 80000, 100000] },                              // Cancer Amulet
+    'player.box.gambling.7': { res: ['stone'], amounts: [20000, 40000, 60000, 80000, 100000] },                             // Leo Amulet
+    'player.box.gambling.5': { res: ['iron'], amounts: [20000, 40000, 60000, 80000, 100000] },                              // Gemini Amulet
+    'player.box.gambling.1': { res: ['food', 'wood', 'stone', 'iron', 'gold'], amounts: [20000, 40000, 60000, 80000, 100000] },   // Aquarius Amulet
     'player.box.gambling.4': { res: ['food', 'wood', 'stone', 'iron', 'gold'], amounts: [100000, 150000, 200000, 250000] },     // Taurus Amulet
     // Pisces Amulet: Guidelines, by weight (weights: out of their sum; Fox, Nov 30 2026: "Beginner guidelines most of
     // the time. 8/10, Primary guidelines sometimes. 2/10, Intermediate guidelines uncommon. 1/10, Senior guidelines rare
