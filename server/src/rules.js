@@ -91,9 +91,11 @@ const DEFAULTS = {
   // of the gap closed an hour (it slowed as it neared the level).
   populationGrowthHours: 5,
   populationGrowthPerHour: 0.5,
-  // The mayor's politics speeds the growth (not a fall): this many % for every whole 100 points (Fox, Dec 1 2026: "let's
-  // have every 100 levels of politics the mayor has give an extra 10% bonus to population growth").
-  populationGrowthMayor: 10,
+  // The mayor's politics speeds the growth (not a fall): populationGrowthMayor % for every whole populationGrowthMayorStep
+  // points (Fox, Dec 1 2026: "The mayor bonus can go in increments of 10, with each 10 politics giving 1% population
+  // growth bonus").
+  populationGrowthMayor: 1,
+  populationGrowthMayorStep: 10,
   // The population settles at the population limit times (100 - tax rate)%, as on the live game (Fox, Oct 2026: no
   // Cottage gives a limit of 50, and at 10% tax a city holds 45). false lets it grow to the full limit.
   populationCapByTax: true,

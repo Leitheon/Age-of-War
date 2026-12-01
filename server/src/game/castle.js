@@ -51,10 +51,11 @@ class CastleLogic {
   // The most the population moves an hour, growing (up) or falling (rules.populationGrowthHours: the limit over that
   // many hours), or null for the old way.
   popStep(c, now, up = true){ const h = Number(this.rules.populationGrowthHours); return h > 0 ? this.popMax(c) / h * this.speed * this.popPace(c, now, up) : null; }
-  // How fast, against the usual: the mayor's politics speeds growth (rules.populationGrowthMayor % a whole 100 points),
-  // Opportunist's Plague slows it either way.
+  // How fast, against the usual: the mayor's politics speeds growth (rules.populationGrowthMayor % for every whole
+  // populationGrowthMayorStep points: 1% a 10), Opportunist's Plague slows it either way.
   popPace(c, now, up = true){
-    const pol = up ? Math.floor(this.hooks.mayor?.(c, 'points:pol') || 0) : 0, mayor = 1 + Math.floor(pol / 100) * (Number(this.rules.populationGrowthMayor) || 0) / 100;
+    const pol = up ? Math.floor(this.hooks.mayor?.(c, 'points:pol') || 0) : 0, per = Math.max(1, Number(this.rules.populationGrowthMayorStep) || 10);
+    const mayor = 1 + Math.floor(pol / per) * (Number(this.rules.populationGrowthMayor) || 0) / 100;
     return mayor * (this.hooks.plagued?.(c, now) ? 0.9 : 1);
   }
   // 50 plus what the Cottages hold (live: 20 level 8 Cottages, 3,600 each, show a limit of 72,050).
