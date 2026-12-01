@@ -987,7 +987,8 @@ const DEFAULTS = {
     // 2 (67.12% and 16.78%).
     'player.box.gambling.2': { items: ['consume.2.a', 'consume.2.b', 'consume.2.b.1', 'consume.2.c', 'consume.2.c.1', 'consume.2.d'], weights: [6712, 1678, 1000, 500, 100, 10] },
     // Aries Amulet (Fox, Dec 1 2026: "When a player open an aries amulet they will have an even chance to roll one of the
-    // following loot tables"; "the rough rate I am looking for"): one of six tables, each as likely, and the wheel shows
+    // following loot tables"; "the rough rate I am looking for"): one of six tables, each as likely but Resources, twice
+    // as likely (a table's weight), and the wheel shows
     // that table's prizes. In it, each prize is [item, count, N] for Fox's "1 in N": its weight is 1/N, out of the
     // table's sum, so a 1 in 25 prize turns up a 25th as often as a 1 in 1 prize (itemUse.amuletSpin). An item
     // given as resources ([food, wood, ...]) is that amount of one of them, each as likely (paid to the city, as
@@ -998,7 +999,9 @@ const DEFAULTS = {
     'player.box.gambling.3': { watchSeconds: 4, tables: [
       { name: 'Troop Banners', prizes: [['player.box.troop.a', 1, 1], ['player.box.troop.b', 1, 25], ['player.box.troop.c', 1, 50],
         ['player.box.troop.d', 1, 100], ['player.grank.batteringRam.a', 1, 500], ['player.grank.catapult.a', 1, 1000]] },
-      { name: 'Resources', prizes: [[['food', 'wood', 'stone', 'iron'], 1000000, 1], [['food', 'wood', 'stone', 'iron'], 2500000, 20],
+      // (weight: how often the table comes up next to the others, 1 when not given: Fox, Dec 1 2026: "make the resource
+      // loot table 2x as likely to be spun as the others")
+      { name: 'Resources', weight: 2, prizes: [[['food', 'wood', 'stone', 'iron'], 1000000, 1], [['food', 'wood', 'stone', 'iron'], 2500000, 20],
         [['food', 'wood', 'stone', 'iron'], 5000000, 50], [['food', 'wood', 'stone', 'iron'], 10000000, 100], [['gold'], 10000000, 500]] },
       { name: 'Speed Ups', prizes: [['consume.2.a', 1, 1], ['consume.2.b', 1, 5], ['consume.2.b.1', 1, 10], ['consume.2.c', 1, 20],
         ['consume.2.c.1', 1, 50], ['consume.2.d', 1, 100], ['player.speedup.1', 1, 500]] },

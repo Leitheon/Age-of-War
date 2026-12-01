@@ -81,9 +81,11 @@ function amuletText(a, drop, items){
   // (weighted: each prize's chance, "Beginner Guidelines (67.1%)")
   const W = Array.isArray(a.weights) && !a.res ? a.weights : null, tot = W ? (a.items || []).reduce((s, id, i) => s + (items[id] ? Math.max(0, Number(W[i]) || 0) : 0), 0) : 0;
   const pct = i => { const v = Math.max(0, Number(W[i]) || 0) / tot * 100; return `${v >= 10 ? Math.round(v) : v >= 1 ? Math.round(v * 10) / 10 : Math.round(v * 100) / 100}%`; };
-  // (prize tables, the Aries Amulet: the tables' names)
-  const names = Array.isArray(a.tables) ? a.tables.map(t => t.name).filter(Boolean) : null;
-  const gives = names ? `a prize from one of ${['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][names.length] || names.length} tables, each as likely: ${listOf(names)}`
+  // (prize tables, the Aries Amulet: the tables' names, and each one's chance unless they're all alike)
+  const ts = Array.isArray(a.tables) ? a.tables.filter(t => t.name && tableWeight(t) > 0) : null, all = ts ? ts.reduce((s, t) => s + tableWeight(t), 0) : 0;
+  const alike = ts && ts.every(t => tableWeight(t) === tableWeight(ts[0])), word = n => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] || n;
+  const gives = ts ? `a prize from one of ${word(ts.length)} tables${alike ? `, each as likely: ${listOf(ts.map(t => t.name))}`
+    : `: ${listOf(ts.map(t => `${t.name} (${Math.round(tableWeight(t) / all * 100)}%)`))}`}`
     : a.res ? `${listOf(a.amounts.map(n => n.toLocaleString('en-US')))} ${a.res.length > 1 ? `of ${listOf(a.res.map(r => RES_NAME[r]))}` : RES_NAME[a.res[0]]}`
     : listOf((a.items || []).map((id, i) => [id, i]).filter(([id, i]) => items[id] && (!W || Number(W[i]) > 0)).map(([id, i]) => String(items[id]?.name || id).trim() + (W ? ` (${pct(i)})` : '')));
   const from = [];
@@ -92,6 +94,8 @@ function amuletText(a, drop, items){
   if (drop?.npc){ const l = first(drop.npc); from.push(`NPC cities${l > 1 ? ` of level ${l} and higher` : ''}`); }
   return `Spin the Wheel of Fortune for ${gives}.${Number(a.watchSeconds) > 0 ? ' Each one is spun on its own: no Fast Open.' : ''}${from.length ? ` Found in battles won at ${listOf(from, 'and')}.` : ''}`;
 }
+// A prize table's weight (rules.amulets tables): how often it comes up next to the others, 1 when not given.
+function tableWeight(t){ const w = Number(t?.weight ?? 1); return Number.isFinite(w) && w > 0 ? w : 0; }
 const MATERIALS = ['equipment.tech.upgrade.1', 'equipment.tech.upgrade.2', 'equipment.tech.upgrade.3', 'equipment.tech.upgrade.4', 'equipment.tech.upgrade.5'];
 
 class ItemUse {
@@ -243,25 +247,30 @@ class ItemUse {
     }
     return out;
   }
-  // Each prize's chance in each table, for the text and the patch notes: [{ name, prizes: [{ id, count, pct }] }].
+  // Each table's chance and each prize's chance in its table, for the text and the patch notes:
+  // [{ name, pct, prizes: [{ id, count, pct }] }].
   tableOdds(a){
-    return (a?.tables || []).map(t => { const ps = this.tablePrizes(t), tot = ps.reduce((s, x) => s + x.w, 0);
-      return { name: t.name, prizes: ps.map(x => ({ id: x.id, count: x.count, pct: x.w / tot * 100 })) }; }).filter(t => t.prizes.length);
+    const ts = (a?.tables || []).map(t => [t, this.tablePrizes(t)]).filter(([t, ps]) => ps.length && tableWeight(t) > 0);
+    const all = ts.reduce((s, [t]) => s + tableWeight(t), 0);
+    return ts.map(([t, ps]) => { const tot = ps.reduce((s, x) => s + x.w, 0);
+      return { name: t.name, pct: tableWeight(t) / all * 100, prizes: ps.map(x => ({ id: x.id, count: x.count, pct: x.w / tot * 100 })) }; });
   }
 
   // An amulet with its own prizes (rules.amulets): every prize equally likely, or as its weights say; the board holds
   // them all, then repeats to fill the wheel (weighted, each prize's share of the rest of the tiles by its weight, so
   // the jackpot has one tile), the bigger prizes in the better places (a tile's kind: 1 the grand prize's place, then
   // 4, 7 and the rest, as the shared wheel's tiers). An amulet of prize tables (the Aries Amulet) rolls one of its
-  // tables first, each as likely, and the board is that table's, weighted, the rarest prize in the grand place (of
-  // the rarest alike, any one); `table` says which.
+  // tables first, by their weights (each 1 unless given), and the board is that table's, weighted, the rarest prize
+  // in the grand place (of the rarest alike, any one); `table` says which.
   amuletSpin(a, rnd = Math.random){
     const slots = this.g.rules.wheel?.slots || 24;
     let W = Array.isArray(a.weights) && !a.res ? a.weights : null, prizes, table;
     if (Array.isArray(a.tables)){
-      const ts = a.tables.map(t => [t, this.tablePrizes(t)]).filter(([, ps]) => ps.length);
+      const ts = a.tables.map(t => [t, this.tablePrizes(t)]).filter(([t, ps]) => ps.length && tableWeight(t) > 0);
       if (!ts.length) return null;
-      const [t, ps] = ts[Math.min(ts.length - 1, Math.floor(rnd() * ts.length))];
+      let r = rnd() * ts.reduce((s, [x]) => s + tableWeight(x), 0), k = ts.findIndex(([x]) => (r -= tableWeight(x)) < 0);
+      if (k < 0) k = ts.length - 1;
+      const [t, ps] = ts[k];
       table = t.name; W = true; prizes = ps.map(x => ({ ...x, rank: 1 / x.w }));
     } else prizes = a.res ? a.res.flatMap(r => a.amounts.map(n => ({ id: RES_TILE[r], count: n, rank: n, w: 1 })))
       : (a.items || []).map((id, i) => ({ id, count: 1, rank: i, w: W ? Math.max(0, Number(W[i]) || 0) : 1 })).filter(x => this.g.data.items[x.id] && x.w > 0);

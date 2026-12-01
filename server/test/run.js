@@ -1715,7 +1715,8 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       }
       {
         // The Aries Amulet's prize tables (Fox, Dec 1 2026: "an even chance to roll one of the following loot tables",
-        // each prize's "1 in N" its weight, 1/N, out of its table's: "the rough rate I am looking for").
+        // each prize's "1 in N" its weight, 1/N, out of its table's: "the rough rate I am looking for"; "make the resource
+        // loot table 2x as likely to be spun as the others": 2 in 7, the others 1 in 7).
         const A = G.rules.amulets['player.box.gambling.3'], odds = G.itemUse.tableOdds(A);
         const N = 120000, tables = {}, won = {};
         let boards = true;
@@ -1730,7 +1731,8 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
               && t.prizes.filter(x => x.pct === rare.pct).some(x => { const g = r.board.find(b => b.kind === 1); return g.id === x.id && g.count === x.count; });
           }
         }
-        const even = odds.every(t => Math.abs((tables[t.name] || 0) / N - 1 / 6) < 0.01);
+        const even = odds.every(t => Math.abs((tables[t.name] || 0) / N - (t.name === 'Resources' ? 2 : 1) / 7) < 0.01)
+          && odds.every(t => Math.abs(t.pct - (t.name === 'Resources' ? 200 : 100) / 7) < 1e-9);
         // each prize near its chance: the table's share times its own (common ones within 10%, rare ones within a few spins)
         const bad = [];
         for (const t of odds){ const n = tables[t.name] || 0;
@@ -1751,8 +1753,8 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         const iron = await payOf({ id: 'player.box.gambling.iron', count: 2500000, kind: 2 }), gems = await payOf({ id: 'enhanced.star.1', count: 100, kind: 4 }),
           cat = await payOf({ id: 'player.grank.catapult.a', count: 1, kind: 1 });
         ok(even && !bad.length && boards && exact && iron.ok && Math.abs(iron.iron - 2500000) <= 5 && iron.items === 0 && gems.items === 100 && cat.items === 1
-          && /one of six tables, each as likely: Troop Banners, Resources, Speed Ups, Hero Items, General Items or Support Items\. Each one is spun on its own: no Fast Open\./.test(G.data.items['player.box.gambling.3'].desc),
-          `the Aries Amulet rolls one of six prize tables, each as likely (${odds.map(t => `${t.name} ${((tables[t.name] || 0) / N * 100).toFixed(1)}%`).join(', ')}), then a prize by its 1 in N`
+          && /one of six tables: Troop Banners \(14%\), Resources \(29%\), Speed Ups \(14%\), Hero Items \(14%\), General Items \(14%\) or Support Items \(14%\)\. Each one is spun on its own: no Fast Open\./.test(G.data.items['player.box.gambling.3'].desc),
+          `the Aries Amulet rolls one of six prize tables, Resources twice as often as each other (${odds.map(t => `${t.name} ${((tables[t.name] || 0) / N * 100).toFixed(1)}%`).join(', ')}), then a prize by its 1 in N`
           + ` (Catapults Battalion ${pctOf('Troop Banners', 'player.grank.catapult.a').toFixed(3)}% of Troop Banners, 1,000,000 of a resource ${res1m.toFixed(1)}% of Resources); its board is that table's, the rarest prize in the grand place; resources go to the city, 100 gems and battalions to the items${bad.length ? ': ' + bad.slice(0, 4).join('; ') : ''}`);
         // No Fast Open (Fox, Dec 1 2026: "They must watch the amulet spin"): one at a time, watchSeconds apart.
         G.itemUse.watchAt.clear(); give('player.box.gambling.3', 2); give('player.box.gambling.8', 2);
