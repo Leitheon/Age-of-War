@@ -34,7 +34,7 @@ class Beans {
     const r = this.logic.rates(c, p);
     return {
       food: this.resourceInfo(c, p, 'food', r), wood: this.resourceInfo(c, p, 'wood', r), stone: this.resourceInfo(c, p, 'stone', r), iron: this.resourceInfo(c, p, 'iron', r),
-      gold: Math.floor(c.res.gold), curPopulation: Math.floor(c.pop), maxPopulation: this.logic.popMax(c), populationDirection: this.popDirection(c),
+      gold: Math.floor(c.res.gold), curPopulation: Math.floor(c.pop), maxPopulation: this.logic.popMax(c), populationDirection: this.popDirection(c), populationGrowth: Math.round(this.logic.popGrowth(c)),
       texRate: c.taxRate, taxIncome: Math.floor((r.gold + r.salary - (r.tribute?.gold || 0)) * this.logic.speed), support: Math.round(c.loyalty ?? (100 - c.taxRate)), complaint: Math.round(c.complaint || 0),
       workPeople: Math.min(Math.floor(c.pop), r.workNeeded), buildPeople: 0, herosSalary: Math.round(r.salary * this.logic.speed), troopCostFood: Math.round(r.foodUpkeep * this.logic.speed), supplyFood: 0,
       // Tribute an hour: received by a suzerain (positive), paid by a colony (negative, as ResourceProduction adds it).

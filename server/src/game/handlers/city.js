@@ -12,7 +12,7 @@ module.exports = (game, H) => {
     const t = world.tileAt(game.store, id);
     if (t.historic) return 'A Historic City stands there.';
     if (t.type === world.T.CASTLE) return 'Another city already stands there.';
-    if (t.type !== world.T.FLAT || game.db.tiles[id]) return 'You can only move your city to an empty flat.';
+    if (t.type !== world.T.FLAT || (game.db.tiles[id] && !game.db.tiles[id].edit)) return 'You can only move your city to an empty flat.';
     return null;
   };
   // Where a War Teleporter can land: on a barbarian city ("Teleport your city to a barbarian city"; Fox: the city
@@ -42,8 +42,8 @@ module.exports = (game, H) => {
     const from = c.fieldId, dropped = [];
     if (!rules.keepValleys) for (const v of [...(c.valleys || [])]){ const r = game.armies.giveUp(c, v); if (!Array.isArray(r)) dropped.push(r.bean); }
     // The spot it leaves is a flat again (a barbarian city it had landed on or taken doesn't come back).
-    const natural = world.naturalTile(game.db.seed, from);
-    if (natural.type === world.T.FLAT || world.historicAt(from)) delete game.db.tiles[from];   // (a Historic City's spot is its own again)
+    const natural = game.db.tileEdits?.[from] || world.naturalTile(game.db.seed, from);   // (a tile the admin changed is what it was made)
+    if (natural.type === world.T.FLAT || world.historicAt(from)) game.restoreTile(from);   // (a Historic City's spot is its own again)
     else game.db.tiles[from] = { type: world.T.FLAT, level: c.flatLevel || 1 };
     c.flatLevel = game.spotLevel(to);
     if (onBarbarian && game.db.npc) delete game.db.npc[to];

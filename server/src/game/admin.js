@@ -151,6 +151,13 @@ class AdminPage {
       case 'unmute': S.unmute(p); S.audit('unmuted', a.name); return back(`${p.name} can chat again.`);
       case 'freeze': S.freeze(p, until, reason, now); S.audit('froze', a.name, `${span}${reason ? ': ' + reason : ''}`); return back(`${p.name} is frozen ${span}: no transports, reinforcements or market trades with other lords.`);
       case 'unfreeze': S.unfreeze(p); S.audit('unfroze', a.name); return back(`${p.name} can trade again.`);
+      // The Map tab's tile changer (game.editTile).
+      case 'tileedit': {
+        const x = Math.floor(Number(q.get('x'))), y = Math.floor(Number(q.get('y'))), kind = String(q.get('kind') || ''), level = Math.floor(Number(q.get('level')));
+        const [done, msg] = g.editTile(x, y, kind, level, now);
+        if (done) S.audit('changed the map tile', `(${x},${y})`, msg);
+        return { redirect: this.url({ view: 'map', tx: x, ty: y, tk: kind, tl: level || '', note: msg }) };
+      }
       case 'kick': S.kick(a, 'You have been signed out by the server admin.'); S.audit('signed out', a.name); return back(`${a.name} is signed out.`);
       // His promotion's gift link again (Fox, Dec 1 2026: "A player just reached Viscount and did not get a reward link
       // to share"): a new story for his title or rank now, which pops up in his game (or waits until he's on).
@@ -544,15 +551,32 @@ class AdminPage {
       <p>Nearest to X <input name="x" size="4" value="${o.from ? o.from.x : ''}"> Y <input name="y" size="4" value="${o.from ? o.from.y : ''}"> within <input name="within" size="4" value="${esc(o.within)}" placeholder="any"> tiles (all blank: the whole map)</p>
       <button>Scan the map</button></form>
       <p class="dim">Free valleys and flats go up a level every day at the daily reset (10 back to 1), all together, so two valleys whose levels differ today always differ, and ones that match are at a given level once every 10 days: "any day" finds those and says when. Valleys a lord holds keep their level. A tile that's taken (a city or a held valley) is never the one found.</p>`;
-    if (!o.go) return `<h2>Map scanner</h2>${form}`;
+    if (!o.go) return `${this.tileEditor(q, now)}<h2>Map scanner</h2>${form}`;
     const t0 = Date.now(), r = mapscan.scan(this.g, { ...o, near: o.near.filter(c => c.kind) }, now), ms = Date.now() - t0;
     const whenTxt = x => x.day === 0 ? 'Now' : `From ${when(x.at)} UTC (in ${x.day} day${x.day === 1 ? '' : 's'})`;
     const asked = o.near.filter(c => c.kind).map(c => `${c.level ? `a level ${c.level} ` : 'a '}${K[c.kind].toLowerCase()}`).join(' and ');
-    return `<h2>Map scanner</h2>${form}
+    return `${this.tileEditor(q, now)}<h2>Map scanner</h2>${form}
       <h3>${num(r.total)} free ${K[o.find].toLowerCase()}${r.total === 1 ? '' : 's'}${asked ? ` ${r.radius === 1 ? 'next to' : `within ${r.radius} tiles of`} ${asked}` : ''}${o.days === '1' ? ' today' : ' on a day in the next 10'}</h3>
       <p class="dim">${r.total > r.results.length ? `The ${o.from ? 'nearest' : 'first'} ${num(r.results.length)} are shown. ` : ''}Scanned in ${num(ms)} ms. <a href="${esc(this.url({ ...Object.fromEntries(q), format: 'csv' }))}">Download them all as a spreadsheet file (.csv)</a></p>
       ${r.results.length ? `<table><tr><th>${esc(K[o.find])}</th><th>State</th>${o.from ? '<th>Distance</th>' : ''}<th>Around it</th><th>When</th></tr>${r.results.map(x => `<tr><td class="nw"><b>${x.x},${x.y}</b>${o.findLevel ? ` <span class="dim">level ${x.level}</span>` : ''}</td><td>${esc(x.zone)}</td>${o.from ? `<td>${x.dist.toFixed(1)}</td>` : ''}
         <td>${x.tiles.map(t => `${esc(t.kind)} ${t.level} at ${t.x},${t.y}${t.held ? ' <span class="b bad">held</span>' : ''}`).join('<br>')}</td><td class="nw">${whenTxt(x)}</td></tr>`).join('')}</table>` : '<p>None found. Try any day in the next 10, a wider radius, or another level.</p>'}`;
+  }
+  // Change a map tile (game.editTile): its coordinates, feature type and level; and the tiles changed so far, each
+  // with what's there now and a way back to what the map made.
+  tileEditor(q, now){
+    const g = this.g, K = { forest: 'Forest', desert: 'Desert', hill: 'Hill', swamp: 'Swamp', grassland: 'Grassland', lake: 'Lake', flat: 'Flat', npc: 'NPC city', natural: 'As the map made it' };
+    const kind = q.get('tk') || 'forest', lv = q.get('tl') || '1';
+    const edits = Object.entries(g.db.tileEdits || {}).map(([id, e]) => ({ id: Number(id), e, t: world.tileAt(g.store, Number(id), now) }));
+    const nameOf = t => t.type === world.T.CASTLE ? 'a lord\'s city' : ({ 1: 'Forest', 2: 'Desert', 3: 'Hill', 4: 'Swamp', 5: 'Grassland', 6: 'Lake', 10: 'Flat', 12: 'NPC city' }[t.type] || 'type ' + t.type);
+    return `<h2>Change a tile</h2>
+      <p>Make any tile a valley, a flat or an NPC city of the level you choose. It keeps that type and level from then on (a changed valley doesn't go up a level each day). A lord holding it as a valley loses it. A lord's city, a Historic City, or a tile an army is marching to can't be changed. "As the map made it" undoes a change.</p>
+      ${this.form('tileedit', {}, `X <input name="x" size="4" value="${esc(q.get('tx') || '')}"> Y <input name="y" size="4" value="${esc(q.get('ty') || '')}">
+        <select name="kind">${Object.entries(K).map(([k, l]) => `<option value="${k}"${k === kind ? ' selected' : ''}>${l}</option>`).join('')}</select>
+        level <select name="level">${Array.from({ length: 10 }, (_, i) => `<option value="${i + 1}"${String(i + 1) === String(lv) ? ' selected' : ''}>${i + 1}</option>`).join('')}</select>
+        <button>Change the tile</button>`)}
+      ${edits.length ? `<table><tr><th>Tile</th><th>Made</th><th>Now</th><th></th></tr>${edits.map(({ id, e, t }) => { const { x, y } = world.xy(id);
+        return `<tr><td class="nw">${x},${y}</td><td>${nameOf(e)} ${e.level}</td><td>${nameOf(t)} ${t.level}${t.ownerCastle != null ? ' <span class="b">held</span>' : ''}</td>
+          <td>${this.form('tileedit', { x, y, kind: 'natural', level: '' }, '<button class="ghost">Undo</button>', { inline: true })}</td></tr>`; }).join('')}</table>` : '<p class="dim">No tiles changed yet.</p>'}`;
   }
   mapCsv(q){
     const o = this.mapOpts(q), r = mapscan.scan(this.g, { ...o, near: o.near.filter(c => c.kind), limit: 1000 }, this.g.now());

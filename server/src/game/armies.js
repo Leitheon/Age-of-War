@@ -1158,7 +1158,7 @@ class ArmyLogic {
     const t = world.tileAt(this.g.store, fieldId), p = this.db.players[c.playerId];
     this.valleysChanging(p, t);
     c.valleys = c.valleys.filter(v => v !== fieldId);
-    delete this.db.tiles[fieldId];
+    this.g.restoreTile(fieldId);   // (as the map made it, or as the admin page changed it)
     this.valleysChanged(p, t);
     // A valley given up is full again at once: its troops and defenses as a fresh valley's, not what the battle that
     // took it left (which would grow back over an hour) (Fox, Nov 29 2026: "manually abandoning a valley should also

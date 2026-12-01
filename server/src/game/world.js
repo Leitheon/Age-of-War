@@ -75,7 +75,7 @@ function findHome(store){
     for (let dx = -r; dx <= r; dx++) for (const dy of [-r, r]){
       for (const [x, y] of [[cx + dx, cy + dy], [cx + dy, cy + dx]]){
         const id = idOf(x, y), t = tileAt(store, id);
-        if (t.type === T.FLAT && !store.db.tiles[id]) return id;
+        if (t.type === T.FLAT && (!store.db.tiles[id] || store.db.tiles[id].edit)) return id;   // (a flat the admin made counts)
       }
     }
   }

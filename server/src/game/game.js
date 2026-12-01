@@ -421,10 +421,10 @@ class Game {
     for (const [id, s] of Object.entries(m.ships)) if (s.castleId === c.id) delete m.ships[id];
     p.castles = p.castles.filter(id => id !== c.id);
     delete this.db.castles[c.id];
-    const id = c.fieldId, was = world.terrain(this.db.seed, id);
+    const id = c.fieldId, was = this.db.tileEdits?.[id] || world.terrain(this.db.seed, id);
     delete this.db.npc?.[id];
     let level;
-    if (world.historicAt(id) || was.type === world.T.NPC){ delete this.db.tiles[id]; level = world.tileAt(this.store, id).level; }
+    if (world.historicAt(id) || was.type === world.T.NPC){ this.restoreTile(id); level = world.tileAt(this.store, id).level; }
     else { level = Math.max(1, Math.min(10, c.flatLevel || world.naturalTile(this.db.seed, id, c.createdAt || now).level || 1)); this.db.tiles[id] = { type: world.T.NPC, level }; }
     this.store.touch();
     return { level };
@@ -504,7 +504,7 @@ class Game {
       const home = free.find(([, h]) => fold(h.name) === fold(c.name)) || free[0];
       if (!home){ this.log.warn(`${c.name} (${at.x},${at.y}) is a Historic City away from its spot, and no free spot of its size is left to put it back on`); continue; }
       const [to, h] = home, from = c.fieldId;
-      if (world.naturalTile(this.db.seed, from).type === world.T.FLAT) delete this.db.tiles[from];
+      if ((this.db.tileEdits?.[from] || world.naturalTile(this.db.seed, from)).type === world.T.FLAT) this.restoreTile(from);
       else this.db.tiles[from] = { type: world.T.FLAT, level: c.flatLevel || 1 };
       delete this.db.npc?.[to];
       this.db.tiles[to] = { type: world.T.CASTLE, level: 1, castleId: c.id, playerId: c.playerId };
@@ -622,6 +622,43 @@ class Game {
     this.log.warn(`Fresh start: the world was wiped (${Object.keys(fresh.accounts).length} accounts kept${newMap ? ', a new map' : ''}); the old one is in ${backup}`);
     for (const conn of [...this.online.values()]) try { conn.send('kickout', { reason: 'The server is starting a fresh world. Sign in again in a minute to found your new city.' }); conn.close(); } catch (e){}
     return backup;
+  }
+  // A map tile back to what it is when nobody holds it: as the admin page made it (db.tileEdits), else as the map made it.
+  restoreTile(id){
+    const e = this.db.tileEdits?.[id];
+    if (e) this.db.tiles[id] = { type: e.type, level: e.level, edit: true }; else delete this.db.tiles[id];
+  }
+  // The admin page's Map tab (Fox, Dec 1 2026: "in the map tab of the dev console I want to be able to change what type
+  // and level a valley is, or be able to change it to an npc city and select the level"): the tile at x,y becomes a
+  // valley or flat of kind (forest, desert, hill, swamp, grassland, lake, flat) or an NPC city, at level 1-10, or
+  // 'natural' as the map made it. It keeps that type and level (a changed valley doesn't take part in the daily level
+  // cycle), held or not; a lord holding it as a valley gives it up first; its garrison is a fresh one. Not a lord's
+  // city, not a Historic City, not while an army is on its way. [true, message] or [false, why not].
+  editTile(x, y, kind, level, now = this.now()){
+    const KIND = { forest: world.T.FOREST, desert: world.T.DESERT, hill: world.T.HILL, swamp: world.T.SWAMP, grassland: world.T.GRASSLAND, lake: world.T.LAKE, flat: world.T.FLAT, npc: world.T.NPC };
+    const NAME = { forest: 'Forest', desert: 'Desert', hill: 'Hill', swamp: 'Swamp', grassland: 'Grassland', lake: 'Lake', flat: 'Flat', npc: 'NPC city' };
+    if (!(Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < world.SIZE && y < world.SIZE)) return [false, `X and Y go from 0 to ${world.SIZE - 1}.`];
+    const id = world.idOf(x, y), t = world.tileAt(this.store, id, now), at = `(${x},${y})`;
+    if (kind !== 'natural' && KIND[kind] == null) return [false, 'Choose a feature type.'];
+    if (kind !== 'natural' && !(Number.isInteger(level) && level >= 1 && level <= 10)) return [false, 'Choose a level from 1 to 10.'];
+    if (t.type === world.T.CASTLE) return [false, `A lord's city stands at ${at}.`];
+    if (world.historicAt(id)) return [false, `${at} is a Historic City's place, which can't be changed.`];
+    if (Object.values(this.armies.list()).some(a => a.target === id && a.direction === DIR.FORWARD)) return [false, `An army is on its way to ${at}. Try again once it has arrived.`];
+    let freed = '';
+    if (t.ownerCastle != null){
+      const oc = this.db.castles[t.ownerCastle], lord = oc && this.db.players[oc.playerId];
+      if (oc){ const r = this.armies.giveUp(oc, id); if (Array.isArray(r)) return [false, r[1]];
+        this.push(oc.playerId, 'server.CastleFieldUpdate', { castleId: oc.id, updateType: 1, bean: r.bean }); this.pushResources(oc); freed = ` ${lord?.name || 'A lord'} held it as a valley and has lost it.`; }
+    }
+    const edits = (this.db.tileEdits ??= {});
+    if (kind === 'natural') delete edits[id]; else edits[id] = { type: KIND[kind], level };
+    this.restoreTile(id);
+    delete this.db.npc?.[id];   // (its garrison as a fresh one's)
+    this.store.touch();
+    const now2 = world.tileAt(this.store, id, now), name = Object.keys(KIND).find(k => KIND[k] === now2.type);
+    this.log.info(`Admin: the map tile ${at} is now ${kind === 'natural' ? 'as the map made it, ' : ''}${NAME[name] || 'type ' + now2.type} level ${now2.level}`);
+    const what = NAME[name] || 'tile';
+    return [true, `${at} is now ${kind === 'natural' ? 'as the map made it: ' : (what === 'NPC city' || /^[AEIOU]/.test(what)) ? 'an ' : 'a '}${what} of level ${now2.level}.${freed}`];
   }
   // A new city for a lord on a free flat tile, with the starting buildings and resources.
   // `start` overrides the first city's starting state (rules.start), as a city built on a flat does.

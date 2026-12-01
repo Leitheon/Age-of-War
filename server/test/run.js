@@ -4670,6 +4670,47 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         ok(/Map scanner/.test(form) && !/free flats? next to/.test(form) && /free flats next to a level 1 forest and a level 1 hill on a day in the next 10/.test(page) && res.total > 0 && okTiles
           && /^X,Y,State,Distance,Around it,From/.test(String(csv.body)) && /attachment/.test(csv.headers['content-disposition'] || '') && !onCity.some(r => r.x === cxy.x && r.y === cxy.y),
           `the Map scanner finds free flats next to a level 1 forest and a level 1 hill on the day it says (${res.total} on this map), lists them nearest first and as a spreadsheet; a city's spot isn't one`);
+        // The population tooltip (Fox, Dec 1 2026: "current population, max population, labor force, idle population, and
+        // population growth rate per hour"): the city's resource bean carries the growth over the next hour.
+        {
+          const pc = city0, keep = pc.pop, target = G.logic.popTarget(pc);
+          pc.pop = Math.max(0, target - 1000); const up = G.beans.resource(pc, G.db.players[pc.playerId]);
+          pc.pop = target + 1000; const down = G.beans.resource(pc, G.db.players[pc.playerId]);
+          pc.pop = target; const flat = G.beans.resource(pc, G.db.players[pc.playerId]); pc.pop = keep;
+          const k = G.rules.populationGrowthPerHour * G.logic.speed, want = Math.round(Math.min(target, 1000) * (1 - Math.exp(-k)));
+          const pub = path.join(__dirname, '..', 'public'), js = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
+          ok(up.populationGrowth === want && up.populationGrowth > 0 && down.populationGrowth === -Math.round(1000 * (1 - Math.exp(-k))) && flat.populationGrowth === 0 && up.maxPopulation === G.logic.popMax(pc)
+            && js.includes('["Current",_e(ke(o.curPopulation))],["Limit",_e(ke(o.maxPopulation))],["Labour force",') && js.includes('["Growth / h",ke(o.populationGrowth)?vn(ke(o.populationGrowth)):"Stable"]'),
+            `the population tooltip shows current, limit, labour force, idle and growth an hour (${up.populationGrowth} below where it settles, ${down.populationGrowth} above, Stable there)`);
+        }
+        // Changing a map tile (Fox, Dec 1 2026: "in the map tab of the dev console I want to be able to change what type
+        // and level a valley is, or be able to change it to an npc city and select the level").
+        {
+          const { VALLEY_RES } = require('../src/game/armies'), hc = [...world.historicEntries()][0][0];
+          const owner = city0, { x: ox, y: oy } = world.xy(owner.fieldId);
+          let free = null;
+          for (let r = 2; r < 40 && !free; r++) for (let dx = -r; dx <= r && !free; dx++){ const id = world.idOf(ox + dx, oy + r), t = world.tileAt(G.store, id); if (VALLEY_RES[t.type] && !G.db.tiles[id] && !G.db.npc?.[id]) free = { id, t }; }
+          const fx = world.xy(free.id).x, fy = world.xy(free.id).y, natural = world.terrain(G.db.seed, free.id);
+          const tab = String((await get('/admin?view=map')).body);
+          const made = await postAdmin({ t: G.adminToken, action: 'tileedit', x: String(fx), y: String(fy), kind: 'npc', level: '7' });
+          const asNpc = world.tileAt(G.store, free.id), npcSt = G.npc.state(G.db, asNpc, G.now());
+          const toHill = G.editTile(fx, fy, 'hill', 9), hill = world.tileAt(G.store, free.id), tomorrow = world.tileAt(G.store, free.id, G.now() + 86400000);
+          // a lord holds it as a valley, gives it up: it's still the changed hill; the admin changes it again: he loses it
+          G.armies.capture(owner, hill, G.now()); const held = world.tileAt(G.store, free.id), gaveUp = G.armies.giveUp(owner, free.id), after = world.tileAt(G.store, free.id);
+          G.armies.capture(owner, after, G.now()); const taken = G.editTile(fx, fy, 'lake', 3), lake = world.tileAt(G.store, free.id);
+          const refused = [G.editTile(ox, oy, 'forest', 1), G.editTile(world.xy(hc).x, world.xy(hc).y, 'forest', 1), G.editTile(fx, fy, 'volcano', 1), G.editTile(fx, fy, 'forest', 11), G.editTile(900, 1, 'forest', 1)];
+          const arm = G.armies.list(); arm[9876543] = { id: 9876543, playerId: owner.playerId, castleId: owner.id, from: owner.fieldId, target: free.id, direction: 1, mission: 5, troops: { militia: 1 }, startTime: G.now(), reachTime: G.now() + 1e6 };
+          const marching = G.editTile(fx, fy, 'flat', 2); delete arm[9876543];
+          const tab2 = String((await get(`/admin?view=map`)).body);
+          const undo = await postAdmin({ t: G.adminToken, action: 'tileedit', x: String(fx), y: String(fy), kind: 'natural', level: '' }), back = world.tileAt(G.store, free.id);
+          ok(/Change a tile/.test(tab) && made.status === 303 && /is now an NPC city of level 7/.test(new URLSearchParams(made.location.split('?')[1]).get('note')) && asNpc.type === world.T.NPC && asNpc.level === 7 && npcSt.loyalty > 0
+            && toHill[0] && hill.type === world.T.HILL && hill.level === 9 && tomorrow.level === 9 && held.ownerCastle === owner.id && held.level === 9 && !Array.isArray(gaveUp) && after.type === world.T.HILL && after.level === 9 && !after.ownerCastle
+            && taken[0] && /has lost it/.test(taken[1]) && lake.type === world.T.LAKE && lake.level === 3 && !owner.valleys.includes(free.id)
+            && refused.every(r => r[0] === false) && /city stands/.test(refused[0][1]) && /Historic City/.test(refused[1][1]) && marching[0] === false && /on its way/.test(marching[1])
+            && /<td class="nw">\d+,\d+<\/td><td>Lake 3<\/td>/.test(tab2) && undo.status === 303 && back.type === natural.type && !G.db.tileEdits[free.id] && !G.db.tiles[free.id]
+            && G.security.db.audit.some(x => x.action === 'changed the map tile'),
+            `the admin page's Map tab changes a tile's type and level (an NPC city of level 7, a level 9 hill that stays 9 the next day and after a lord gives it up, a lake its holder loses) and undoes it; not a city, a Historic City, a tile an army is marching to, or a bad type or level`);
+        }
         // Restart lord and Delete account (Fox, Nov 28 2026: "how can I delete someone's account so they can restart?"
         // ... "do both"). Leaver hosts an alliance with Stayer, has an army marching at Stayer, a war with him, a web
         // market offer and a gift already had.

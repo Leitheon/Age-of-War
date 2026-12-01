@@ -40,6 +40,12 @@ class CastleLogic {
   workNeeded(c){ let w = 0; for (const b of Object.values(c.buildings)) if (b.level > 0){ const d = this.levelData(b.typeId, b.level); if (d) w += d.workPeople; } return w; }
   // Where the population settles: the limit times (100 - tax rate)% (rules.populationCapByTax).
   popTarget(c){ const max = this.popMax(c); return this.rules.populationCapByTax === false ? max : max * (1 - Math.min(100, Math.max(0, c.taxRate || 0)) / 100); }
+  // How much the population changes over the next hour (settle's growth toward popTarget; negative when it shrinks):
+  // the web client's population tooltip (Fox, Dec 1 2026: "population growth rate per hour").
+  popGrowth(c, now = Date.now()){
+    const k = this.rules.populationGrowthPerHour * this.speed * (this.hooks.plagued?.(c, now) ? 0.9 : 1), gap = this.popTarget(c) - c.pop;
+    return Math.abs(gap) < 0.5 ? 0 : gap * (1 - Math.exp(-k));
+  }
   // 50 plus what the Cottages hold (live: 20 level 8 Cottages, 3,600 each, show a limit of 72,050).
   popMax(c){ let m = 0; for (const b of Object.values(c.buildings)) if (b.typeId === TYPE.COTTAGE && b.level > 0) m += this.levelData(b.typeId, b.level).limit; return (this.rules.populationBase ?? 50) + m; }
   // Live (Fox's captures, all 19 cities): 10,000 plus the fields' limits, which Stockpile raises 10% a level ("enhances
