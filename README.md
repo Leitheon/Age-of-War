@@ -187,7 +187,7 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   level" for every Warehouse). The Barracks only while `rules.trainingSpeedPerBarracksLevel` is set.
 - **Population tooltip** (web client city bar): current population, limit (Cottages), labour force, idle and growth
   an hour (`populationGrowth` in the resource bean: the change over the next hour toward where the tax rate lets it
-  settle, or Stable).
+  settle, 0 once it has).
 - **Admin Map tab, Change a tile**: X, Y, feature type (a valley kind, a flat or an NPC city) and level 1-10. The tile
   keeps that type and level (no daily cycle), held or given up (`db.tileEdits`); a lord holding it as a valley loses
   it; not a lord's city, a Historic City or a tile an army is marching to. "As the map made it" undoes it.

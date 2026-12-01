@@ -4680,8 +4680,8 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           const k = G.rules.populationGrowthPerHour * G.logic.speed, want = Math.round(Math.min(target, 1000) * (1 - Math.exp(-k)));
           const pub = path.join(__dirname, '..', 'public'), js = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
           ok(up.populationGrowth === want && up.populationGrowth > 0 && down.populationGrowth === -Math.round(1000 * (1 - Math.exp(-k))) && flat.populationGrowth === 0 && up.maxPopulation === G.logic.popMax(pc)
-            && js.includes('["Current",_e(ke(o.curPopulation))],["Limit",_e(ke(o.maxPopulation))],["Labour force",') && js.includes('["Growth / h",ke(o.populationGrowth)?vn(ke(o.populationGrowth)):"Stable"]'),
-            `the population tooltip shows current, limit, labour force, idle and growth an hour (${up.populationGrowth} below where it settles, ${down.populationGrowth} above, Stable there)`);
+            && js.includes('["Current",_e(ke(o.curPopulation))],["Limit",_e(ke(o.maxPopulation))],["Labour force",') && js.includes('["Growth / h",vn(ke(o.populationGrowth))]'),
+            `the population tooltip shows current, limit, labour force, idle and growth an hour (${up.populationGrowth} below where it settles, ${down.populationGrowth} above, ${flat.populationGrowth} there)`);
         }
         // Changing a map tile (Fox, Dec 1 2026: "in the map tab of the dev console I want to be able to change what type
         // and level a valley is, or be able to change it to an npc city and select the level").
