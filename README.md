@@ -136,7 +136,7 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   Amulet's, which go by `weights` (Beginner 67.12%, Primary 16.78%, Intermediate 10%, Senior 5%, Master 1%, Ultimate
   0.1%, the jackpot on the wheel's grand prize tile); their descriptions say so. A drop can be limited to kinds of
   valley (`valleyTypes`).
-- **Wheel of Fortune**: the Aries wheel has no Bronze Key (`rules.wheel.exclude`), and every board fills the
+- **Wheel of Fortune**: the shared wheel has no Bronze Key (`rules.wheel.exclude`), and every board fills the
   client's 24 places exactly (it left four blank, and a prize won could be off the board), and its amulet
   picker lists them in two columns that fit the window.
 - **Map scanner** (the admin page's Map tab): finds free flats (or any kind of tile, at a level) with tiles of the
@@ -188,6 +188,13 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
 - **No Pay with Gold for troops in training** (`rules.webShop.goldFinishOff`, `['troop']`): buildings, research and
   wall defenses still finish with gold; troops only with speed-up items, and the speed-up window offers no gold row.
 - **Hero stats to 2 decimal places** (web client): base plus gear stars shows as 115.54, not 115.5399999999.
+- **Aries Amulet prize tables** (`rules.amulets['player.box.gambling.3'].tables`): one of six tables, each as likely
+  (Troop Banners, Resources, Speed Ups, Hero Items, General Items, Support Items), then a prize from it, each
+  `[item, count, N]` weighted 1/N out of its table's sum (a 1 in 25 prize turns up a 25th as often as a 1 in 1); a
+  resource prize is that amount of one resource, each as likely, paid to the city. The wheel shows that table, its
+  rarest prize on the grand tile. No Fast Open (`watchSeconds`, 4: the server takes one at a time, that far apart;
+  the prize is paid when the spin starts, so closing the window keeps it). The wheel window has a Return button back
+  to the amulet list, and one Spin click spins once.
 - **Population growth**: toward where the tax rate lets it settle by a fifth of the limit (the Cottages) an hour, so
   from 0 to the limit in 5 hours (`rules.populationGrowthHours`, 5; it fell or grew by half the gap an hour before);
   the mayor's politics makes it grow 1% faster for every whole 10 points (`rules.populationGrowthMayor`,

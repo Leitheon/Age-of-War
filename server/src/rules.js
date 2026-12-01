@@ -970,8 +970,8 @@ const DEFAULTS = {
   // with different drop tables"): each spins the Wheel of Fortune, whose board shows only its prizes, and lands on one
   // of them, each as likely as the others. res: the resources it can give (paid to the city, as the wheel's are) in one
   // of `amounts`; items: the items it can give, one at a time, and weights: how likely each is (out of their sum; equal
-  // without). Where they're found: rules.battleDrops. An amulet not
-  // named here (the Aries Amulet) spins the shared wheel (itemUse.js PRIZES).
+  // without). Where they're found: rules.battleDrops. tables: prize tables (the Aries Amulet, below). An amulet not
+  // named here spins the shared wheel (itemUse.js PRIZES).
   // (Aquarius and Taurus, the amulets of any resource, give gold too: Fox, Nov 29 2026)
   amulets: {
     'player.box.gambling.8': { res: ['food'], amounts: [5000, 10000, 15000, 20000, 25000] },                              // Virgo Amulet
@@ -986,6 +986,35 @@ const DEFAULTS = {
     // to more than 1, so the rare ones keep their odds (10%, 5%, 1%, 0.1%) and Beginner and Primary share the rest 8 to
     // 2 (67.12% and 16.78%).
     'player.box.gambling.2': { items: ['consume.2.a', 'consume.2.b', 'consume.2.b.1', 'consume.2.c', 'consume.2.c.1', 'consume.2.d'], weights: [6712, 1678, 1000, 500, 100, 10] },
+    // Aries Amulet (Fox, Dec 1 2026: "When a player open an aries amulet they will have an even chance to roll one of the
+    // following loot tables"; "the rough rate I am looking for"): one of six tables, each as likely, and the wheel shows
+    // that table's prizes. In it, each prize is [item, count, N] for Fox's "1 in N": its weight is 1/N, out of the
+    // table's sum, so a 1 in 25 prize turns up a 25th as often as a 1 in 1 prize (itemUse.amuletSpin). An item
+    // given as resources ([food, wood, ...]) is that amount of one of them, each as likely (paid to the city, as
+    // the wheel's resources are). watchSeconds (Fox, Dec 1 2026: "will also no longer be able to be fast opened like
+    // the resource amulets. They must watch the amulet spin"): no Fast Open, and the server takes one at a time,
+    // this long apart at least (the wheel's spin takes about 5 seconds); the prize is paid when it starts, so
+    // closing the window keeps it.
+    'player.box.gambling.3': { watchSeconds: 4, tables: [
+      { name: 'Troop Banners', prizes: [['player.box.troop.a', 1, 1], ['player.box.troop.b', 1, 25], ['player.box.troop.c', 1, 50],
+        ['player.box.troop.d', 1, 100], ['player.grank.batteringRam.a', 1, 500], ['player.grank.catapult.a', 1, 1000]] },
+      { name: 'Resources', prizes: [[['food', 'wood', 'stone', 'iron'], 1000000, 1], [['food', 'wood', 'stone', 'iron'], 2500000, 20],
+        [['food', 'wood', 'stone', 'iron'], 5000000, 50], [['food', 'wood', 'stone', 'iron'], 10000000, 100], [['gold'], 10000000, 500]] },
+      { name: 'Speed Ups', prizes: [['consume.2.a', 1, 1], ['consume.2.b', 1, 5], ['consume.2.b.1', 1, 10], ['consume.2.c', 1, 20],
+        ['consume.2.c.1', 1, 50], ['consume.2.d', 1, 100], ['player.speedup.1', 1, 500]] },
+      { name: 'Hero Items', prizes: [['player.experience.1.a', 1, 1], ['player.experience.1.b', 1, 2], ['player.experience.1.c', 1, 10],
+        ['enhanced.star.1', 100, 20], ['enhanced.star.2', 50, 20], ['player.box.hero.c', 1, 5], ['player.box.hero.d', 1, 10],
+        ['player.box.hero.e', 1, 50], ['player.box.hero.f', 1, 100], ['hero.intelligence.1', 1, 20], ['hero.management.1', 1, 20], ['hero.power.1', 1, 20]] },
+      { name: 'General Items', prizes: [['consume.blueprint.1', 1, 5], ['equipment.tech.upgrade.book1', 1, 5], ['consume.move.1', 1, 1],
+        ['player.heart.1.a', 1, 10], ['player.more.castle.1.a', 1, 20], ['player.more.castle.1.c', 1, 20], ['player.peace.1', 1, 5],
+        ['player.pop.1.a', 1, 5], ['player.queue.building.luban', 1, 20], ['player.box.special.1', 1, 5], ['player.box.special.2', 1, 10],
+        ['player.box.special.3', 1, 20], ['player.box.equipment.tech.1', 1, 3], ['player.box.equipment.tech.2', 1, 3],
+        ['player.box.equipment.tech.3', 1, 3], ['player.box.equipment.tech.4', 1, 3], ['player.box.equipment.tech.5', 1, 3]] },
+      { name: 'Support Items', prizes: [['player.troop.1.a', 1, 5], ['player.relive.1', 1, 10], ['player.defendinc.1.b', 1, 10],
+        ['player.defendinc.1', 1, 3], ['player.attackinc.1.b', 1, 10], ['player.attackinc.1', 1, 3], ['player.resinc.1', 1, 3],
+        ['player.resinc.1.b', 1, 6], ['player.resinc.2', 1, 3], ['player.resinc.2.b', 1, 6], ['player.resinc.3', 1, 3],
+        ['player.resinc.3.b', 1, 6], ['player.resinc.4', 1, 3], ['player.resinc.4.b', 1, 6]] },
+    ] },
   },
 
   // World map

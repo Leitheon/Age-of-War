@@ -912,7 +912,9 @@ class Game {
     const b = this.banner();
     // (and the sign-up form's Turnstile check, when it's on: turnstile.js)
     // (and what refreshing the Inn costs without a Hero Hunting, for its dialog: handlers/heroes.js)
+    // (and the amulets that can't be fast opened, for the Wheel of Fortune: rules.amulets watchSeconds)
     return `window.AOW_WELCOME=${JSON.stringify(b.text)};window.AOW_LINK=${JSON.stringify(b.link)};window.AOW_GOLD_PER_COIN=${Number(this.goldFinishRate?.()) || 0};window.AOW_GOLD_FINISH_OFF=${JSON.stringify(this.goldFinishOff?.() || [])};`
+      + `window.AOW_WATCH_AMULETS=${JSON.stringify(Object.keys(this.rules.amulets || {}).filter(id => Number(this.rules.amulets[id]?.watchSeconds) > 0))};`
       + `window.AOW_INN_GOLD=${Number(this.innRefreshGold?.()) || 0};`
       + (this.turnstile?.clientJs() || 'window.aowTurnstile=null;');
   }

@@ -81,13 +81,16 @@ function amuletText(a, drop, items){
   // (weighted: each prize's chance, "Beginner Guidelines (67.1%)")
   const W = Array.isArray(a.weights) && !a.res ? a.weights : null, tot = W ? (a.items || []).reduce((s, id, i) => s + (items[id] ? Math.max(0, Number(W[i]) || 0) : 0), 0) : 0;
   const pct = i => { const v = Math.max(0, Number(W[i]) || 0) / tot * 100; return `${v >= 10 ? Math.round(v) : v >= 1 ? Math.round(v * 10) / 10 : Math.round(v * 100) / 100}%`; };
-  const gives = a.res ? `${listOf(a.amounts.map(n => n.toLocaleString('en-US')))} ${a.res.length > 1 ? `of ${listOf(a.res.map(r => RES_NAME[r]))}` : RES_NAME[a.res[0]]}`
+  // (prize tables, the Aries Amulet: the tables' names)
+  const names = Array.isArray(a.tables) ? a.tables.map(t => t.name).filter(Boolean) : null;
+  const gives = names ? `a prize from one of ${['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][names.length] || names.length} tables, each as likely: ${listOf(names)}`
+    : a.res ? `${listOf(a.amounts.map(n => n.toLocaleString('en-US')))} ${a.res.length > 1 ? `of ${listOf(a.res.map(r => RES_NAME[r]))}` : RES_NAME[a.res[0]]}`
     : listOf((a.items || []).map((id, i) => [id, i]).filter(([id, i]) => items[id] && (!W || Number(W[i]) > 0)).map(([id, i]) => String(items[id]?.name || id).trim() + (W ? ` (${pct(i)})` : '')));
   const from = [];
   const first = row => Array.isArray(row) ? row.findIndex(x => x > 0) + 1 : 0;
   if (drop?.valley){ const l = first(drop.valley); from.push(`${drop.valleyTypes ? listOf(drop.valleyTypes.map(t => VALLEY_NAMES[t] || t), 'and') : 'valleys'}${l > 1 ? ` of level ${l} and higher` : ''}`); }
   if (drop?.npc){ const l = first(drop.npc); from.push(`NPC cities${l > 1 ? ` of level ${l} and higher` : ''}`); }
-  return `Spin the Wheel of Fortune for ${gives}.${from.length ? ` Found in battles won at ${listOf(from, 'and')}.` : ''}`;
+  return `Spin the Wheel of Fortune for ${gives}.${Number(a.watchSeconds) > 0 ? ' Each one is spun on its own: no Fast Open.' : ''}${from.length ? ` Found in battles won at ${listOf(from, 'and')}.` : ''}`;
 }
 const MATERIALS = ['equipment.tech.upgrade.1', 'equipment.tech.upgrade.2', 'equipment.tech.upgrade.3', 'equipment.tech.upgrade.4', 'equipment.tech.upgrade.5'];
 
@@ -106,6 +109,7 @@ class ItemUse {
     // (The game's own names say "Gold Hem of King/Queen"; the shop sells them now, 0.1.79.)
     for (const id of ['player.box.hero.king', 'player.box.hero.queen']) if (items[id]) items[id].name = String(items[id].name).replace(/\bGold Hem\b/, 'Gold Helm');
     this.chests = new ChestReader(items);
+    this.watchAt = new Map();   // (player id -> when they last opened an amulet to watch: use)
     this.prizes = {};
     for (const [tier, list] of Object.entries(PRIZES)) this.prizes[tier] = list.filter(([id]) => items[id]);
     // Which keys open which chests: a key whose description names a chest ("This key fits the 5th
@@ -227,13 +231,39 @@ class ItemUse {
     return { board, won: options[Math.floor(rnd() * options.length)] };
   }
 
+  // A prize table's prizes (rules.amulets tables: the Aries Amulet), each { id, count, w }: w is 1/N for Fox's "1 in
+  // N", and a prize of resources is that amount of one of them, each as likely (its w shared between them). Items
+  // the game doesn't have are left out.
+  tablePrizes(t){
+    const out = [];
+    for (const [what, count, oneIn] of t?.prizes || []){
+      const w = 1 / Math.max(1, Number(oneIn) || 1), n = Math.max(1, Math.floor(Number(count) || 1));
+      if (Array.isArray(what)){ const rs = what.filter(r => RES_TILE[r]); for (const r of rs) out.push({ id: RES_TILE[r], count: n, w: w / rs.length }); }
+      else if (this.g.data.items[what]) out.push({ id: what, count: n, w });
+    }
+    return out;
+  }
+  // Each prize's chance in each table, for the text and the patch notes: [{ name, prizes: [{ id, count, pct }] }].
+  tableOdds(a){
+    return (a?.tables || []).map(t => { const ps = this.tablePrizes(t), tot = ps.reduce((s, x) => s + x.w, 0);
+      return { name: t.name, prizes: ps.map(x => ({ id: x.id, count: x.count, pct: x.w / tot * 100 })) }; }).filter(t => t.prizes.length);
+  }
+
   // An amulet with its own prizes (rules.amulets): every prize equally likely, or as its weights say; the board holds
   // them all, then repeats to fill the wheel (weighted, each prize's share of the rest of the tiles by its weight, so
   // the jackpot has one tile), the bigger prizes in the better places (a tile's kind: 1 the grand prize's place, then
-  // 4, 7 and the rest, as the shared wheel's tiers).
+  // 4, 7 and the rest, as the shared wheel's tiers). An amulet of prize tables (the Aries Amulet) rolls one of its
+  // tables first, each as likely, and the board is that table's, weighted, the rarest prize in the grand place (of
+  // the rarest alike, any one); `table` says which.
   amuletSpin(a, rnd = Math.random){
-    const slots = this.g.rules.wheel?.slots || 24, W = Array.isArray(a.weights) && !a.res ? a.weights : null;
-    const prizes = a.res ? a.res.flatMap(r => a.amounts.map(n => ({ id: RES_TILE[r], count: n, rank: n, w: 1 })))
+    const slots = this.g.rules.wheel?.slots || 24;
+    let W = Array.isArray(a.weights) && !a.res ? a.weights : null, prizes, table;
+    if (Array.isArray(a.tables)){
+      const ts = a.tables.map(t => [t, this.tablePrizes(t)]).filter(([, ps]) => ps.length);
+      if (!ts.length) return null;
+      const [t, ps] = ts[Math.min(ts.length - 1, Math.floor(rnd() * ts.length))];
+      table = t.name; W = true; prizes = ps.map(x => ({ ...x, rank: 1 / x.w }));
+    } else prizes = a.res ? a.res.flatMap(r => a.amounts.map(n => ({ id: RES_TILE[r], count: n, rank: n, w: 1 })))
       : (a.items || []).map((id, i) => ({ id, count: 1, rank: i, w: W ? Math.max(0, Number(W[i]) || 0) : 1 })).filter(x => this.g.data.items[x.id] && x.w > 0);
     if (!prizes.length) return null;
     let wi;
@@ -257,11 +287,14 @@ class ItemUse {
       shown.forEach((x, i) => { for (let k = 0; k <= n[i]; k++) tiles.push({ ...x }); });
     }
     for (let i = 0; tiles.length < slots; i++) tiles.push({ ...shown[i % shown.length] });
+    if (table){ for (let i = tiles.length - 1; i > 0; i--){ const j = Math.floor(rnd() * (i + 1)); [tiles[i], tiles[j]] = [tiles[j], tiles[i]]; } }
     tiles.sort((x, y) => y.rank - x.rank);
     const w = wheelPlaces(slots), per = [w[1], w[2], w[3]];
     const board = tiles.map((t, i) => ({ id: t.id, count: t.count, kind: i < per[0] ? 1 : i < per[0] + per[1] ? 2 : i < per[0] + per[1] + per[2] ? 3 : 4 }));
     for (let i = board.length - 1; i > 0; i--){ const j = Math.floor(rnd() * (i + 1)); [board[i], board[j]] = [board[j], board[i]]; }
-    return { board, won: board.find(t => t.id === won.id && t.count === won.count) };
+    // (the prize won's best tile: the grand place when it holds it)
+    const same = board.filter(t => t.id === won.id && t.count === won.count).sort((x, y) => x.kind - y.kind);
+    return { board, won: same[0], ...(table ? { table } : {}) };
   }
 
   // ---------- using an item from the inventory (shop.useGoods) ----------
@@ -279,8 +312,13 @@ class ItemUse {
 
     // Amulets: spin the wheel.
     if (/^player\.box\.gambling\.\d+$/.test(itemId)){
+      const own = this.g.rules.amulets?.[itemId];
+      // (one to watch, as the Aries Amulet: one at a time, watchSeconds apart, so none are fast opened: rules.amulets)
+      const watch = Number(own?.watchSeconds) || 0, last = this.watchAt.get(p.id);
+      if (watch > 0 && last != null && now >= last && now - last < watch * 1000) return [-40, `The wheel is still spinning. Watch it stop before you open another ${it.name}.`];
       this.items.take(p, itemId); out.items.add(itemId);
-      const own = this.g.rules.amulets?.[itemId], { board, won } = (own && this.amuletSpin(own, rnd)) || this.spin(rnd);
+      if (watch > 0) this.watchAt.set(p.id, now);
+      const { board, won } = (own && this.amuletSpin(own, rnd)) || this.spin(rnd);
       const res = WHEEL_RES[won.id];
       if (res){ c.res[res] = (c.res[res] || 0) + won.count; out.res = true; }
       else if (won.id === WHEEL_CENTS){ p.coins = (p.coins || 0) + won.count; out.coins = true; }

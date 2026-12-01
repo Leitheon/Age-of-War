@@ -1653,8 +1653,12 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       const spin = await c.call('shop.useGoods', { castleId: castle.id, itemId: 'player.box.gambling.3', num: 1 });
       const won = spin.itemBeans?.[0], board = spin.gamblingItemsBeans || [];
       const paidOut = /^player\.box\.gambling\.(food|wood|stone|iron|gold|medal\.10)$/.test(won?.id) ? !me.items[won.id] : me.items[won.id] >= won.count;
-      ok(spin.ok === 1 && board.length === 24 && board.filter(b => b.kind === 1).length === 1 && board.some(b => b.id === won.id && b.count === won.count) && paidOut,
-        `an Aries Amulet spins the Wheel of Fortune: 24 prizes, as on the live board, and one paid out (${won && G.data.items[won.id]?.name} x${won?.count})`);
+      // (the Aries Amulet's board is one of its prize tables: Fox, Dec 1 2026)
+      const ariesTables = G.itemUse.tableOdds(G.rules.amulets['player.box.gambling.3']), keyOf = t => `${t.id}*${t.count}`;
+      const oneTable = ariesTables.some(t => board.every(b => t.prizes.some(x => keyOf(x) === keyOf(b))));
+      ok(spin.ok === 1 && board.length === 24 && board.filter(b => b.kind === 1).length === 1 && board.some(b => b.id === won.id && b.count === won.count) && paidOut && oneTable,
+        `an Aries Amulet spins the Wheel of Fortune: 24 prizes from one of its tables, and one paid out (${won && G.data.items[won.id]?.name} x${won?.count})`);
+      G.itemUse.watchAt.clear();
       {
         // The amulets with their own prizes (rules.amulets; Fox, Nov 29 2026): each spins the wheel with only its prizes on
         // the board, and pays one (resources to the city, as the wheel's are). The Aries wheel has no Bronze Key.
@@ -1676,7 +1680,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           && p2.r.ok === 1 && pb.every(t => GUIDE.includes(t.id) && t.count === 1) && GUIDE.includes(pw2?.id) && (me.items[pw2.id] || 0) === (p2.i0[pw2.id] || 0) + 1
           && tb.every(t => [100000, 150000, 200000, 250000].includes(t.count)) && key === 0
           && /5,000, 10,000, 15,000, 20,000 or 25,000 food\. Found in battles won at lakes, grasslands and swamps/.test(G.data.items['player.box.gambling.8'].desc),
-          `the Virgo, Aquarius, Taurus and Pisces Amulets spin their own prizes (Virgo: ${vw?.count} food; Pisces: ${pw2 && G.data.items[pw2.id]?.name}); the Aries wheel never offers a Bronze Key`);
+          `the Virgo, Aquarius, Taurus and Pisces Amulets spin their own prizes (Virgo: ${vw?.count} food; Pisces: ${pw2 && G.data.items[pw2.id]?.name}); the shared wheel never offers a Bronze Key`);
         // Aquarius and Taurus, the amulets of any resource, give gold too (Fox, Nov 29 2026), paid to the city as the
         // wheel's gold is. Aquarius has 25 prizes for 24 tiles: the board shows the one won and 23 of the others.
         const goldOf = id => { give(id, 1); const g0 = city.res.gold, out = G.itemUse.use(me, city, id, Date.now(), () => 0.999); return { out, paid: Math.round(city.res.gold - g0) }; };
@@ -1710,20 +1714,76 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           `the Pisces Amulet gives Guidelines by weight (${GUIDE.map(id => `${G.data.items[id].name.replace(' Guidelines', '')} ${pct(id).toFixed(2)}%`).join(', ')}); its wheel has 13 Beginner tiles and one Ultimate, the grand prize; its text gives the odds`);
       }
       {
+        // The Aries Amulet's prize tables (Fox, Dec 1 2026: "an even chance to roll one of the following loot tables",
+        // each prize's "1 in N" its weight, 1/N, out of its table's: "the rough rate I am looking for").
+        const A = G.rules.amulets['player.box.gambling.3'], odds = G.itemUse.tableOdds(A);
+        const N = 120000, tables = {}, won = {};
+        let boards = true;
+        for (let k = 0; k < N; k++){
+          const r = G.itemUse.amuletSpin(A, Math.random); tables[r.table] = (tables[r.table] || 0) + 1;
+          const t = odds.find(x => x.name === r.table), key = `${r.table}|${r.won.id}*${r.won.count}`; won[key] = (won[key] || 0) + 1;
+          if (k < 400){
+            const rare = [...t.prizes].sort((x, y) => x.pct - y.pct)[0];
+            boards = boards && r.board.length === 24 && r.board.includes(r.won) && r.board.filter(x => x.kind === 1).length === 1
+              && r.board.every(b => t.prizes.some(x => x.id === b.id && x.count === b.count))
+              && t.prizes.every(x => r.board.some(b => b.id === x.id && b.count === x.count) || t.prizes.length > 24)
+              && t.prizes.filter(x => x.pct === rare.pct).some(x => { const g = r.board.find(b => b.kind === 1); return g.id === x.id && g.count === x.count; });
+          }
+        }
+        const even = odds.every(t => Math.abs((tables[t.name] || 0) / N - 1 / 6) < 0.01);
+        // each prize near its chance: the table's share times its own (common ones within 10%, rare ones within a few spins)
+        const bad = [];
+        for (const t of odds){ const n = tables[t.name] || 0;
+          for (const x of t.prizes){ const want = n * x.pct / 100, got = won[`${t.name}|${x.id}*${x.count}`] || 0;
+            if (Math.abs(got - want) > Math.max(5 * Math.sqrt(want), 3)) bad.push(`${t.name} ${G.data.items[x.id]?.name} ${x.count}: ${got} for ${want.toFixed(1)}`); } }
+        const pctOf = (tn, id, count = 1) => odds.find(t => t.name === tn)?.prizes.filter(x => x.id === id && x.count === count).reduce((s, x) => s + x.pct, 0) || 0;
+        const res1m = ['food', 'wood', 'stone', 'iron'].reduce((s, r) => s + pctOf('Resources', `player.box.gambling.${r}`, 1000000), 0);
+        const exact = odds.length === 6 && odds.map(t => t.name).join() === 'Troop Banners,Resources,Speed Ups,Hero Items,General Items,Support Items'
+          && odds.map(t => t.prizes.length).join() === '6,17,7,12,17,14'
+          && Math.abs(pctOf('Troop Banners', 'player.grank.catapult.a') - 100 / 1000 / 1.073) < 0.001 && Math.abs(res1m - 100 / 1.082) < 0.001
+          && Math.abs(pctOf('Resources', 'player.box.gambling.gold', 10000000) - 100 / 500 / 1.082) < 0.001
+          && pctOf('Hero Items', 'enhanced.star.1', 100) > 2 && pctOf('Hero Items', 'enhanced.star.2', 50) > 2 && Math.abs(pctOf('Hero Items', 'player.experience.1.b') * 2 - pctOf('Hero Items', 'player.experience.1.a')) < 1e-9;
+        // Paying out: 2,500,000 iron to the city; 100 Delicate gems; a Catapults Battalion to the items.
+        const payOf = async (w) => { G.itemUse.watchAt.clear(); const realA = G.itemUse.amuletSpin; G.itemUse.amuletSpin = () => ({ board: [w], won: w, table: 'x' });
+          give('player.box.gambling.3', 1); const i0 = me.items[w.id] || 0, r0 = city.res.iron;
+          const r = await c.call('shop.useGoods', { castleId: castle.id, itemId: 'player.box.gambling.3', num: 1 }); G.itemUse.amuletSpin = realA;
+          return { ok: r.ok === 1, items: (me.items[w.id] || 0) - i0, iron: Math.round(city.res.iron - r0) }; };
+        const iron = await payOf({ id: 'player.box.gambling.iron', count: 2500000, kind: 2 }), gems = await payOf({ id: 'enhanced.star.1', count: 100, kind: 4 }),
+          cat = await payOf({ id: 'player.grank.catapult.a', count: 1, kind: 1 });
+        ok(even && !bad.length && boards && exact && iron.ok && Math.abs(iron.iron - 2500000) <= 5 && iron.items === 0 && gems.items === 100 && cat.items === 1
+          && /one of six tables, each as likely: Troop Banners, Resources, Speed Ups, Hero Items, General Items or Support Items\. Each one is spun on its own: no Fast Open\./.test(G.data.items['player.box.gambling.3'].desc),
+          `the Aries Amulet rolls one of six prize tables, each as likely (${odds.map(t => `${t.name} ${((tables[t.name] || 0) / N * 100).toFixed(1)}%`).join(', ')}), then a prize by its 1 in N`
+          + ` (Catapults Battalion ${pctOf('Troop Banners', 'player.grank.catapult.a').toFixed(3)}% of Troop Banners, 1,000,000 of a resource ${res1m.toFixed(1)}% of Resources); its board is that table's, the rarest prize in the grand place; resources go to the city, 100 gems and battalions to the items${bad.length ? ': ' + bad.slice(0, 4).join('; ') : ''}`);
+        // No Fast Open (Fox, Dec 1 2026: "They must watch the amulet spin"): one at a time, watchSeconds apart.
+        G.itemUse.watchAt.clear(); give('player.box.gambling.3', 2); give('player.box.gambling.8', 2);
+        const n0 = me.items['player.box.gambling.3'];
+        const s1 = await c.call('shop.useGoods', { castleId: castle.id, itemId: 'player.box.gambling.3', num: 1 });
+        const s2 = await c.call('shop.useGoods', { castleId: castle.id, itemId: 'player.box.gambling.3', num: 1 });
+        const v1 = await c.call('shop.useGoods', { castleId: castle.id, itemId: 'player.box.gambling.8', num: 1 }), v2 = await c.call('shop.useGoods', { castleId: castle.id, itemId: 'player.box.gambling.8', num: 1 });
+        const n1 = me.items['player.box.gambling.3'];
+        G.itemUse.watchAt.set(me.id, Date.now() - 4100);
+        const s3 = await c.call('shop.useGoods', { castleId: castle.id, itemId: 'player.box.gambling.3', num: 1 });
+        G.itemUse.watchAt.clear();
+        const wel = G.welcomeJs();
+        ok(s1.ok === 1 && s2.ok < 0 && /still spinning/.test(s2.errorMsg) && v1.ok === 1 && v2.ok === 1 && n1 === n0 - 1 && s3.ok === 1 && me.items['player.box.gambling.3'] === n0 - 2
+          && /window\.AOW_WATCH_AMULETS=\["player\.box\.gambling\.3"\];/.test(wel),
+          `an Aries Amulet can't be opened again until its spin is done ("${s2.errorMsg}"), so none are fast opened; other amulets can be; the web client is told which (no Fast Open)`);
+      }
+      {
         // Like the live boards: 1,000,000 of a resource, cents and gear materials by 5 turn up.
         const seen = new Set(); let full = true;
         for (let i = 0; i < 60; i++){ const b = G.itemUse.spin().board; full = full && b.length === 24 && b.every(x => G.data.items[x.id]); b.forEach(x => seen.add(`${x.id}*${x.count}`)); }
         ok(full && seen.has('player.box.gambling.food*1000000') && [...seen].some(k => /^player\.box\.gambling\.medal\.10\*(10|30|100)$/.test(k)) && seen.has('equipment.tech.upgrade.4*5'),
           'wheel boards always fill all 24 tiles and include resources by 1,000,000, cents and materials by 5');
         // Winning resources pays the city; winning cents pays coins. Neither lands in the inventory.
-        const real = G.itemUse.spin, food0 = city.res.food, coins0 = me.coins;
-        G.itemUse.spin = () => { const w = { id: 'player.box.gambling.food', count: 1000000, kind: 3 }; return { board: [w], won: w }; };
+        const real = G.itemUse.spin, realA = G.itemUse.amuletSpin, food0 = city.res.food, coins0 = me.coins;
+        G.itemUse.spin = G.itemUse.amuletSpin = () => { const w = { id: 'player.box.gambling.food', count: 1000000, kind: 3 }; return { board: [w], won: w }; };
         give('player.box.gambling.3', 1);
         const fw = await c.call('shop.useGoods', { castleId: castle.id, itemId: 'player.box.gambling.3', num: 1 });
-        G.itemUse.spin = () => { const w = { id: 'player.box.gambling.medal.10', count: 30, kind: 4 }; return { board: [w], won: w }; };
-        give('player.box.gambling.3', 1);
+        G.itemUse.spin = G.itemUse.amuletSpin = () => { const w = { id: 'player.box.gambling.medal.10', count: 30, kind: 4 }; return { board: [w], won: w }; };
+        give('player.box.gambling.3', 1); G.itemUse.watchAt.clear();
         const cw = await c.call('shop.useGoods', { castleId: castle.id, itemId: 'player.box.gambling.3', num: 1 });
-        G.itemUse.spin = real;
+        G.itemUse.spin = real; G.itemUse.amuletSpin = realA; G.itemUse.watchAt.clear();
         ok(fw.ok === 1 && cw.ok === 1 && city.res.food - food0 > 990000 && me.coins - coins0 === 30 && !me.items['player.box.gambling.food'] && !me.items['player.box.gambling.medal.10'],
           'a wheel win of 1,000,000 food goes to the city and 30 cents to your coins');
         // An item whose icon the art server doesn't have is kept off the wheel (it would show as a blank tile).
@@ -1732,8 +1792,9 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         ok(!speaker && G.art.has('images/items/laba.png'), 'items without an icon are left off the wheel');
       }
       const today = await c.call('gamblingranking.getGamblingRankingToday', { pageNo: 1, pageSize: 10 });
-      // (3 Aries spins and the Virgo, Aquarius, Pisces, gold Aquarius and gold Taurus Amulets', which count as spins too)
-      ok(today.gamblingRankingBeans[0]?.playerName === 'Tester' && today.gamblingRankingBeans[0].count === 8, 'the Wheel of Fortune billboard counts the spins, the other amulets\' too');
+      // (3 Aries spins and the Virgo, Aquarius, Pisces, gold Aquarius and gold Taurus Amulets', which count as spins too;
+      // and the Aries tables' 3 paid and 2 watched, and 2 more Virgo)
+      ok(today.gamblingRankingBeans[0]?.playerName === 'Tester' && today.gamblingRankingBeans[0].count === 15, `the Wheel of Fortune billboard counts the spins, the other amulets' too (${today.gamblingRankingBeans[0]?.count})`);
 
       // Chests with listed contents.
       give('hero.compensation.package.lv1');
