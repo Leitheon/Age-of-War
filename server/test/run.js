@@ -4600,6 +4600,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           ok(al && /limited to 1 member/.test(applied?.[1] || '') && /limited to 1 member/.test(invited?.[1] || '') && /limited to 1 member/.test(joined?.[1] || '') && limitShown === 1
             && Array.isArray(pact) && /kept/.test(pact[1]) && keptItem === 1 && stillTwo && liftedLimit > 1 && !Array.isArray(nowJoins),
             `alliances of one: applying, inviting and joining are refused ("${joined?.[1]}"), a Ritual of Pact is kept unused, nobody already in an alliance is put out, and memberCap 0 lifts it`);
+          ok(require('../src/rules').DEFAULTS.alliances.memberCap === 3, 'alliances hold up to 3 members by default (Fox, Dec 1 2026: "increase the alliance member limit to 3")');
         }
         // Gifts to everyone (gifts.js; Fox, Nov 28 2026: a holiday chest for every player, and for those who join in the
         // next 30 days): every lord gets it at once with a System mail, a lord founded later gets it as he starts, each

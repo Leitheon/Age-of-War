@@ -344,8 +344,8 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   is good (once, within 5 minutes) before making the account. A script that skips the form, or a failed or expired
   check, is refused with a plain message, and noted under Activity, Refused sign-ups. If Cloudflare can't be
   reached, sign-ups wait rather than go through unchecked. On the server's own computer (localhost) it's skipped.
-- **Alliances of one, for now** (`rules.alliances.memberCap`, 1): while the playerbase is small nobody can apply to,
-  be invited to or join an alliance, whatever its Embassy or a Ritual of Pact (which is kept, not used up); nobody
+- **Alliances of three, for now** (`rules.alliances.memberCap`, 3; 1 before 0.1.143): while the playerbase is small
+  no alliance takes a fourth member, whatever its Embassy or a Ritual of Pact (which is kept, not used up); nobody
   already in one is put out. Set `memberCap` to 0 in `data/rules.json` to go back to the usual limits.
 - **Gifts to everyone** (the admin page's Gifts tab): sends an item, so many of each, to every lord at once (each
   finds it in My Items, with a mail in his System box), and to every lord founded for up to 90 days after (30 by

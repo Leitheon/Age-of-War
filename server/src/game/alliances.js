@@ -56,7 +56,7 @@ class Alliances {
   // 10 a level of the Host's best Embassy (at most 100); a Ritual of Pact makes it 100 ("Instantly increase alliance
   // member limit to 100"), and the Advanced, Premium and Ultimate ones 1,000 for 15, 30 or 90 days.
   // rules.alliances.memberCap (Fox, Nov 28 2026: "for now, since the playerbase will be small, limit alliances to only
-  // 1 person"): a limit nothing raises, Embassy or Ritual of Pact; null or 0 lifts it. Nobody already in an alliance is
+  // 1 person"; 3 from Dec 1 2026): a limit nothing raises, Embassy or Ritual of Pact; null or 0 lifts it. Nobody already in an alliance is
   // put out by it: it only stops anyone more from joining.
   cap(){ const c = Number(this.rules.memberCap); return c > 0 ? Math.floor(c) : 0; }
   capNote(){ const c = this.cap(); return `Alliances are limited to ${c} member${c === 1 ? '' : 's'} on this server for now${c === 1 ? ': nobody can join one' : ''}.`; }
