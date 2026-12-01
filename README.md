@@ -205,6 +205,12 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the limit an hour (`populationFallHours`, 5; it fell or grew by half the gap an hour before 0.1.144);
   the mayor's politics makes it grow 1% faster for every whole 10 points (`rules.populationGrowthMayor`,
   `populationGrowthMayorStep`), not fall faster; Opportunist's Plague slows it.
+- **Field workers** (`rules.fieldWorkersPerLevel`, 50): every resource field needs 50 workers a level whatever its kind
+  (500 at level 10, 900 at 18), but no more than the four kinds' average at that level, so levels 1 to 5 need what
+  they did on average (16, 49, 98, 163, 244); its window shows it. The client's numbers ran to 1,710 for a level 18
+  farm and 4,275 for an iron mine.
+- **The mayor raises the population limit** (`rules.populationLimitMayor`, 1): 1% for every whole 10 politics, as he
+  speeds growth (a 1,200 politics mayor: +120%); growth is a share of the limit, so the two multiply.
 - **Boost Population** (Town Hall, Pacify People): adds 10% of the city's population limit at once, up to the limit
   (`rules.boostPopulationShare`; live 5%), with the same 15 minute wait as the other comfort actions.
 - **Population tooltip** (web client city bar): current population, limit (Cottages), labour force, idle and growth

@@ -3796,7 +3796,17 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         ok(mp?.value === Math.round(d3.produce * L.speed) && mp.next === Math.round(d4.produce * L.speed) && mc?.value === Math.round(d3.limit * stock) && mc.next === Math.round(d4.limit * stock)
           && tp?.value === Math.round(d10.produce * L.speed) && tp.next === null && tc?.value === Math.round(d10.limit * stock) && tc.next === null && !st(others, 'Base production per hour')
           && js.includes('(G(A)||(A==null?void 0:A.ok)===-57)&&j({up:G(A)?A.conditionBean||null:null'),
-          `a resource field's window shows its base production and production cap, now and at the next level (Farm 3: ${mp?.value} → ${mp?.next} an hour, cap ${mc?.value} → ${mc?.next}; at the top, its own only)`); }
+          `a resource field's window shows its base production and production cap, now and at the next level (Farm 3: ${mp?.value} → ${mp?.next} an hour, cap ${mc?.value} → ${mc?.next}; at the top, its own only)`);
+        // Fields need 50 workers a level, every kind alike, at most the kinds' average (Fox, Dec 1 2026: "Make each field
+        // need 50 workers per level"): levels 1-5 the average, then 300 ... 900 at 18; the window says it.
+        const wk = t => [1, 3, 5, 6, 10, 18].map(lv => L.workersOf(t, lv)).join(), mw = st(mid, 'Workers needed'), tw = st(top, 'Workers needed');
+        const same = [4, 5, 6, 7].every(t => wk(t) === '16,98,244,300,500,900');
+        const fc = { buildings: { 1001: { typeId: 7, level: 18 }, 1002: { typeId: 6, level: 18 }, 1003: { typeId: 5, level: 10 }, 1004: { typeId: 31, level: 10 } } };
+        const labour = L.fieldsOf(fc), need = L.workNeeded(fc);
+        const was = G.rules.fieldWorkersPerLevel; G.rules.fieldWorkersPerLevel = 0; const client = wk(6), clientNeed = L.workNeeded(fc); G.rules.fieldWorkersPerLevel = was;
+        ok(same && mw?.value === 98 && mw.next === 163 && tw?.value === 500 && tw.next === null && labour.food.labour === 900 && labour.iron.labour === 900 && labour.stone.labour === 500 && need === 2300
+          && client === '25,150,375,525,1375,4275' && clientNeed === 1710 + 4275 + 1100,
+          `every resource field needs 50 workers a level (300 at level 6, 500 at 10, 900 at 18) but no more than the four kinds' average below that (16, 98, 244 at levels 1, 3, 5), shown on its window (Farm 3: ${mw?.value} → ${mw?.next}); without the rule, the client's (an Ironmine ${client})`); }
       { // Fox (Nov 30 2026): "If a building has an applicable bonus, it should be displayed on its window like the resource fields do".
         const S = G.buildingStats, R = G.rules, at = (typeId, level, top = false) => S.of(city, me, { typeId, level }, top), fx = (s, n) => (s?.effects || []).find(e => e.name === n);
         const is = (e, value, next, unit) => !!e && e.value === value && e.next === next && (e.unit || undefined) === unit;
@@ -4777,13 +4787,14 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           const grown = [at(0.5), at(1), at(2), at(3)];
           // the mayor's politics: 1% faster growth a whole 10 points (Fox, Dec 1 2026), not a faster fall
           const mh = G.logic.hooks.mayor; G.logic.hooks.mayor = (c, k) => (k === 'points:pol' ? 257 : mh(c, k));
-          const fast = at(1), zd = { ...pz, res: { ...pc.res }, resAt: 0, pop: mx * 2 }; G.logic.settle(zd, { techs: {}, items: {} }, 3600000); const fell = mx * 2 - zd.pop;
+          // (and raises the limit as much: Fox, Dec 1 2026: "apply the mayor bonus to population max and growth")
+          const fast = at(1), mxMayor = G.logic.popMax(pz), zd = { ...pz, res: { ...pc.res }, resAt: 0, pop: mx * 3 }; G.logic.settle(zd, { techs: {}, items: {} }, 3600000); const fell = mx * 3 - zd.pop;
           G.logic.hooks.mayor = mh; G.logic.speed = sp0;
           const pub = path.join(__dirname, '..', 'public'), js = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
           ok(up.populationGrowth === want && up.populationGrowth > 0 && down.populationGrowth === -Math.round(Math.min(1000, stepDown)) && flat.populationGrowth === 0
-            && Math.abs(grown[0] - mx / 4) < 1 && Math.abs(grown[1] - mx / 2) < 1 && Math.abs(grown[2] - mx) < 1 && Math.abs(grown[3] - mx) < 1 && Math.abs(fast - mx / 2 * 1.25) < 1 && Math.abs(fell - mx / 5) < 1 && up.maxPopulation === G.logic.popMax(pc)
+            && Math.abs(grown[0] - mx / 4) < 1 && Math.abs(grown[1] - mx / 2) < 1 && Math.abs(grown[2] - mx) < 1 && Math.abs(grown[3] - mx) < 1 && mxMayor === Math.floor(mx * 1.25) && Math.abs(fast - mxMayor / 2 * 1.25) < 1 && Math.abs(fell - mxMayor / 5) < 1 && up.maxPopulation === G.logic.popMax(pc)
             && js.includes('["Current",_e(ke(o.curPopulation))],["Limit",_e(ke(o.maxPopulation))],["Labour force",') && js.includes('["Growth / h",vn(ke(o.populationGrowth))]'),
-            `the population tooltip shows current, limit, labour force, idle and growth an hour (${up.populationGrowth} below where it settles, ${down.populationGrowth} above, ${flat.populationGrowth} there); from 0 the population grows by half the limit an hour, to it in 2 hours (${grown.map(Math.round).join(', ')} of ${mx} after 0.5, 1, 2 and 3), and falls by a fifth of it an hour, 25% faster with a 257 politics mayor (${Math.round(fast)} in the first hour)`);
+            `the population tooltip shows current, limit, labour force, idle and growth an hour (${up.populationGrowth} below where it settles, ${down.populationGrowth} above, ${flat.populationGrowth} there); from 0 the population grows by half the limit an hour, to it in 2 hours (${grown.map(Math.round).join(', ')} of ${mx} after 0.5, 1, 2 and 3), and falls by a fifth of it an hour, 25% faster with a 257 politics mayor, whose limit is 25% higher too (${mxMayor} for ${mx}; ${Math.round(fast)} in the first hour)`);
         }
         { // Hero stats to 2 decimal places (Fox, Dec 1 2026: the hero window showed Attack 115.5399999999): the client's sum
           // of base and gear (ja) rounds to 2 places; with a buff it was already whole points.

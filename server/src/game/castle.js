@@ -37,7 +37,18 @@ class CastleLogic {
   typeName(typeId){ return this.data.buildings[typeId]?.name || 'Building'; }
 
   // ---------- economy ----------
-  workNeeded(c){ let w = 0; for (const b of Object.values(c.buildings)) if (b.level > 0){ const d = this.levelData(b.typeId, b.level); if (d) w += d.workPeople; } return w; }
+  workNeeded(c){ let w = 0; for (const b of Object.values(c.buildings)) if (b.level > 0) w += this.workersOf(b.typeId, b.level); return w; }
+  // Workers a building needs at a level. A resource field (rules.fieldWorkersPerLevel; Fox, Dec 1 2026: "Make each field
+  // need 50 workers per level"): that many a level whatever its kind, but never more than the four kinds' average at
+  // that level, so levels 1 to 5 need what they did on average (16, 49, 98, 163, 244) and a new city can still staff
+  // its fields; 0 or null: the client's numbers (a farm 550 at level 10, an iron mine 1,375).
+  workersOf(typeId, level){
+    const d = this.levelData(typeId, level); if (!d?.workPeople) return 0;
+    const per = Number(this.rules.fieldWorkersPerLevel) || 0;
+    if (!(per > 0) || !FIELD_RES[typeId]) return d.workPeople;
+    const avg = Object.keys(FIELD_RES).reduce((s, t) => s + (this.levelData(Number(t), level)?.workPeople || 0), 0) / 4;
+    return Math.min(Math.round(avg), per * level);
+  }
   // Where the population settles: the limit times (100 - tax rate)% (rules.populationCapByTax).
   popTarget(c){ const max = this.popMax(c); return this.rules.populationCapByTax === false ? max : max * (1 - Math.min(100, Math.max(0, c.taxRate || 0)) / 100); }
   // How much the population changes over the next hour (settle's growth toward popTarget; negative when it shrinks):
@@ -57,12 +68,23 @@ class CastleLogic {
   // How fast, against the usual: the mayor's politics speeds growth (rules.populationGrowthMayor % for every whole
   // populationGrowthMayorStep points: 1% a 10), Opportunist's Plague slows it either way.
   popPace(c, now, up = true){
-    const pol = up ? Math.floor(this.hooks.mayor?.(c, 'points:pol') || 0) : 0, per = Math.max(1, Number(this.rules.populationGrowthMayorStep) || 10);
-    const mayor = 1 + Math.floor(pol / per) * (Number(this.rules.populationGrowthMayor) || 0) / 100;
+    const mayor = up ? 1 + this.mayorPopPct(c, this.rules.populationGrowthMayor) / 100 : 1;
     return mayor * (this.hooks.plagued?.(c, now) ? 0.9 : 1);
   }
-  // 50 plus what the Cottages hold (live: 20 level 8 Cottages, 3,600 each, show a limit of 72,050).
-  popMax(c){ let m = 0; for (const b of Object.values(c.buildings)) if (b.typeId === TYPE.COTTAGE && b.level > 0) m += this.levelData(b.typeId, b.level).limit; return (this.rules.populationBase ?? 50) + m; }
+  // The mayor's politics as a population bonus, in %: pct for every whole populationGrowthMayorStep points.
+  mayorPopPct(c, pct){
+    const n = Number(pct) || 0; if (!n) return 0;
+    const pol = Math.floor(this.hooks.mayor?.(c, 'points:pol') || 0), per = Math.max(1, Number(this.rules.populationGrowthMayorStep) || 10);
+    return Math.floor(pol / per) * n;
+  }
+  // 50 plus what the Cottages hold (live: 20 level 8 Cottages, 3,600 each, show a limit of 72,050), raised by the
+  // mayor's politics (rules.populationLimitMayor % a populationGrowthMayorStep points; Fox, Dec 1 2026: "apply the
+  // mayor bonus to population max and growth": 1% a 10, as growth, which it speeds too, so the two multiply).
+  popMax(c){
+    let m = 0; for (const b of Object.values(c.buildings)) if (b.typeId === TYPE.COTTAGE && b.level > 0) m += this.levelData(b.typeId, b.level).limit;
+    const base = (this.rules.populationBase ?? 50) + m, pct = this.mayorPopPct(c, this.rules.populationLimitMayor);
+    return pct ? Math.floor(base * (1 + pct / 100)) : base;
+  }
   // Live (Fox's captures, all 19 cities): 10,000 plus the fields' limits, which Stockpile raises 10% a level ("enhances
   // the capacity of Warehouses and resource stockpiles"), so twice their limits at Stockpile 10.
   capacity(c, p, res){
@@ -102,7 +124,7 @@ class CastleLogic {
     const f = { food: { labour: 0, base: 0 }, wood: { labour: 0, base: 0 }, stone: { labour: 0, base: 0 }, iron: { labour: 0, base: 0 } };
     for (const b of Object.values(c.buildings)){
       const res = FIELD_RES[b.typeId];
-      if (res && b.level > 0){ const d = this.levelData(b.typeId, b.level); f[res].labour += d.workPeople; f[res].base += d.produce; }
+      if (res && b.level > 0){ const d = this.levelData(b.typeId, b.level); f[res].labour += this.workersOf(b.typeId, b.level); f[res].base += d.produce; }
     }
     return f;
   }
@@ -261,6 +283,8 @@ class CastleLogic {
     return { effects: [
       { name: 'Base production per hour', value: prod(cur), next: nxt ? prod(nxt) : null },
       { name: 'Production cap', value: cap(cur), next: nxt ? cap(nxt) : null },
+      // (what it takes from the population: workersOf)
+      { name: 'Workers needed', value: this.workersOf(b.typeId, b.level), next: nxt ? this.workersOf(b.typeId, b.level + 1) : null },
     ] };
   }
   // The highest level a building can reach in city c: 10, but resource fields in a Historic City go to its own

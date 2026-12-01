@@ -93,6 +93,14 @@ const DEFAULTS = {
   // an hour (it slowed as it neared the level).
   populationGrowthHours: 2,
   populationFallHours: 5,
+  // The mayor's politics raises the population limit too, populationLimitMayor % for every whole
+  // populationGrowthMayorStep points (Fox, Dec 1 2026: "apply the mayor bonus to population max and growth"): a 1,200
+  // politics mayor, +120%. 0: none (castle.popMax).
+  populationLimitMayor: 1,
+  // Workers a resource field needs: this many a level, every kind alike, at most the kinds' average at that level
+  // (Fox, Dec 1 2026: "Make each field need 50 workers per level": a level 18 field 900; castle.workersOf). 0: the
+  // client's numbers, by kind.
+  fieldWorkersPerLevel: 50,
   populationGrowthPerHour: 0.5,
   // The mayor's politics speeds the growth (not a fall): populationGrowthMayor % for every whole populationGrowthMayorStep
   // points (Fox, Dec 1 2026: "The mayor bonus can go in increments of 10, with each 10 politics giving 1% population
