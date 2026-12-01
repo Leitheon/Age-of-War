@@ -165,10 +165,11 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   (`/gift?id=`) shows as a card in Discord; another lord who opens it collects the game's own pack for that story
   (the Facebook food, lumber, stone, iron and troop packs sized by the sharer's title, and nine others; for a new
   title, rank or city, Bonus Reward packs of all five resources, Minor to Major by title: 10 of them at Civilian and
-  Knight, 3 from Baronet up) into his items, on the page when signed in or in the game after signing in from it. A lord makes 5 stories a day; a
-  link gives 10 gifts for 24 hours, a lord collects 10 a day, never his own or from the sharer's network or browser
+  Knight, 3 from Baronet up) into his items, on the page when signed in or in the game after signing in from it. A lord makes 5 stories a day (a new title or rank always makes one and doesn't count; one the limit stops is in
+  server.log); a link gives 10 gifts for 24 hours, a lord collects 10 a day, never his own or from the sharer's network or browser
   (`rules.gifts`). The admin page's Gifts tab makes a link too: any item, any number, for the first lords to open it,
-  for up to 90 days (to replace a lost reward or give a prize).
+  for up to 90 days (to replace a lost reward or give a prize). A lord's admin page lists his gift links (what made
+  each, its gift, who collected it) and can make his title's or rank's link again.
 - **Items bought as they're used** (the Award Hero window's books and medals, speed-ups, a Merchant Fleet) cost their gold shop price
   from the lord's cities (with `rules.noCents`; they were bought with leftover cents, so free); the window says the
   price, and without the gold, what it costs.
