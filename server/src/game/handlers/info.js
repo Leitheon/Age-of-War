@@ -10,6 +10,12 @@ module.exports = (game, H) => {
       // Productivity = productionCapacity (the fields' output), Basic Production = that x rate x staffing, Providence
       // = naturalPercentage, and the Technology, Hero, Valley and Items rows = each "percentage" x rate x staffing.
       const x = r.detail[k], amount = pct => Math.round(x.capacity * (pct || 0) / 100 * speed);
+      // The web client's Production tab (Town Hall) shows the bonuses as what they are, percentages, and works out
+      // what each adds from the base output; the natural output is an amount there (Fox, Nov 30 2026: "I think there
+      // might be a UI bug in the production UI in the town hall. The numbers look off": it showed these amounts as %).
+      if (conn.web) return { typeid, basicOutput: Math.round(x.basic * speed), naturalPercentage: Math.round(x.natural * speed), technologicalPercentage: x.tech || 0, heroPercentage: x.hero || 0,
+        fieldPercentage: x.field || 0, cimeliaPercentage: x.item || 0, armyPercentage: 0, commenceRate: rate[k], commenceDemands: x.workers, maxLabour: x.labour,
+        productionCapacity: Math.round(x.capacity * speed), totalOutput: Math.round((r[k] - (r.tribute?.[k] || 0)) * speed) };
       return { typeid, basicOutput: Math.round(x.basic * speed), naturalPercentage: Math.round(x.natural * speed), technologicalPercentage: amount(x.tech), heroPercentage: amount(x.hero), fieldPercentage: amount(x.field),
         cimeliaPercentage: amount(x.item), armyPercentage: 0, commenceRate: rate[k], commenceDemands: x.workers, maxLabour: x.labour,
         productionCapacity: Math.round(x.capacity * speed), totalOutput: Math.round((r[k] - (r.tribute?.[k] || 0)) * speed) };

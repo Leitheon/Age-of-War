@@ -16,6 +16,7 @@ const { centsRate } = require('./nocents');
 // only once those are met (a technology's quest once the Academy can research it, and so on).
 
 const world = require('./world');
+const { ATTAIN } = require('./effort');   // (the Attain Achievement quests' points, prestige and gold)
 const B = { COTTAGE: 1, BARRACKS: 2, WAREHOUSE: 3, SAWMILL: 4, QUARRY: 5, IRONMINE: 6, FARM: 7, STABLE: 20, INN: 21, FORGE: 22, MARKET: 23, RELIEF: 24,
   ACADEMY: 25, WORKSHOP: 26, FEAST: 27, EMBASSY: 28, RALLY: 29, BEACON: 30, TOWN_HALL: 31, WALLS: 32 };
 const MEDALS = ['hero.loyalty.1', 'hero.loyalty.2', 'hero.loyalty.3', 'hero.loyalty.4', 'hero.loyalty.5', 'hero.loyalty.6', 'hero.loyalty.7', 'hero.loyalty.8', 'hero.loyalty.9'];
@@ -243,7 +244,7 @@ function catalog(){
       [q(661, 'Stratagem', [flag('stratagemOther', 'Use a stratagem on another lord\'s city')], 'Cents*20', { needs: 'stratagem' })],
     ] },
     { typeId: 97, name: 'Achievement', description: 'Earn achievement points.', chains: [
-      [[100, 500, 5000], [500, 1000, 10000], [1000, 2000, 15000], [5000, 4000, 25000], [20000, 8000, 50000]].map(([n, pr, gold], i) =>
+      ATTAIN.map(([n, pr, gold], i) =>
         q(670 + i, 'Attain Achievement', [flag(`achievement${n}`, `${n.toLocaleString('en-US')} achievement points`)], `Prestige*${pr}, Gold*${gold}`, { needs: 'achievement' }))] },
     { typeId: 98, name: 'Uprising', description: 'Uprisings and commissions.', chains: [
       [q(680, 'Uprising', [flag('uprising', 'Perform an uprising')], 'War Horn*1, Corselet*1', { needs: 'uprising' })],

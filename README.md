@@ -182,6 +182,12 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   army; Beacon Tower what it shows of enemy marches; Town Hall outside plots and highest field level; Walls wall
   space and the defenders' range bonus; the Warehouse window its protected capacity at the next level (it said "max
   level" for every Warehouse). The Barracks only while `rules.trainingSpeedPerBarracksLevel` is set.
+- **Town Hall Production tab** (web client): each bonus as its percentage and what it adds an hour ("+1,200 (100%)"),
+  the natural output (100 an hour) as an amount; base output, natural output and the bonuses add up to the total
+  (`interior.getResourceProduceData` sends the web client percentages, the Flash client its amounts).
+- **Achievements tab** (web client): every category with its achievements, each one's progress, points and bonus,
+  the bonuses the lord has and the Attain Achievement rewards (`quest.getEffortList` with `branches`, `buffs` and
+  `rewards` for the web client).
 - **Starting resources**: a new lord's first city, a city built on a flat and a city founded with a city token start
   with 100,000 food, lumber, stone and iron (live: 5,000); gold as live (`rules.start`, `rules.buildCity.start`).
 - **Battle report subjects** are one line, just the outcome and the place for each side ("Victory at Hill Lv.2

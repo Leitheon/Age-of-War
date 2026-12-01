@@ -28,6 +28,14 @@ const CATS = [[1, 'Scouting'], [2, 'Troops Training'], [3, 'Enemy Killing'], [4,
 const TROOPS = [['peasants', 'Workers'], ['militia', 'Warriors'], ['scouter', 'Scouts'], ['pikemen', 'Pikemen'], ['swordsmen', 'Swordsmen'], ['archer', 'Archers'],
   ['lightCavalry', 'Cavalries'], ['heavyCavalry', 'Cataphracts'], ['carriage', 'Transporters', true], ['ballista', 'Ballistae', true], ['batteringRam', 'Battering Rams', true], ['catapult', 'Catapults', true]];
 const MEDALS = ['Cross', 'Rose', 'Lion', 'Honor', 'Courage', 'Wisdom', 'Freedom', 'Justice', 'Nation'];
+// What each bonus does, N its percent (a level: 5%, treasure 2%, wounded 1%), in the web client's words.
+const BONUS_WORDS = { gold: 'Gold income +N%', food: 'Food production +N%', wood: 'Lumber production +N%', stone: 'Stone production +N%', iron: 'Iron production +N%',
+  infantry: 'Infantry training cost -N%', cavalry: 'Cavalry training cost -N%', machine: 'Siege engine training cost -N%', build: 'Construction cost -N%',
+  grievance: 'Grievance fades N% faster', drops: 'Treasure from battles +N%', wounded: 'Troops wounded instead of killed +N%' };
+const STEP = k => (k === 'drops' ? 2 : k === 'wounded' ? 1 : 5);
+const KEY_OF = Object.fromEntries(Object.entries(BUFF).map(([k, t]) => [t, k]));
+// The Attain Achievement quests (quests.js): points, then the prestige and gold they give.
+const ATTAIN = [[100, 500, 5000], [500, 1000, 10000], [1000, 2000, 15000], [5000, 4000, 25000], [20000, 8000, 50000]];
 const RES = [['food', 'Food'], ['wood', 'Lumber'], ['stone', 'Stone'], ['iron', 'Iron'], ['gold', 'Gold']];
 
 // Every achievement: { id, cat, text, stat, n, pts, buff: [buffType, level] }.
@@ -138,7 +146,26 @@ class Effort {
       isFinish: done, isCard: false, islast: false, recommend: false, version: 1, targets: [{ name: a.text, finished: done }] };
   }
   summary(p){ const s = this.state(p); return { effortpoint: String(s.points), effortcomplete: String(Object.keys(s.done).length), effortlistbean: CATS.map(([id, name]) => ({ effortTypeid: id, effortListInfo: name })) }; }
+  // The web client's Achievements tab (Fox, Nov 30 2026: "The achievements tab is also not displaying all of the
+  // achievements properly"): it reads every category at once as a branch, { id, name, buff, tiers }, each tier
+  // { name, progress, goal, points, buff, done }; the bonuses the lord has (buffs, in words); and the Attain
+  // Achievement rewards (rewards: { points, prestige, gold, done }).
+  web(p){
+    const s = this.state(p), words = (k, lv) => BONUS_WORDS[k].replace('N', lv * STEP(k));
+    const branches = CATS.map(([id, name]) => {
+      const list = this.byCat.get(id), keys = [...new Set(list.filter(a => a.buff).map(a => KEY_OF[a.buff[0]]))];
+      const buff = keys.length ? 'Bonus: ' + keys.map(k => { const lv = this.level(p, BUFF[k]); return lv ? `${words(k, lv)} (level ${lv} of 5)` : `none yet (level 5: ${words(k, 5)})`; }).join('; ') : '';
+      const tiers = list.map(a => {
+        const done = !!s.done[a.id];
+        return { name: a.text, progress: done ? a.n : Math.min(this.value(p, a), a.n), goal: a.n, points: a.pts, buff: a.buff ? words(KEY_OF[a.buff[0]], a.buff[1]) : '', done };
+      });
+      return { id, name, buff, tiers };
+    });
+    const buffs = Object.keys(BUFF).map(k => [k, this.level(p, BUFF[k])]).filter(([, lv]) => lv > 0).map(([k, lv]) => words(k, lv));
+    const rewards = ATTAIN.map(([points, prestige, gold]) => ({ points, prestige, gold, done: s.points >= points }));
+    return { branches, buffs, rewards };
+  }
   category(p, cat){ return (this.byCat.get(Number(cat)) || []).map(a => this.bean(p, a)); }
 }
 
-module.exports = { Effort, EFFORT_BUFF: BUFF };
+module.exports = { Effort, EFFORT_BUFF: BUFF, ATTAIN };

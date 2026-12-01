@@ -1082,6 +1082,21 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
     ok(fields.fields.length === 1 && fields.fields[0].id === target, 'the valley is listed under your city');
     const prod2 = await c.call('interior.getResourceProduceData', { castleId: castle.id });
     ok(prod2.resourceProduceDataBean.some(b => b.fieldPercentage > 0), 'the valley raises production');
+    { // The web client's Production tab (Town Hall) gets the bonuses as percentages, the natural output as an amount, and
+      // shows what each bonus adds (Fox, Nov 30 2026: "The numbers look off"); the Flash client still gets amounts.
+      const G = srv.game, cc = srv.store.db.castles[castle.id], pl = srv.store.db.players[cc.playerId], got = [];
+      const wconn = { id: 'prod-web', web: true, player: pl, ip: 'test', closed: false, send: (cmd, data) => got.push({ cmd, data }), close(){} };
+      G.handle(wconn, 'interior.getResourceProduceData', { castleId: cc.id, packageId: 1 });
+      const web = got.find(x => x.cmd === 'interior.getResourceProduceData')?.data?.resourceProduceDataBean || [], r = G.logic.rates(cc, pl), sp = G.logic.speed, KEY = ['', 'food', 'wood', 'stone', 'iron'];
+      const BON = ['technologicalPercentage', 'heroPercentage', 'fieldPercentage', 'cimeliaPercentage'];
+      const rows = web.length === 4 && web.every(b => { const x = r.detail[KEY[b.typeid]], adds = BON.reduce((t, f) => t + Math.round(b.basicOutput * b[f] / 100), 0);
+        return b.technologicalPercentage === x.tech && b.fieldPercentage === x.field && b.heroPercentage === x.hero && b.cimeliaPercentage === x.item && b.naturalPercentage === Math.round(x.natural * sp)
+          && Math.abs(b.basicOutput + b.naturalPercentage + adds - b.totalOutput) <= 4; });
+      const fx = prod2.resourceProduceDataBean.find(b => b.fieldPercentage > 0), dx = fx && r.detail[KEY[fx.typeid]];
+      const pub = path.join(__dirname, '..', 'public'), js = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
+      ok(rows && web.some(b => b.fieldPercentage > 0) && fx && fx.fieldPercentage === Math.round(dx.capacity * dx.field / 100 * sp)
+        && js.includes('["naturalPercentage","Natural Output",!1],["technologicalPercentage","Tech Bonus",2]') && js.includes('if(f===2){const aowA=Math.round((Number(v.basicOutput)||0)*x/100)'),
+        `the web client's Production tab gets each bonus as a percentage (a valley's: ${web.find(b => b.fieldPercentage > 0)?.fieldPercentage}%), shows what it adds, and base, natural and bonuses add up to the total; the Flash client still gets amounts`); }
     const hstate = srv.game.heroes.find(srv.store.db.castles[castle.id], hero.id);
     ok(hstate.exp > 0 && hstate.status === 0, `the hero gained ${hstate.exp} experience and is free again`);
     // A flat can be conquered too (City Expansion: Conquering). Live, flats hold troops like valleys (a level 2 flat:
@@ -3427,6 +3442,19 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         && a395?.isFinish && a395.name === '10000/10000' && a395.description === 'Resource Production:IncFoodProduceEffortBuff/1' && a396 && !a396.isFinish && a396.name === '15000/100000'
         && rate1 - rate0 === 5 && troop1 === Math.round(troop0 / 100 * 0.95) * 100,
         'achievements count what the lord does (scouting, marching, kills, training, production); each done one gives its points, and the bonus levels raise production and cut troop costs');
+      { // The web client's Achievements tab reads every category at once (Fox, Nov 30 2026: "The achievements tab is also
+        // not displaying all of the achievements properly": it showed "No achievements.").
+        const got = [], wconn = { id: 'ach-web', web: true, player: me, ip: 'test', closed: false, send: (cmd, data) => got.push({ cmd, data }), close(){} };
+        G.handle(wconn, 'quest.getEffortList', { castleId: castle.id, packageId: 1 });
+        const w = got.find(x => x.cmd === 'quest.getEffortList')?.data || {}, rp = (w.branches || []).find(b => b.name === 'Resource Production');
+        const t395 = rp?.tiers.find(t => t.name === 'Produce 10,000 Food'), t396 = rp?.tiers.find(t => t.name === 'Produce 100,000 Food');
+        const total = (w.branches || []).reduce((n, b) => n + b.tiers.length, 0), doneN = (w.branches || []).reduce((n, b) => n + b.tiers.filter(t => t.done).length, 0);
+        const pub = path.join(__dirname, '..', 'public'), js = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
+        ok(w.branches?.length === 12 && w.branches[0].name === 'Scouting' && total === E.list.length && doneN === Object.keys(st.done).length && String(doneN) === w.effortcomplete
+          && t395?.done && t395.progress === 10000 && t395.goal === 10000 && t395.points === 10 && t395.buff === 'Food production +5%' && t396 && !t396.done && t396.progress === 15000 && t396.buff === 'Food production +10%'
+          && /Food production \+5% \(level 1 of 5\)/.test(rp.buff) && w.buffs.includes('Food production +5%') && w.rewards.length === 5 && w.rewards[0].points === 100 && w.rewards[0].prestige === 500 && w.rewards[0].gold === 5000
+          && list.branches === undefined && js.includes('H("quest.getEffortList",{castleId:n})') && js.includes('(x.branches||[]).length===0?t.jsx("div",{className:"q-msg",children:"No achievements."})'),
+          `the web client's Achievements tab gets all ${w.branches?.length} categories and ${total} achievements, each with its progress, points and bonus, the bonuses the lord has and the Attain Achievement rewards; the Flash client still gets its own list`); }
       // Domain: owning 2 cities cuts construction by 5%; points open the Achievement quests.
       st.done[367] = Date.now();
       const cost1 = L.condition(city, me, 1, 2).wood;
