@@ -8,7 +8,9 @@ module.exports = (game, H) => {
     return 0;
   };
   // Comfort, as the client describes it: 1 Disaster Relief (+5 loyalty, -15 grievance), 2 Praying (+25, -5),
-  // 3 Blessing (food = population limit, gold = 10% of it), 4 Population Raising (food = half the limit, +5% of the limit as people).
+  // 3 Blessing (food = population limit, gold = 10% of it), 4 Population Raising, "Boost Population" in the web client
+  // (food = half the limit, + rules.boostPopulationShare of the limit as people, up to it: 10%, Fox, Dec 1 2026; live 5%).
+  // All four share one cooldown (rules.pacifyCooldownMinutes).
   H['interior.pacifyPeople'] = (conn, d, cmd) => {
     const c = game.castleOr(conn, cmd, d.castleId); if (!c) return;
     const p = conn.player, max = game.logic.popMax(c), t = Number(d.typeId);
@@ -21,7 +23,7 @@ module.exports = (game, H) => {
     for (const [k, v] of Object.entries(cost)) c.res[k] -= v;
     if (t === 1){ c.loyalty = Math.min(100, (c.loyalty ?? 80) + 5); c.complaint = Math.max(0, (c.complaint || 0) - 15); }
     if (t === 2){ c.loyalty = Math.min(100, (c.loyalty ?? 80) + 25); c.complaint = Math.max(0, (c.complaint || 0) - 5); }
-    if (t === 4) c.pop = Math.min(max, c.pop + Math.floor(max * 0.05));
+    if (t === 4) c.pop = Math.max(c.pop, Math.min(max, c.pop + Math.floor(max * (Number(game.rules.boostPopulationShare) || 0.05))));
     game.store.touch(); game.reply(conn, cmd, {}); game.pushResources(c);
   };
   // Levy: 1 gold (10% of population), 2 food (population), 3 lumber (population), 4 stone (half), 5 iron (40%). Loyalty -20.

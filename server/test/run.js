@@ -2481,6 +2481,17 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
     const levy2 = await c.call('interior.taxation', { castleId: castle.id, typeId: 1 });
     ok(levy2.ok === -34, 'and has a cooldown');
     ok((await c.call('interior.pacifyPeople', { castleId: castle.id, typeId: 2 })).ok === 1, 'Comfort works');
+    {
+      // Boost Population: 10% of the population limit at once (Fox, Dec 1 2026), up to the limit; the same 15 minutes.
+      const city = G.db.castles[castle.id], keep = { pop: city.pop, food: city.res.food, cd: { ...(city.cooldowns || {}) } }, max = G.logic.popMax(city);
+      delete city.cooldowns.pacify; city.pop = 0; city.res.food = max * 2;
+      const b1 = await c.call('interior.pacifyPeople', { castleId: castle.id, typeId: 4 }), got = city.pop;
+      const b2 = await c.call('interior.pacifyPeople', { castleId: castle.id, typeId: 4 });
+      delete city.cooldowns.pacify; city.pop = max - 5; await c.call('interior.pacifyPeople', { castleId: castle.id, typeId: 4 }); const top = city.pop;
+      city.pop = keep.pop; city.res.food = keep.food; city.cooldowns = keep.cd;
+      ok(b1.ok === 1 && got >= Math.floor(max * 0.1) && got - Math.floor(max * 0.1) < 2 && b2.ok === -34 && /Try again in \d+ minute/.test(b2.errorMsg) && Math.abs(top - max) < 1,
+        `Boost Population adds 10% of the population limit (${Math.floor(got)} of ${max}), up to the limit, with its 15 minute wait`);
+    }
 
     const quests = await c.call('quest.getQuestList', { castleId: castle.id, typeId: 1 });
     ok(quests.ok === 1, 'unimplemented read gets an empty, successful reply');
@@ -4757,20 +4768,22 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           pc.pop = target + 1000; const down = G.beans.resource(pc, G.db.players[pc.playerId]);
           pc.pop = target; const flat = G.beans.resource(pc, G.db.players[pc.playerId]); pc.pop = keep;
           const step = G.logic.popMax(pc) / G.rules.populationGrowthHours * G.logic.speed, want = Math.round(Math.min(target, 1000, step));
-          // (from 0 to the limit in 5 hours: Fox, Dec 1 2026: "let's make population growth = max population/5 hours")
+          const stepDown = G.logic.popMax(pc) / G.rules.populationFallHours * G.logic.speed;
+          // (from 0 to the limit in 2 hours: Fox, Dec 1 2026: "have max population regrow over 2 hours instead of 5";
+          // it falls over 5, as before)
           const pz = { ...pc, pop: 0, buildings: pc.buildings, taxRate: 0 }, mx = G.logic.popMax(pz);
           pz.resAt = 0; const sp0 = G.logic.speed; G.logic.speed = 1;
           const at = h => { const z = { ...pz, res: { ...pc.res }, resAt: 0, pop: 0 }; G.logic.settle(z, { techs: {}, items: {} }, h * 3600000); return z.pop; };
-          const grown = [at(1), at(2.5), at(5), at(6)];
+          const grown = [at(0.5), at(1), at(2), at(3)];
           // the mayor's politics: 1% faster growth a whole 10 points (Fox, Dec 1 2026), not a faster fall
           const mh = G.logic.hooks.mayor; G.logic.hooks.mayor = (c, k) => (k === 'points:pol' ? 257 : mh(c, k));
           const fast = at(1), zd = { ...pz, res: { ...pc.res }, resAt: 0, pop: mx * 2 }; G.logic.settle(zd, { techs: {}, items: {} }, 3600000); const fell = mx * 2 - zd.pop;
           G.logic.hooks.mayor = mh; G.logic.speed = sp0;
           const pub = path.join(__dirname, '..', 'public'), js = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
-          ok(up.populationGrowth === want && up.populationGrowth > 0 && down.populationGrowth === -Math.round(Math.min(1000, step)) && flat.populationGrowth === 0
-            && Math.abs(grown[0] - mx / 5) < 1 && Math.abs(grown[1] - mx / 2) < 1 && Math.abs(grown[2] - mx) < 1 && Math.abs(grown[3] - mx) < 1 && Math.abs(fast - mx / 5 * 1.25) < 1 && Math.abs(fell - mx / 5) < 1 && up.maxPopulation === G.logic.popMax(pc)
+          ok(up.populationGrowth === want && up.populationGrowth > 0 && down.populationGrowth === -Math.round(Math.min(1000, stepDown)) && flat.populationGrowth === 0
+            && Math.abs(grown[0] - mx / 4) < 1 && Math.abs(grown[1] - mx / 2) < 1 && Math.abs(grown[2] - mx) < 1 && Math.abs(grown[3] - mx) < 1 && Math.abs(fast - mx / 2 * 1.25) < 1 && Math.abs(fell - mx / 5) < 1 && up.maxPopulation === G.logic.popMax(pc)
             && js.includes('["Current",_e(ke(o.curPopulation))],["Limit",_e(ke(o.maxPopulation))],["Labour force",') && js.includes('["Growth / h",vn(ke(o.populationGrowth))]'),
-            `the population tooltip shows current, limit, labour force, idle and growth an hour (${up.populationGrowth} below where it settles, ${down.populationGrowth} above, ${flat.populationGrowth} there); from 0 the population grows by a fifth of the limit an hour, to it in 5 hours (${grown.map(Math.round).join(', ')} of ${mx} after 1, 2.5, 5 and 6), 25% faster with a 257 politics mayor (${Math.round(fast)} in the first hour)`);
+            `the population tooltip shows current, limit, labour force, idle and growth an hour (${up.populationGrowth} below where it settles, ${down.populationGrowth} above, ${flat.populationGrowth} there); from 0 the population grows by half the limit an hour, to it in 2 hours (${grown.map(Math.round).join(', ')} of ${mx} after 0.5, 1, 2 and 3), and falls by a fifth of it an hour, 25% faster with a 257 politics mayor (${Math.round(fast)} in the first hour)`);
         }
         { // Hero stats to 2 decimal places (Fox, Dec 1 2026: the hero window showed Attack 115.5399999999): the client's sum
           // of base and gear (ja) rounds to 2 places; with a buff it was already whole points.

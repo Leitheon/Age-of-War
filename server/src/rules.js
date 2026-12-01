@@ -85,11 +85,14 @@ const DEFAULTS = {
   // Economy
   baseProduction: 100,          // per resource per hour, before fields
   baseStorage: 10000,           // per resource, before fields add their "limit"
-  // The population grows (or shrinks) toward where the tax rate lets it settle by the limit (the Cottages) over
+  // The population grows toward where the tax rate lets it settle by the limit (the Cottages) over
   // populationGrowthHours an hour (Fox, Dec 1 2026: "let's make population growth = max population/5 hours. So from 0
-  // population it would only take 5 hours to restore max population"). 0 or null: the old way, populationGrowthPerHour
-  // of the gap closed an hour (it slowed as it neared the level).
-  populationGrowthHours: 5,
+  // population it would only take 5 hours to restore max population"; then "have max population regrow over 2 hours
+  // instead of 5. Keeping the same mayor bonus"), and falls toward it by the limit over populationFallHours (5, as it
+  // was; none: as it grows). populationGrowthHours 0 or null: the old way, populationGrowthPerHour of the gap closed
+  // an hour (it slowed as it neared the level).
+  populationGrowthHours: 2,
+  populationFallHours: 5,
   populationGrowthPerHour: 0.5,
   // The mayor's politics speeds the growth (not a fall): populationGrowthMayor % for every whole populationGrowthMayorStep
   // points (Fox, Dec 1 2026: "The mayor bonus can go in increments of 10, with each 10 politics giving 1% population
@@ -707,6 +710,9 @@ const DEFAULTS = {
 
   // ---------- Town Hall: Comfort and Levy ----------
   pacifyCooldownMinutes: 15,       // UNVERIFIED
+  // Boost Population (Comfort's Population Raising) adds this share of the city's population limit at once, up to the
+  // limit (Fox, Dec 1 2026: "should give 10% of the max population for the city, keeping the 15 minute cooldown"; live 5%).
+  boostPopulationShare: 0.1,
   levyCooldownMinutes: 15,         // UNVERIFIED
   levyLoyaltyCost: 20,             // the client says Levy lowers loyalty by 20
 

@@ -48,9 +48,12 @@ class CastleLogic {
     if (step != null) return gap > 0 ? Math.min(gap, step) : Math.max(gap, -step);
     return gap * (1 - Math.exp(-this.rules.populationGrowthPerHour * this.speed * this.popPace(c, now, gap > 0)));
   }
-  // The most the population moves an hour, growing (up) or falling (rules.populationGrowthHours: the limit over that
-  // many hours), or null for the old way.
-  popStep(c, now, up = true){ const h = Number(this.rules.populationGrowthHours); return h > 0 ? this.popMax(c) / h * this.speed * this.popPace(c, now, up) : null; }
+  // The most the population moves an hour, growing (up: rules.populationGrowthHours, the limit over that many hours) or
+  // falling (populationFallHours, else the same), or null for the old way.
+  popStep(c, now, up = true){
+    const g = Number(this.rules.populationGrowthHours), f = Number(this.rules.populationFallHours), h = up || !(f > 0) ? g : f;
+    return g > 0 ? this.popMax(c) / h * this.speed * this.popPace(c, now, up) : null;
+  }
   // How fast, against the usual: the mayor's politics speeds growth (rules.populationGrowthMayor % for every whole
   // populationGrowthMayorStep points: 1% a 10), Opportunist's Plague slows it either way.
   popPace(c, now, up = true){

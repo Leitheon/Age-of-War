@@ -200,10 +200,13 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   (`watchSeconds`: no Fast Open, and the server takes one at a time, that far apart; the prize is paid when the spin
   starts, so closing the window keeps it). The wheel window has a Return button back to the amulet list, and one Spin
   click spins once.
-- **Population growth**: toward where the tax rate lets it settle by a fifth of the limit (the Cottages) an hour, so
-  from 0 to the limit in 5 hours (`rules.populationGrowthHours`, 5; it fell or grew by half the gap an hour before);
+- **Population growth**: toward where the tax rate lets it settle by half the limit (the Cottages) an hour, so from 0
+  to the limit in 2 hours (`rules.populationGrowthHours`, 2 since 1.1.5, 5 before), and falls toward it by a fifth of
+  the limit an hour (`populationFallHours`, 5; it fell or grew by half the gap an hour before 0.1.144);
   the mayor's politics makes it grow 1% faster for every whole 10 points (`rules.populationGrowthMayor`,
   `populationGrowthMayorStep`), not fall faster; Opportunist's Plague slows it.
+- **Boost Population** (Town Hall, Pacify People): adds 10% of the city's population limit at once, up to the limit
+  (`rules.boostPopulationShare`; live 5%), with the same 15 minute wait as the other comfort actions.
 - **Population tooltip** (web client city bar): current population, limit (Cottages), labour force, idle and growth
   an hour (`populationGrowth` in the resource bean: the change over the next hour toward where the tax rate lets it
   settle, 0 once it has).
