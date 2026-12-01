@@ -995,11 +995,11 @@ const DEFAULTS = {
     // that table's prizes. In it, each prize is [item, count, N] for Fox's "1 in N": its weight is 1/N, out of the
     // table's sum, so a 1 in 25 prize turns up a 25th as often as a 1 in 1 prize (itemUse.amuletSpin). An item
     // given as resources ([food, wood, ...]) is that amount of one of them, each as likely (paid to the city, as
-    // the wheel's resources are). watchSeconds (Fox, Dec 1 2026: "will also no longer be able to be fast opened like
-    // the resource amulets. They must watch the amulet spin"): no Fast Open, and the server takes one at a time,
-    // this long apart at least (the wheel's spin takes about 5 seconds); the prize is paid when it starts, so
-    // closing the window keeps it.
-    'player.box.gambling.3': { watchSeconds: 4, tables: [
+    // the wheel's resources are). An amulet may set watchSeconds: no Fast Open, and the server takes one at a time, this
+    // long apart at least (the wheel's spin takes about 5 seconds; the prize is paid when it starts, so closing the
+    // window keeps it). The Aries Amulet had 4 (Fox, Dec 1 2026: "They must watch the amulet spin"), then none: "enable
+    // fast spin for the aries amulets".
+    'player.box.gambling.3': { tables: [
       { name: 'Troop Banners', prizes: [['player.box.troop.a', 1, 1], ['player.box.troop.b', 1, 25], ['player.box.troop.c', 1, 50],
         ['player.box.troop.d', 1, 100], ['player.grank.batteringRam.a', 1, 500], ['player.grank.catapult.a', 1, 1000]] },
       // (weight: how often the table comes up next to the others, 1 when not given: Fox, Dec 1 2026: "make the resource

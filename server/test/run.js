@@ -1753,11 +1753,16 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         const iron = await payOf({ id: 'player.box.gambling.iron', count: 2500000, kind: 2 }), gems = await payOf({ id: 'enhanced.star.1', count: 100, kind: 4 }),
           cat = await payOf({ id: 'player.grank.catapult.a', count: 1, kind: 1 });
         ok(even && !bad.length && boards && exact && iron.ok && Math.abs(iron.iron - 2500000) <= 5 && iron.items === 0 && gems.items === 100 && cat.items === 1
-          && /one of six tables: Troop Banners \(14%\), Resources \(29%\), Speed Ups \(14%\), Hero Items \(14%\), General Items \(14%\) or Support Items \(14%\)\. Each one is spun on its own: no Fast Open\./.test(G.data.items['player.box.gambling.3'].desc),
+          && /one of six tables: Troop Banners \(14%\), Resources \(29%\), Speed Ups \(14%\), Hero Items \(14%\), General Items \(14%\) or Support Items \(14%\)\.$/.test(G.data.items['player.box.gambling.3'].desc),
           `the Aries Amulet rolls one of six prize tables, Resources twice as often as each other (${odds.map(t => `${t.name} ${((tables[t.name] || 0) / N * 100).toFixed(1)}%`).join(', ')}), then a prize by its 1 in N`
           + ` (Catapults Battalion ${pctOf('Troop Banners', 'player.grank.catapult.a').toFixed(3)}% of Troop Banners, 1,000,000 of a resource ${res1m.toFixed(1)}% of Resources); its board is that table's, the rarest prize in the grand place; resources go to the city, 100 gems and battalions to the items${bad.length ? ': ' + bad.slice(0, 4).join('; ') : ''}`);
-        // No Fast Open (Fox, Dec 1 2026: "They must watch the amulet spin"): one at a time, watchSeconds apart.
-        G.itemUse.watchAt.clear(); give('player.box.gambling.3', 2); give('player.box.gambling.8', 2);
+        // An amulet with watchSeconds has no Fast Open: one at a time, that far apart (the Aries Amulet had it, Fox, Dec 1
+        // 2026: "They must watch the amulet spin"; then "enable fast spin for the aries amulets").
+        const welNone = G.welcomeJs(), A0 = G.rules.amulets['player.box.gambling.3'];
+        G.itemUse.watchAt.clear(); give('player.box.gambling.3', 4);
+        const f1 = await c.call('shop.useGoods', { castleId: castle.id, itemId: 'player.box.gambling.3', num: 1 }), f2 = await c.call('shop.useGoods', { castleId: castle.id, itemId: 'player.box.gambling.3', num: 1 });
+        G.rules.amulets['player.box.gambling.3'] = { ...A0, watchSeconds: 4 };
+        G.itemUse.watchAt.clear(); give('player.box.gambling.8', 2);
         const n0 = me.items['player.box.gambling.3'];
         const s1 = await c.call('shop.useGoods', { castleId: castle.id, itemId: 'player.box.gambling.3', num: 1 });
         const s2 = await c.call('shop.useGoods', { castleId: castle.id, itemId: 'player.box.gambling.3', num: 1 });
@@ -1766,10 +1771,11 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         G.itemUse.watchAt.set(me.id, Date.now() - 4100);
         const s3 = await c.call('shop.useGoods', { castleId: castle.id, itemId: 'player.box.gambling.3', num: 1 });
         G.itemUse.watchAt.clear();
-        const wel = G.welcomeJs();
-        ok(s1.ok === 1 && s2.ok < 0 && /still spinning/.test(s2.errorMsg) && v1.ok === 1 && v2.ok === 1 && n1 === n0 - 1 && s3.ok === 1 && me.items['player.box.gambling.3'] === n0 - 2
+        const wel = G.welcomeJs(); G.rules.amulets['player.box.gambling.3'] = A0;
+        ok(f1.ok === 1 && f2.ok === 1 && /window\.AOW_WATCH_AMULETS=\[\];/.test(welNone) && !/Fast Open/.test(G.data.items['player.box.gambling.3'].desc)
+          && s1.ok === 1 && s2.ok < 0 && /still spinning/.test(s2.errorMsg) && v1.ok === 1 && v2.ok === 1 && n1 === n0 - 1 && s3.ok === 1 && me.items['player.box.gambling.3'] === n0 - 2
           && /window\.AOW_WATCH_AMULETS=\["player\.box\.gambling\.3"\];/.test(wel),
-          `an Aries Amulet can't be opened again until its spin is done ("${s2.errorMsg}"), so none are fast opened; other amulets can be; the web client is told which (no Fast Open)`);
+          `Aries Amulets can be fast opened (two at once); an amulet set to be watched can't be opened again until its spin is done ("${s2.errorMsg}"), other amulets can be, and the web client is told which (no Fast Open)`);
       }
       {
         // Like the live boards: 1,000,000 of a resource, cents and gear materials by 5 turn up.
@@ -1795,8 +1801,8 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       }
       const today = await c.call('gamblingranking.getGamblingRankingToday', { pageNo: 1, pageSize: 10 });
       // (3 Aries spins and the Virgo, Aquarius, Pisces, gold Aquarius and gold Taurus Amulets', which count as spins too;
-      // and the Aries tables' 3 paid and 2 watched, and 2 more Virgo)
-      ok(today.gamblingRankingBeans[0]?.playerName === 'Tester' && today.gamblingRankingBeans[0].count === 15, `the Wheel of Fortune billboard counts the spins, the other amulets' too (${today.gamblingRankingBeans[0]?.count})`);
+      // and the Aries tables' 3 paid, 2 fast and 2 watched, and 2 more Virgo)
+      ok(today.gamblingRankingBeans[0]?.playerName === 'Tester' && today.gamblingRankingBeans[0].count === 17, `the Wheel of Fortune billboard counts the spins, the other amulets' too (${today.gamblingRankingBeans[0]?.count})`);
 
       // Chests with listed contents.
       give('hero.compensation.package.lv1');

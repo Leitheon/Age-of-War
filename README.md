@@ -194,9 +194,10 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   2, so it comes up 2 times in 7 and each other 1 in 7), then a prize from it, each
   `[item, count, N]` weighted 1/N out of its table's sum (a 1 in 25 prize turns up a 25th as often as a 1 in 1); a
   resource prize is that amount of one resource, each as likely, paid to the city. The wheel shows that table, its
-  rarest prize on the grand tile. No Fast Open (`watchSeconds`, 4: the server takes one at a time, that far apart;
-  the prize is paid when the spin starts, so closing the window keeps it). The wheel window has a Return button back
-  to the amulet list, and one Spin click spins once.
+  rarest prize on the grand tile. Fast Open works for it (since 1.1.3); an amulet can be set to be watched instead
+  (`watchSeconds`: no Fast Open, and the server takes one at a time, that far apart; the prize is paid when the spin
+  starts, so closing the window keeps it). The wheel window has a Return button back to the amulet list, and one Spin
+  click spins once.
 - **Population growth**: toward where the tax rate lets it settle by a fifth of the limit (the Cottages) an hour, so
   from 0 to the limit in 5 hours (`rules.populationGrowthHours`, 5; it fell or grew by half the gap an hour before);
   the mayor's politics makes it grow 1% faster for every whole 10 points (`rules.populationGrowthMayor`,
