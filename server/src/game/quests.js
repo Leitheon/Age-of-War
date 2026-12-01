@@ -204,9 +204,16 @@ function catalog(){
     { typeId: 81, name: 'City Expansion', description: 'Conquer a flat and found a second city.', chains: [
       [q(143, 'Conquering', [kind('flat')], 'Prestige*100, Gold*5000, ' + res4(5000, 5000, 5000, 5000))],
       [q(144, 'Satellite City', [kind('cities', { n: 2 })], 'Prestige*100, Gold*50000')],
-      // Live (Fox's capture, Oct 26 2026): "Conquer one capital city", its award as the live quest window shows it.
-      [q(547, 'Acquire Capital City', [kind('npcCity', { level: 1, text: 'Conquer one city.' })], 'Intermediate Guidelines*5, Senior Guidelines*5, Aries Amulet*5, Prestige*100000')],
-      [q(625, 'Scout the capital city', [flag('scoutCapital', 'Scout the capital at 0,0')], 'Prestige*50')],
+      // Live (Fox's capture, Oct 26 2026): "Conquer one capital city", its award as the live quest window shows it. It
+      // asks for a barbarian (NPC) or Historic City taken, not a flat (Fox, Dec 1 2026: "This quest is not completing,
+      // is the description not accurate for the quest title?": it showed the category's "Conquer a flat and found a
+      // second city."), so it says so.
+      [q(547, 'Acquire Capital City', [kind('npcCity', { level: 1, text: 'Conquer a barbarian city' })], 'Intermediate Guidelines*5, Senior Guidelines*5, Aries Amulet*5, Prestige*100000', { text: {
+        description: 'A city built on a flat is a start, but a true capital is taken by force. Choose a barbarian city on the map and make it yours: every battle you win against it lowers its loyalty, and when its loyalty reaches 0 the city, its buildings and what is left of its stores are yours. A Historic City counts too.',
+        manual: 'Attack a barbarian city on the map (send the attacks yourself: Coordinated Attacks refill a city after each win). The report after each win shows its loyalty; the attack that brings it to 0 takes the city. Leave No Capture unticked on those attacks. You need room for another city: your title sets how many cities you can rule (Quests, Title). Founding a city on a flat doesn\'t count.' } })],
+      [q(625, 'Scout the capital city', [flag('scoutCapital', 'Scout the capital at 0,0')], 'Prestige*50', { text: {
+        description: 'At the centre of the world, at 0,0, stands Atlantis, the greatest city of all. No lord can hope to take it without knowing what waits behind its walls. Send scouts to look it over.',
+        manual: 'Send Scouts from your Rally Spot to the city at 0,0 (on the map, type 0 and 0 in X and Y and press Go). If a lord holds it, his scouts can catch yours, so send plenty.' } })],
       // Fox (Nov 24 2026): capture one Historic City of each level, a Legendary Ring each (Recruit Hero, beside the
       // lord's portrait), so four in all.
       ...[12, 14, 16, 18].map((L, i) => [q(690 + i, `Acquire Historic City (Level ${L})`, [flag(`captureHC${L}`, `Capture a level ${L} Historic City`)], '#hero.gen.npc2*1', { text: HC_QUEST_TEXT[L] })]),

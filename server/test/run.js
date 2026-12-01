@@ -1493,6 +1493,14 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         ok(!flag14 && G.quests.state(me).flags.captureHC14 === true && ringQ.every((d, i) => d && d.reward.items['hero.gen.npc2'] === 1 && d.targets[0].key === `captureHC${[12, 14, 16, 18][i]}`)
           && ringQ.every(d => d.typeId === ringQ[0].typeId && d.text?.description && d.text.manual) && /Atlantis/.test(ringQ[3].text.description) && ringQ[2].name === 'Acquire Historic City (Level 16)',
           'capturing a level 14 Historic City completes its Acquire Historic City quest; one for each of 12, 14, 16 and 18, a Legendary Ring each');
+        // Acquire Capital City asks for a barbarian (or Historic) city taken, and says so (Fox, Dec 1 2026: it showed the
+        // category's "Conquer a flat and found a second city.").
+        { const d = G.quests.defs.get(547), qb = G.quests.questBean(me, city, d, Date.now());
+          ok(qb.name === 'Acquire Capital City' && /barbarian city/.test(qb.description) && !/Conquer a flat/.test(qb.description) && /No Capture/.test(qb.manual) && /flat doesn't count/.test(qb.manual)
+            && qb.targets[0].name === 'Conquer a barbarian city' && qb.targets[0].finished && qb.isFinish,
+            'Acquire Capital City has its own description and guide (a barbarian city taken, not a flat), and a Historic City taken completes it');
+          const sc = G.quests.questBean(me, city, G.quests.defs.get(625), Date.now());
+          ok(/Atlantis/.test(sc.description) && /0,0/.test(sc.manual) && !/Conquer a flat/.test(sc.description), 'Scout the capital city has its own description and guide too'); }
         const bean = G.mapBean({ player: me }, world.tileAt(srv.store, hcT.id)), inside = Object.keys(h.buildings).filter(k => +k >= 0 && +k < 1000);
         h.buildings[5] = { ...h.buildings['-1'], typeId: 29, level: 10 };   // the Rally Spot its lord builds
         const NC = G.rules.npcConquest; NC.historicRallySpot = true;
