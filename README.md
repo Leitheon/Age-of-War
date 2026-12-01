@@ -189,6 +189,8 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
 - **No Pay with Gold for troops in training** (`rules.webShop.goldFinishOff`, `['troop']`): buildings, research and
   wall defenses still finish with gold; troops only with speed-up items, and the speed-up window offers no gold row.
 - **Hero stats to 2 decimal places** (web client): base plus gear stars shows as 115.54, not 115.5399999999.
+- **Gear keeps its stars when researched** (`rules.gear.keepStars`): the next gear level no longer takes a star off
+  (live did); the Stars window's help says so.
 - **Aries Amulet prize tables** (`rules.amulets['player.box.gambling.3'].tables`): one of six tables (Troop Banners,
   Resources, Speed Ups, Hero Items, General Items, Support Items), by each table's `weight` (1 unless given; Resources
   2, so it comes up 2 times in 7 and each other 1 in 7), then a prize from it, each

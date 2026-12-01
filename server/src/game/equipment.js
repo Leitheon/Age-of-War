@@ -84,7 +84,9 @@ class EquipmentLogic {
     const r = p.gearResearch; if (!r || r.endTime > now) return null;
     const s = this.state(p, r.type);
     s.lv = r.level;
-    if (s.star > 0) s.star -= 1;                       // "The current star level will be downgraded by one when gear technology is upgraded"
+    // Live: "The current star level will be downgraded by one when gear technology is upgraded"; Age of War keeps them
+    // (rules.gear.keepStars).
+    if (s.star > 0 && !this.g.rules.gear?.keepStars) s.star -= 1;
     p.gearResearch = null;
     return r;
   }

@@ -1968,6 +1968,15 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       ok(gr.ok === 1 && gdone.typeId === 1 && gdone.level === 1 && me.items['equipment.tech.upgrade.1'] === ore0 - 1 && G.equipment.level(me, 1) === 1
         && gr.tech.level === 1 && !gr.tech.upgradeing && !me.gearResearch && gl.acailableResearchBeans[0].conditionBean.time === 0,
         'Weaponry 1 is researched with its Wood and Iron Ore, at once (Age of War: gear research is instant, and the Workshop shows no time)');
+      {
+        // Researching the next gear level keeps its stars (rules.gear.keepStars; Fox, Dec 1 2026: "the star level does not
+        // drop by 1. This is a retail behavior, but I don't want it on our server"); live took one off.
+        const E = G.equipment, s = E.state(me, 1), was = { lv: s.lv, star: s.star }, up = () => { s.star = 5; me.gearResearch = { type: 1, level: s.lv + 1, castleId: city.id, startTime: 0, endTime: 0, items: [] }; E.completeDue(me, Date.now()); return s.star; };
+        s.lv = 2; const kept = up(), lv = s.lv;
+        G.rules.gear.keepStars = false; s.lv = 2; const live = up(); G.rules.gear.keepStars = true;
+        Object.assign(s, was); me.gearResearch = null;
+        ok(kept === 5 && lv === 3 && live === 4, `researching Weaponry 3 keeps its 5 stars (${kept}); with rules.gear.keepStars off, live's drop of one (${live})`);
+      }
       const h0level = h0.level; h0.level = 9;
       const low = await c.call('equipment.WearEquipmenttech', { heroid: h0.id, Equipmenttechid: '0', AddAttributeType: 2, pos: 3 });
       ok(low.ok < 0 && /from level 10/.test(low.errorMsg) && !h0.gear?.[3], 'a hero below level 10 can\'t wear gear (one gear level per 10 hero levels)');
