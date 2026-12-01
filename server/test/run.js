@@ -5859,6 +5859,35 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           && r.ok === 1 && (third.p.items[st.item] || 0) - had === 10 && r.msg === '10 × Minor Bonus Reward are in your items in Age of War. Open them from My Items.'
           && GL.countOf({ title: 5 }, 'troop') === 1 && !GL.db[Object.keys(GL.db).find(k => GL.db[k].kind === 'conquer')]?.count,
           `a Bonus Reward gift is 10 packs at Civilian and Knight and 3 from Baronet up (${b.itemName}: ${b.contents}); a friend collects them all; other gifts are one pack`); }
+      { // A promotion always makes its link (Fox, Dec 1 2026: "A player just reached Viscount and did not get a reward link
+        // to share"): claimed in the Quests window on the web client, past the day's 5, which it doesn't count toward.
+        const v = lord('Viscy'), qs = G.quests.state(v.p);
+        v.p.title = 3; v.p.rank = 5; v.p.prestige = 100000; v.c.res.gold = 1e7; v.c.buildings['-1'].level = 10;
+        for (let i = 1; i <= 9; i++) v.p.items['hero.loyalty.' + i] = 100;
+        for (const d of G.quests.defs.values()) if ((d.promo === 'title' && d.level < 4) || d.promo === 'rank') qs.done[d.id] = G.now();
+        const got = [], vconn = { id: 'gift-viscy', web: true, player: v.p, ip: '203.0.113.9', closed: false, send: (cmd, data) => got.push({ cmd, data }), close(){} };
+        G.online.set(v.p.id, vconn);
+        v.p.giftStories = { day: G.quests.today(G.now()), n: 5 };
+        const capped = GL.innHired(v.p, { name: 'Ada', historic: true, base: {} });
+        G.handle(vconn, 'quest.award', { castleId: v.c.id, questId: 202, packageId: 1 });
+        const aw = got.find(x => x.cmd === 'quest.award')?.data, push = got.find(x => x.cmd === 'server.GiftStory')?.data?.story;
+        const rank = GL.promoted(v.p, 'rank', 'General');
+        G.online.delete(v.p.id);
+        ok(capped === null && aw?.ok === 1 && v.p.title === 4 && push?.headline === 'Viscy is now a Viscount!' && push.itemName === '3 × Medium Bonus Reward' && rank && v.p.giftStories.n === 5,
+          `a new title claimed in the Quests window makes its gift link even when the day's ${GL.rules.storiesPerDay} are used (${push?.headline}: ${push?.itemName}), and promotions don't count toward them`);
+        // The admin page: a lord's gift links, and his promotion's link made again.
+        const post = fields => new Promise((resolve, reject) => {
+          const body = new URLSearchParams(fields).toString();
+          const rq = http.request({ host: '127.0.0.1', port: PORTS.httpPort, path: '/admin', method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Content-Length': Buffer.byteLength(body), Authorization: 'Basic ' + Buffer.from('admin:' + ADMIN.pw).toString('base64') } },
+            res => { const c = []; res.on('data', d => c.push(d)); res.on('end', () => resolve({ status: res.statusCode, location: res.headers.location || '', body: Buffer.concat(c).toString() })); });
+          rq.on('error', reject); rq.end(body);
+        });
+        const n0 = Object.values(GL.db).filter(x => x.playerId === v.p.id && x.kind === 'title').length;
+        const page = (await get('/admin?view=player&name=Viscy')).body.toString(), again = await post({ t: G.adminToken, action: 'promolink', name: 'Viscy', kind: 'title' });
+        const n1 = Object.values(GL.db).filter(x => x.playerId === v.p.id && x.kind === 'title').length;
+        ok(/<h3>Gift links<\/h3>/.test(page) && /Today: 5 of 5/.test(page) && /Viscy is now a Viscount!/.test(page) && /Make his Viscount link again/.test(page) && /Make his General link again|link again/.test(page)
+          && again.status === 303 && /Viscount gift link is made/.test(new URLSearchParams(again.location.split('?')[1]).get('note')) && n1 === n0 + 1 && G.security.db.audit.at(-1).detail === 'his title: Viscount',
+          'the admin page lists a lord\'s gift links (what made each, its gift, who collected it) and can make his promotion\'s link again'); }
       { // The admin page's gift links (Fox, Nov 30 2026: "generate a link for a major that will work to replace the one I wasted").
         const post = fields => new Promise((resolve, reject) => {
           const body = new URLSearchParams(fields).toString();

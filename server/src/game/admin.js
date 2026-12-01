@@ -152,6 +152,17 @@ class AdminPage {
       case 'freeze': S.freeze(p, until, reason, now); S.audit('froze', a.name, `${span}${reason ? ': ' + reason : ''}`); return back(`${p.name} is frozen ${span}: no transports, reinforcements or market trades with other lords.`);
       case 'unfreeze': S.unfreeze(p); S.audit('unfroze', a.name); return back(`${p.name} can trade again.`);
       case 'kick': S.kick(a, 'You have been signed out by the server admin.'); S.audit('signed out', a.name); return back(`${a.name} is signed out.`);
+      // His promotion's gift link again (Fox, Dec 1 2026: "A player just reached Viscount and did not get a reward link
+      // to share"): a new story for his title or rank now, which pops up in his game (or waits until he's on).
+      case 'promolink': {
+        if (!p) return back(`${a.name} has no lord yet.`);
+        const kind = q.get('kind') === 'rank' ? 'rank' : 'title', lv = kind === 'rank' ? p.rank || 0 : p.title || 0;
+        if (!lv) return back(`${p.name} has no ${kind} promotion yet.`);
+        const what = kind === 'rank' ? g.quests.rankName(p) : g.quests.titleName(p), st = g.giftLinks.promoted(p, kind, what);
+        if (!st) return back('Gift links are turned off on this server.');
+        S.audit('made a gift link for', p.name, `his ${kind}: ${what}`);
+        return back(`${p.name}'s ${what} gift link is made: it pops up in his game${g.online.get(p.id)?.web ? ' now' : ' next time he plays'}.`);
+      }
       // Restart lord / Delete account (game.removeLord, game.deleteAccount; Fox, Nov 28 2026: "how can I delete someone's
       // account so they can restart?" ... "do both").
       case 'restartlord': {
@@ -390,6 +401,7 @@ class AdminPage {
           ${RES.map(k => `<label>${k === 'wood' ? 'lumber' : k} <input name="r_${k}" size="11" value="${pre(k)}"></label>`).join(' ')}<br>
           <label>troops <select name="troop"><option value=""></option>${Object.values(g.data.troops).map(t => `<option value="${t.field}">${esc(t.name)}</option>`).join('')}</select></label> <input name="tn" size="11" placeholder="how many">
           <label>item <input name="item" size="22" placeholder="item name or id"></label> <input name="in" size="5" value="1"><br>${reason.replace('the player sees it', 'for the log')} <button class="red">Take back</button>`, { confirm: 'Take these back?' })}` : ''}
+      ${p ? this.lordGiftLinks(a, p, now) : ''}
       <h3>Notes</h3>${this.form('note', { name: a.name }, `<textarea name="text" rows="3" cols="90" placeholder="Only you see these.">${esc(note?.text || '')}</textarea><br><button class="ghost">Save note</button>${note ? ` <span class="dim">${when(note.at)} UTC</span>` : ''}`)}
       <h3>Linked accounts</h3>${links.length ? `<table><tr><th>Account</th><th>Lord</th><th>Same browser</th><th>Same address (last ${this.S.rules.linkDays ?? 30} days)</th><th></th></tr>${links.map(l => {
         const lp = l.account.playerId ? g.db.players[l.account.playerId] : null;
@@ -399,6 +411,19 @@ class AdminPage {
       <h3>Addresses</h3>${ips.length ? `<table><tr><th>Address</th><th>First (UTC)</th><th>Last (UTC)</th><th>Times</th><th>Other accounts</th><th></th></tr>${ips.map(ipRow).join('')}</table>` : '<p class="dim">None recorded yet (addresses are recorded from 0.1.69 on).</p>'}
       <h3>Browsers</h3>${devs.length ? `<table><tr><th>Browser</th><th>First (UTC)</th><th>Last (UTC)</th><th>Times</th><th>Other accounts</th><th></th></tr>${devs.map(devRow).join('')}</table>` : '<p class="dim">None recorded yet.</p>'}
       <h3>Activity</h3>${this.eventsTable(events)}`;
+  }
+  // A lord's gift links (giftlinks.js): what made each, its gift, whether he has closed it and who collected it; how
+  // many the day's limit has left; and his promotion's link made again.
+  lordGiftLinks(a, p, now){
+    const g = this.g, GL = g.giftLinks, R = GL.rules, day = g.quests.today(now), used = p.giftStories?.day === day ? p.giftStories.n : 0;
+    const mine = Object.values(GL.db).filter(x => x.playerId === p.id).sort((x, y) => y.at - x.at);
+    const again = [p.title ? this.form('promolink', { name: a.name, kind: 'title' }, `<button class="ghost">Make his ${esc(g.quests.titleName(p))} link again</button>`, { inline: true }) : '',
+      p.rank ? this.form('promolink', { name: a.name, kind: 'rank' }, `<button class="ghost">Make his ${esc(g.quests.rankName(p))} link again</button>`, { inline: true }) : ''].join(' ');
+    return `<h3>Gift links</h3><p class="dim">Today: ${used} of ${R.storiesPerDay} (a new title or rank doesn't count). Links last ${R.hours} hours and are kept a day after.</p>
+      ${mine.length ? `<table><tr><th>Story</th><th>Gift</th><th>Made (UTC)</th><th>Closed</th><th>Collected</th><th>Link</th></tr>${mine.map(x => { const b = GL.bean(x, now);
+        return `<tr><td>${esc(x.headline)}</td><td>${esc(b.itemName)}</td><td class="nw">${when(x.at)}</td><td>${x.seen ? 'yes' : 'not yet'}</td><td>${b.collected} of ${b.max}${x.claims.length ? ': ' + x.claims.map(id => esc(g.db.players[id]?.name || '?')).join(', ') : ''}</td>
+          <td>${b.expired ? '<span class="dim">expired</span>' : `<input readonly value="${esc(b.url)}" size="40" onclick="this.select()">`}</td></tr>`; }).join('')}</table>` : '<p class="dim">None in the last day or two.</p>'}
+      <div class="acts">${again}</div>`;
   }
   alts(now){
     const groups = this.S.groups(now);

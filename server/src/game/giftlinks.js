@@ -33,7 +33,7 @@
 //                                                              Minor Redistribution Pack (Holy Water)
 //   wheel       the Wheel of Fortune's top prize               Minor Fortune Pack
 //
-// rules.gifts: storiesPerDay (a lord's stories a day, 5), claimsPerPost (lords who may collect one, 10), claimsPerDay
+// rules.gifts: storiesPerDay (a lord's stories a day, 5; a new title or rank always makes one, and isn't counted), claimsPerPost (lords who may collect one, 10), claimsPerDay
 // (gifts a lord may collect a day, 10), hours (how long a link works, 24), heroLevelStep (25), innHeroStat (70),
 // checkAlts (true: not from a network or browser the sharer signs in from, and one a network and browser a post),
 // bonusPacks (ten item ids, Civilian to Prinzessin: the Bonus Reward packs by title), bonusCounts (ten numbers: how many
@@ -46,6 +46,8 @@ const TIERED = new Set(['food', 'wood', 'stone', 'iron', 'gold', 'troop']);
 // The Bonus Reward pack for each title, Civilian to Prinzessin (rules.gifts.bonusPacks: another ten).
 const BONUS = ['minor.2', 'minor.2', 'lesser.2', 'lesser.2', 'medium.2', 'medium.2', 'greater.2', 'greater.2', 'superior.2', 'major'].map(x => `player.box.visit.${x}`);
 const BONUS_COUNT = [10, 10, 3, 3, 3, 3, 3, 3, 3, 3];
+// Stories a lord gets however many he has had that day: promotions (story).
+const UNLIMITED = new Set(['title', 'rank']);
 const RES_WORD = { food: 'Food', wood: 'Lumber', stone: 'Stone', iron: 'Iron', gold: 'Gold' };
 const DEFAULTS = { enabled: true, storiesPerDay: 5, claimsPerPost: 10, claimsPerDay: 10, hours: 24, heroLevelStep: 25, innHeroStat: 70, checkAlts: true };
 const SESSION_DAYS = 60, DAY = 86400000;
@@ -86,13 +88,16 @@ class GiftLinks {
 
   // A story for lord p (null when gift links are off, the pack is unknown, or he has had today's stories). It goes to
   // his web client at once if he is on; else it waits (pending) for the next time he is.
+  // A new title or rank always makes one, and doesn't count toward the day's (UNLIMITED: Fox, Dec 1 2026: "A player
+  // just reached Viscount and did not get a reward link to share": his day's 5 had gone on hero levels and Inn heroes).
+  // One the day's limit stops is in the log, so the admin can see why.
   story(p, kind, fam, headline, text, now = this.g.now()){
     const R = this.rules; if (!R.enabled || !p) return null;
     const item = this.pack(p, fam); if (!this.g.data.items[item]) return null;
-    const day = this.g.quests.today(now);
+    const day = this.g.quests.today(now), always = UNLIMITED.has(kind);
     if (p.giftStories?.day !== day) p.giftStories = { day, n: 0 };
-    if (p.giftStories.n >= R.storiesPerDay) return null;
-    p.giftStories.n++;
+    if (!always && p.giftStories.n >= R.storiesPerDay){ this.g.log.info(`No gift link for ${p.name}: ${headline} (${R.storiesPerDay} already today)`); return null; }
+    if (!always) p.giftStories.n++;
     this.prune(now);
     const id = crypto.randomBytes(12).toString('hex');
     const count = this.countOf(p, fam);
@@ -226,4 +231,4 @@ class GiftLinks {
   }
 }
 
-module.exports = { GiftLinks, TIERS, BONUS };
+module.exports = { GiftLinks, TIERS, BONUS, UNLIMITED };
