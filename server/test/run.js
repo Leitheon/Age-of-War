@@ -4694,6 +4694,13 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
             && js.includes('["Current",_e(ke(o.curPopulation))],["Limit",_e(ke(o.maxPopulation))],["Labour force",') && js.includes('["Growth / h",vn(ke(o.populationGrowth))]'),
             `the population tooltip shows current, limit, labour force, idle and growth an hour (${up.populationGrowth} below where it settles, ${down.populationGrowth} above, ${flat.populationGrowth} there); from 0 the population grows by a fifth of the limit an hour, to it in 5 hours (${grown.map(Math.round).join(', ')} of ${mx} after 1, 2.5, 5 and 6), 25% faster with a 257 politics mayor (${Math.round(fast)} in the first hour)`);
         }
+        { // Hero stats to 2 decimal places (Fox, Dec 1 2026: the hero window showed Attack 115.5399999999): the client's sum
+          // of base and gear (ja) rounds to 2 places; with a buff it was already whole points.
+          const pub = path.join(__dirname, '..', 'public'), js = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
+          const src = js.match(/function ja\(e,n,s\)\{[^}]*\}/)?.[0], ja = src && new Function(src + '; return ja;')();
+          ok(ja && ja(100, 15.54, 0) === 115.54 && ja(100, 15.54) === 115.54 && ja(0.1, 0.2, 0) === 0.3 && ja(100, 15.54, 10) === 127 && ja(80, 0, 0) === 80,
+            `hero stats show to 2 decimal places (100 + 15.54 gear: ${ja && ja(100, 15.54, 0)}; with a 10% buff ${ja && ja(100, 15.54, 10)})`);
+        }
         // Changing a map tile (Fox, Dec 1 2026: "in the map tab of the dev console I want to be able to change what type
         // and level a valley is, or be able to change it to an npc city and select the level").
         {

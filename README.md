@@ -185,6 +185,7 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   army; Beacon Tower what it shows of enemy marches; Town Hall outside plots and highest field level; Walls wall
   space and the defenders' range bonus; the Warehouse window its protected capacity at the next level (it said "max
   level" for every Warehouse). The Barracks only while `rules.trainingSpeedPerBarracksLevel` is set.
+- **Hero stats to 2 decimal places** (web client): base plus gear stars shows as 115.54, not 115.5399999999.
 - **Population growth**: toward where the tax rate lets it settle by a fifth of the limit (the Cottages) an hour, so
   from 0 to the limit in 5 hours (`rules.populationGrowthHours`, 5; it fell or grew by half the gap an hour before);
   the mayor's politics makes it grow 1% faster for every whole 10 points (`rules.populationGrowthMayor`,
