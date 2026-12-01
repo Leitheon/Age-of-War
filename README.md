@@ -185,6 +185,10 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   army; Beacon Tower what it shows of enemy marches; Town Hall outside plots and highest field level; Walls wall
   space and the defenders' range bonus; the Warehouse window its protected capacity at the next level (it said "max
   level" for every Warehouse). The Barracks only while `rules.trainingSpeedPerBarracksLevel` is set.
+- **Population growth**: toward where the tax rate lets it settle by a fifth of the limit (the Cottages) an hour, so
+  from 0 to the limit in 5 hours (`rules.populationGrowthHours`, 5; it fell or grew by half the gap an hour before);
+  the mayor's politics makes it grow 10% faster for every whole 100 points (`rules.populationGrowthMayor`), not fall
+  faster; Opportunist's Plague slows it.
 - **Population tooltip** (web client city bar): current population, limit (Cottages), labour force, idle and growth
   an hour (`populationGrowth` in the resource bean: the change over the next hour toward where the tax rate lets it
   settle, 0 once it has).

@@ -4678,11 +4678,21 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           pc.pop = Math.max(0, target - 1000); const up = G.beans.resource(pc, G.db.players[pc.playerId]);
           pc.pop = target + 1000; const down = G.beans.resource(pc, G.db.players[pc.playerId]);
           pc.pop = target; const flat = G.beans.resource(pc, G.db.players[pc.playerId]); pc.pop = keep;
-          const k = G.rules.populationGrowthPerHour * G.logic.speed, want = Math.round(Math.min(target, 1000) * (1 - Math.exp(-k)));
+          const step = G.logic.popMax(pc) / G.rules.populationGrowthHours * G.logic.speed, want = Math.round(Math.min(target, 1000, step));
+          // (from 0 to the limit in 5 hours: Fox, Dec 1 2026: "let's make population growth = max population/5 hours")
+          const pz = { ...pc, pop: 0, buildings: pc.buildings, taxRate: 0 }, mx = G.logic.popMax(pz);
+          pz.resAt = 0; const sp0 = G.logic.speed; G.logic.speed = 1;
+          const at = h => { const z = { ...pz, res: { ...pc.res }, resAt: 0, pop: 0 }; G.logic.settle(z, { techs: {}, items: {} }, h * 3600000); return z.pop; };
+          const grown = [at(1), at(2.5), at(5), at(6)];
+          // the mayor's politics: 10% faster growth a whole 100 points (Fox, Dec 1 2026), not a faster fall
+          const mh = G.logic.hooks.mayor; G.logic.hooks.mayor = (c, k) => (k === 'points:pol' ? 250 : mh(c, k));
+          const fast = at(1), zd = { ...pz, res: { ...pc.res }, resAt: 0, pop: mx * 2 }; G.logic.settle(zd, { techs: {}, items: {} }, 3600000); const fell = mx * 2 - zd.pop;
+          G.logic.hooks.mayor = mh; G.logic.speed = sp0;
           const pub = path.join(__dirname, '..', 'public'), js = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
-          ok(up.populationGrowth === want && up.populationGrowth > 0 && down.populationGrowth === -Math.round(1000 * (1 - Math.exp(-k))) && flat.populationGrowth === 0 && up.maxPopulation === G.logic.popMax(pc)
+          ok(up.populationGrowth === want && up.populationGrowth > 0 && down.populationGrowth === -Math.round(Math.min(1000, step)) && flat.populationGrowth === 0
+            && Math.abs(grown[0] - mx / 5) < 1 && Math.abs(grown[1] - mx / 2) < 1 && Math.abs(grown[2] - mx) < 1 && Math.abs(grown[3] - mx) < 1 && Math.abs(fast - mx / 5 * 1.2) < 1 && Math.abs(fell - mx / 5) < 1 && up.maxPopulation === G.logic.popMax(pc)
             && js.includes('["Current",_e(ke(o.curPopulation))],["Limit",_e(ke(o.maxPopulation))],["Labour force",') && js.includes('["Growth / h",vn(ke(o.populationGrowth))]'),
-            `the population tooltip shows current, limit, labour force, idle and growth an hour (${up.populationGrowth} below where it settles, ${down.populationGrowth} above, ${flat.populationGrowth} there)`);
+            `the population tooltip shows current, limit, labour force, idle and growth an hour (${up.populationGrowth} below where it settles, ${down.populationGrowth} above, ${flat.populationGrowth} there); from 0 the population grows by a fifth of the limit an hour, to it in 5 hours (${grown.map(Math.round).join(', ')} of ${mx} after 1, 2.5, 5 and 6), 20% faster with a 250 politics mayor (${Math.round(fast)} in the first hour)`);
         }
         // Changing a map tile (Fox, Dec 1 2026: "in the map tab of the dev console I want to be able to change what type
         // and level a valley is, or be able to change it to an npc city and select the level").

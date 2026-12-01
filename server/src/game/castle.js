@@ -43,8 +43,19 @@ class CastleLogic {
   // How much the population changes over the next hour (settle's growth toward popTarget; negative when it shrinks):
   // the web client's population tooltip (Fox, Dec 1 2026: "population growth rate per hour").
   popGrowth(c, now = Date.now()){
-    const k = this.rules.populationGrowthPerHour * this.speed * (this.hooks.plagued?.(c, now) ? 0.9 : 1), gap = this.popTarget(c) - c.pop;
-    return Math.abs(gap) < 0.5 ? 0 : gap * (1 - Math.exp(-k));
+    const gap = this.popTarget(c) - c.pop; if (Math.abs(gap) < 0.5) return 0;
+    const step = this.popStep(c, now, gap > 0);
+    if (step != null) return gap > 0 ? Math.min(gap, step) : Math.max(gap, -step);
+    return gap * (1 - Math.exp(-this.rules.populationGrowthPerHour * this.speed * this.popPace(c, now, gap > 0)));
+  }
+  // The most the population moves an hour, growing (up) or falling (rules.populationGrowthHours: the limit over that
+  // many hours), or null for the old way.
+  popStep(c, now, up = true){ const h = Number(this.rules.populationGrowthHours); return h > 0 ? this.popMax(c) / h * this.speed * this.popPace(c, now, up) : null; }
+  // How fast, against the usual: the mayor's politics speeds growth (rules.populationGrowthMayor % a whole 100 points),
+  // Opportunist's Plague slows it either way.
+  popPace(c, now, up = true){
+    const pol = up ? Math.floor(this.hooks.mayor?.(c, 'points:pol') || 0) : 0, mayor = 1 + Math.floor(pol / 100) * (Number(this.rules.populationGrowthMayor) || 0) / 100;
+    return mayor * (this.hooks.plagued?.(c, now) ? 0.9 : 1);
   }
   // 50 plus what the Cottages hold (live: 20 level 8 Cottages, 3,600 each, show a limit of 72,050).
   popMax(c){ let m = 0; for (const b of Object.values(c.buildings)) if (b.typeId === TYPE.COTTAGE && b.level > 0) m += this.levelData(b.typeId, b.level).limit; return (this.rules.populationBase ?? 50) + m; }
@@ -145,8 +156,9 @@ class CastleLogic {
     c.loyalty = c.loyalty == null ? target : c.loyalty < target ? Math.min(target, c.loyalty + drift) : Math.max(target, c.loyalty - drift);
     c.complaint = Math.max(0, (c.complaint || 0) - drift * (1 + (this.hooks.effort?.(p, 'grievance') || 0) / 100));
     // The population grows (or shrinks) toward where the tax rate lets it settle.
-    const settle = this.popTarget(c), k = this.rules.populationGrowthPerHour * this.speed * (this.hooks.plagued?.(c, now) ? 0.9 : 1);   // (Opportunist's Plague)
-    c.pop = settle - (settle - c.pop) * Math.exp(-k * dt);
+    const settle = this.popTarget(c), up = c.pop < settle, step = this.popStep(c, now, up);   // (the mayor, Opportunist's Plague: popPace)
+    if (step != null) c.pop = up ? Math.min(settle, c.pop + step * dt) : Math.max(settle, c.pop - step * dt);
+    else c.pop = settle - (settle - c.pop) * Math.exp(-this.rules.populationGrowthPerHour * this.speed * this.popPace(c, now, up) * dt);
     if (Math.abs(settle - c.pop) < 0.5) c.pop = settle;
     c.resAt = now;
     this.capRes(c);

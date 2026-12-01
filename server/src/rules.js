@@ -85,7 +85,15 @@ const DEFAULTS = {
   // Economy
   baseProduction: 100,          // per resource per hour, before fields
   baseStorage: 10000,           // per resource, before fields add their "limit"
-  populationGrowthPerHour: 0.5, // share of the gap to the settled population closed per hour (up or down)
+  // The population grows (or shrinks) toward where the tax rate lets it settle by the limit (the Cottages) over
+  // populationGrowthHours an hour (Fox, Dec 1 2026: "let's make population growth = max population/5 hours. So from 0
+  // population it would only take 5 hours to restore max population"). 0 or null: the old way, populationGrowthPerHour
+  // of the gap closed an hour (it slowed as it neared the level).
+  populationGrowthHours: 5,
+  populationGrowthPerHour: 0.5,
+  // The mayor's politics speeds the growth (not a fall): this many % for every whole 100 points (Fox, Dec 1 2026: "let's
+  // have every 100 levels of politics the mayor has give an extra 10% bonus to population growth").
+  populationGrowthMayor: 10,
   // The population settles at the population limit times (100 - tax rate)%, as on the live game (Fox, Oct 2026: no
   // Cottage gives a limit of 50, and at 10% tax a city holds 45). false lets it grow to the full limit.
   populationCapByTax: true,
