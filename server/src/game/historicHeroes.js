@@ -546,7 +546,7 @@ class HistoricHeroLogic {
     const b = this.baseOf(h, hero), base = { pol: b.pol, atk: b.atk, int: b.int };
     let changed = false;
     if (!(hero.base?.pol === base.pol && hero.base?.atk === base.atk && hero.base?.int === base.int && hero.leadership === b.ldr)){ hero.base = base; hero.leadership = b.ldr; changed = true; }
-    if (this.rules?.sheetNames && !this.isRuler(h.id)){
+    if (this.rules?.sheetNames){
       if (h.name && hero.name !== h.name){ hero.name = h.name; changed = true; }
       if (h.bio && hero.infro !== h.bio){ hero.infro = h.bio; changed = true; }
     }

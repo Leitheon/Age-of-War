@@ -775,7 +775,8 @@ const DEFAULTS = {
   // only after 1840 (Canberra 1913, Ottawa 1857, Islamabad in the 1960s) make way for cities that were capitals long
   // before: Constantinople, Kyoto and Delhi; the level 12 Istanbul, Kyoto and New Delhi take the old names. Their rulers
   // follow: Constantine the Great, Emperor Jimmu (Fox: "a better fit to rule Kyoto") and Akbar (James Cook and Samuel de
-  // Champlain become wild heroes).
+  // Champlain become wild heroes). Prague's ruler is Charles IV, who made it the Empire's capital, and Jan Hus waits in
+  // barbarian cities; the rulers go by the names the sheet gives them (Fox, Dec 2 2026: Ivan the Terrible, Julius Caesar ...).
   historic: { level12Enabled: true, level12: { x0: 9, y0: 9, step: 18 }, level12Clearance: 0, flatRing: 1,
     rulerLevel: 1,
     // rulerStats by the city's level (Fox, Dec 2 2026: "The leader of the level 18 gets 176 base all stats and 226 base
@@ -783,9 +784,9 @@ const DEFAULTS = {
     rulerStats: { 14: { pol: 126, atk: 126, int: 126, ldr: 176 }, 16: { pol: 151, atk: 151, int: 151, ldr: 201 }, 18: { pol: 176, atk: 176, int: 176, ldr: 226 } },
     rulerStatsByHero: {},
     rulers: { 'Atlantis': 'Poseidon', 'Washington, D.C.': 'George Washington', 'Beijing': 'Kublai Khan', 'Babylon': 'King Hammurabi of Babylon',
-      'Moscow': 'Ivan IV of Russia', 'Prague': 'Jan Hus', 'Berlin': 'Frederick the Great', 'Vienna': 'Maria Theresa',
-      'London': 'Elizabeth I', 'Paris': 'Napoleon Bonaparte', 'Rome': 'Caesar', 'Athens': 'Pericles', 'Cairo': 'Ramesses II',
-      'Kyoto': 'Emperor Jimmu', 'Jerusalem': 'Saladin', 'Constantinople': 'Constantine the Great', 'Delhi': 'Akbar' },
+      'Moscow': 'Ivan the Terrible', 'Prague': 'Charles IV, Holy Roman Emperor', 'Berlin': 'Frederick the Great', 'Vienna': 'Maria Theresa',
+      'London': 'Queen Elizabeth I of England', 'Paris': 'Napoleon Bonaparte', 'Rome': 'Julius Caesar', 'Athens': 'Pericles', 'Cairo': 'Ramesses the Great',
+      'Kyoto': 'Emperor Jimmu', 'Jerusalem': 'Saladin', 'Constantinople': 'Constantine the Great', 'Delhi': 'Akbar the Great' },
     renames: [
       { from: 'Canberra', to: 'Constantinople', swap: 'Istanbul', intro: 'Constantinople was founded by the Roman emperor Constantine the Great in 330, on the site of the Greek city of Byzantium. For more than a thousand years it was the capital of the Eastern Roman (Byzantine) Empire, guarded by the mighty Theodosian Walls. In 1453 it fell to the Ottoman sultan Mehmed II, and it remained the capital of the Ottoman Empire for nearly five centuries.' },
       { from: 'Ottawa', to: 'Kyoto', swap: 'Kyoto', intro: 'Kyoto was founded as Heian-kyō in 794 and was for more than a thousand years the home of Japan\'s emperors, who traced their line to the legendary Emperor Jimmu. Its palaces, temples and gardens made it the centre of Japanese culture and the court of The Tale of Genji. Warlords from Oda Nobunaga to Tokugawa Ieyasu fought to control it, and it remained the imperial capital until 1868.' },

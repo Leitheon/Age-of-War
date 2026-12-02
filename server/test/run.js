@@ -714,9 +714,9 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         && world.historicAt(world.idOf(297, 33))?.name === 'Loyang' && world.historicAt(world.idOf(297, 33))?.level === 14 && rulers[named('King Hammurabi of Babylon')] === world.idOf(500, 100) && srv.store.db.hh[named('Wu Zetian')]?.status === 'free'
         && world.historicAt(world.idOf(363, 99))?.name === 'Cusco' && world.historicAt(world.idOf(363, 99))?.level === 14 && /Inca/.test(world.historicAt(world.idOf(363, 99))?.intro)
         && ['Constantinople', 'Kyoto', 'Delhi', 'Istanbul', 'New Delhi'].every(n => names.filter(x => x === n).length === (n === 'Istanbul' || n === 'New Delhi' ? 0 : 1))
-        && rulers[named('Constantine the Great')] === world.idOf(500, 700) && rulers[named('Emperor Jimmu')] === world.idOf(100, 700) && srv.store.db.hh[named('Oda Nobunaga')]?.status === 'free' && rulers[named('Akbar')] === world.idOf(700, 700)
+        && rulers[named('Constantine the Great')] === world.idOf(500, 700) && rulers[named('Emperor Jimmu')] === world.idOf(100, 700) && srv.store.db.hh[named('Oda Nobunaga')]?.status === 'free' && rulers[named('Akbar the Great')] === world.idOf(700, 700) && rulers[named('Charles IV, Holy Roman Emperor')] === world.idOf(100, 300) && srv.store.db.hh[named('Jan Hus')]?.status === 'free'
         && srv.store.db.hh[named('Captain James Cook')]?.status === 'free' && srv.store.db.hh[named('Samuel de Champlain')]?.status === 'free' && Object.keys(rulers).length === 17,
-        'Constantinople, Kyoto and Delhi are capitals with their own introductions, ruled by Constantine the Great, Emperor Jimmu and Akbar, and Babylon is one in Loyang\'s place, ruled by Hammurabi (Wu Zetian waits in NPC cities); Canberra, Ottawa and Islamabad are level 12s; old cities such as Cusco take the place of modern level 14 capitals such as Brasilia, and James Cook and Samuel de Champlain wait in NPC cities');
+        'Constantinople, Kyoto and Delhi are capitals with their own introductions, ruled by Constantine the Great, Emperor Jimmu and Akbar the Great, and Babylon is one in Loyang\'s place, ruled by Hammurabi (Wu Zetian waits in NPC cities); Charles IV rules Prague (Jan Hus waits in NPC cities); Canberra, Ottawa and Islamabad are level 12s; old cities such as Cusco take the place of modern level 14 capitals such as Brasilia, and James Cook and Samuel de Champlain wait in NPC cities');
       // A ruler who no longer rules: from an NPC's city he goes free; serving the lord who holds his city, he hands
       // over to its new ruler, who serves that lord at his level (hh.retireRulers).
       const hh = srv.store.db.hh, cook = named('Captain James Cook'), cham = named('Samuel de Champlain'), cons = named('Constantine the Great');
@@ -1172,14 +1172,14 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
 
     // ---------- historic heroes ----------
     const hhLogic = srv.game.hh, me = srv.store.db.players[castle.playerId] || Object.values(srv.store.db.players)[0];
-    ok(hhLogic.roster.size === 656 && Object.values(srv.store.db.hh).filter(s => s.status === 'free' && s.fieldId != null).length === 639
+    ok(hhLogic.roster.size === 657 && Object.values(srv.store.db.hh).filter(s => s.status === 'free' && s.fieldId != null).length === 640
       // (the client's second Ibn Khaldun and Meister Eckhart, 306 and 403, left out: Fox, Dec 2 2026; 15 and 24 stay)
       && !hhLogic.roster.has(306) && !hhLogic.roster.has(403) && !hhLogic.roster.has(186) && hhLogic.roster.get(15)?.name === 'Ibn Khaldun' && hhLogic.roster.get(24)?.name === 'Meister Eckhart'
       && Object.values(srv.store.db.hh).filter(s => s.status === 'ruler' && world.historicAt(s.fieldId)).length === 17
       // (only in NPC cities of level 4 and up: Fox, Dec 2 2026)
       && Object.values(srv.store.db.hh).filter(s => s.status === 'free' && s.fieldId != null).every(s => world.tileAt(srv.store, s.fieldId).level >= 4)
       && Object.values(srv.store.db.hh).some(s => s.status === 'free' && s.fieldId != null && world.tileAt(srv.store, s.fieldId).level < 7),
-      'all 656 historic heroes (607 of the client\'s 639, without its second copies of a hero, Frederick II of Prussia, who rules Berlin as Frederick the Great, and Don Quixote, 47 of those DoA added, Constantine the Great and Emperor Jimmu) are placed: 639 wait in NPC cities of level 4 to 10, 17 rule Atlantis and the capitals');
+      'all 657 historic heroes (607 of the client\'s 639, without its second copies of a hero, Frederick II of Prussia, who rules Berlin as Frederick the Great, and Don Quixote, 47 of those DoA added, Constantine the Great, Emperor Jimmu and Charles IV) are placed: 640 wait in NPC cities of level 4 to 10, 17 rule Atlantis and the capitals');
     {
       // Each wild hero moves at the daily reset (Fox, Dec 2 2026: "Wild Historic Heroes should change their location every
       // day at reset"), keeping his points; Enquire Details' location goes with the old city, the portrait stays.
@@ -1196,11 +1196,11 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       const placedOk = after.every(([id, s]) => hhLogic.isNpcCity(s.fieldId) && hhLogic.at(s.fieldId)?.id === Number(id)) && new Set(after.map(([, s]) => s.fieldId)).size === after.length;
       const knownGone = !Object.keys(me.hhKnown || {}).length, portraitKept = me.items[item] === 1;
       R.moveDaily = false; me.hhKnown = had.known; if (had.item == null) delete me.items[item]; else me.items[item] = had.item;
-      ok(off === 0 && first === 0 && sameDay === 0 && moved === 639 && again === 0 && after.length === 639 && changed >= 637 && kept && placedOk && knownGone && portraitKept,
+      ok(off === 0 && first === 0 && sameDay === 0 && moved === 640 && again === 0 && after.length === 640 && changed >= 638 && kept && placedOk && knownGone && portraitKept,
         `at the daily reset every wild historic hero moves to another NPC city of level 4 to 10 (${changed} of ${after.length} somewhere new), keeping his points; not again the same day, nor on the first look after a start; lords enquire again for the new place, keeping the portrait`);
     }
     { const R = hhLogic.roster, h704 = R.get(704), h720 = R.get(720), h715 = R.get(715), added = [...R.values()].filter(h => h.added);
-      ok(added.length === 49 && added.every(h => h.id >= 700 && (h.id <= 758 || h.id === 787 || h.id === 817) && h.bio.length > 40 && !h.estimated && h.item === `hero.taskitem.${h.id}`)
+      ok(added.length === 50 && added.every(h => h.id >= 700 && (h.id <= 758 || [787, 817, 829].includes(h.id)) && h.bio.length > 40 && !h.estimated && h.item === `hero.taskitem.${h.id}`)
         && h704.name === 'Baldwin IV, the Leper King' && h704.pol === 82 && h704.atk === 88 && h704.int === 62 && h704.ldr === 89 && !h704.female
         && [700, 701, 702, 703, 705, 706, 707, 711, 717, 718, 742, 746].every(id => !R.has(id)) && R.has(755)
         && h720.name === 'Poseidon' && h720.atk === 150 && h720.ldr === 250 && h715.name === 'Maria Theresa' && h715.female && R.get(758).female && /^Poseidon/.test(R.get(720).name),
@@ -1235,17 +1235,17 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
     const poor = await c.call('npchero.getNpcHerosListByFilter', { castleId: castle.id, filter: 'caesar' });
     srv.store.db.castles[castle.id].res.gold = 1000000;
     const found = await c.call('npchero.getNpcHerosListByFilter', { castleId: castle.id, filter: 'caesar' });
-    ok(poor.ok < 0 && /1,000 gold/.test(poor.errorMsg) && found.ok === 1 && found.simpleNpcHeros.some(h => h.npcid === 146 && h.name === 'Caesar'), 'Hero Search finds Caesar for 1,000 gold');
+    ok(poor.ok < 0 && /1,000 gold/.test(poor.errorMsg) && found.ok === 1 && found.simpleNpcHeros.some(h => h.npcid === 146 && h.name === 'Julius Caesar'), 'Hero Search finds Caesar for 1,000 gold');
     const coins0 = me.coins;
     const det = await c.call('npchero.getNpcHeroInfroByID', { castleId: castle.id, npcid: 146 });
     const { x: nx, y: ny } = world.xy(npcTile);
     ok(det.ok === 1 && det.simpleNpcHeros[0].introduce2.startsWith('According to') && det.simpleNpcHeros[0].introduce2.includes(`(${nx},${ny})`) && me.coins === coins0 - 10 && me.items['hero.taskitem.146'] === 1,
       'Enquire Details costs 10 cents and gives the location and the portrait');
     const acc = await c.call('quest.accept', { ncpid: 146, castleid: castle.id });
-    ok(acc.ok === 1 && acc.quests[0].name === 'Caesar' && /accepted/.test(acc.errorMsg), 'the hero\'s quest can be accepted at the Inn');
+    ok(acc.ok === 1 && acc.quests[0].name === 'Julius Caesar' && /accepted/.test(acc.errorMsg), 'the hero\'s quest can be accepted at the Inn');
     const qt = await c.call('quest.getQuestType', { castleId: castle.id, type: 4 });
     const ql = await c.call('quest.getQuestList', { castleId: castle.id, typeId: qt.types[0]?.typeId });
-    ok(qt.types.length === 1 && qt.types[0].mainId === 4 && qt.types[0].name === 'Heros' && ql.quests[0].name === 'Caesar' && ql.quests[0].description === 'Catch Hero quest  Caesar quest' && ql.quests[0].targets.length === 2 && ql.quests[0].targets[0].finished && !ql.quests[0].isFinish
+    ok(qt.types.length === 1 && qt.types[0].mainId === 4 && qt.types[0].name === 'Heros' && ql.quests[0].name === 'Julius Caesar' && ql.quests[0].description === 'Catch Hero quest  Julius Caesar quest' && ql.quests[0].targets.length === 2 && ql.quests[0].targets[0].finished && !ql.quests[0].isFinish
       && ql.quests[0].award === 'Aries Amulet 1, Beginner Guidelines 1, Population 30, Food 200, Lumber 1000, Stone 200, Iron 100.', 'it shows under Quests, Hero Quests, Heros, worded as live' + (ql.quests[0] ? ': ' + ql.quests[0].award : ''));
     const city = srv.store.db.castles[castle.id];
     const G = srv.game, db = srv.store.db, A = G.armies, titleWas = me.title || 0, citiesWas = [...me.castles];
@@ -1268,7 +1268,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
     G.rules.battleDrops = dropsWas;
     const dropped = /attackWinnerItems="(hero\.loyalty\.\d)"/.exec(r1?.content || '')?.[1];
     ok(!!dropped && (me.items[dropped] || 0) > 0, `a medal found in battle shows in the battle report and is in the lord's items (${dropped})`);
-    ok(!e1 && /heroName="Caesar"/.test(r1?.content || '') && /heroUrl="images\/icon\/hero\/146.png"/.test(r1.content)
+    ok(!e1 && /heroName="Julius Caesar"/.test(r1?.content || '') && /heroUrl="images\/icon\/hero\/146.png"/.test(r1.content)
       && new RegExp(`support="-\\d" complaint="\\d" isSeize="false" seizeProblem="The Loyalty of this city is ${loy1}."`).test(r1.content) && /injuredPer="10"/.test(r1.content) && loy1 < 80 && loy1 >= 70 && r1.title === 'Attack Reports',
       `a won attack lowers the city's loyalty (80 to ${loy1}) and the report, titled "Attack Reports", says so as live; Caesar leads the defence` + (e1 ? ': ' + e1 : r1 ? ': ' + r1.title : ''));
     // Age of War (rules.reports.outcomeInTitle): the subject says Victory or Defeat.
@@ -1412,7 +1412,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       && nc.buildings[5]?.typeId === 30 && nc.buildings[1011]?.typeId === 4 && nc.buildings[1012]?.typeId === 5 && nc.buildings[1013]?.typeId === 6 && nc.buildings[1010]?.typeId === 7 && !nc.buildings[1014],
       'at loyalty 0 the city is ours, called "New city", with the live layout (Cottages on plots 12-31, Academy on 0, Feasting Hall on 3, Barracks on 11, Farms from 1001, then Sawmill, Quarry and Ironmine on the last of 13 plots), and the army and its hero stay there' + (e2 ? ': ' + e2 : r2 ? ': ' + r2.title : ''));
     const cb = ch && G.heroes.bean(ch);
-    ok(ch && ch.status === 4 && db.hh[146].status === 'seized' && cb.itemId === 'hero.taskitem.146' && cb.itemAmount === 1 && (me.reports || []).some(x => x.title === 'Caesar captured')
+    ok(ch && ch.status === 4 && db.hh[146].status === 'seized' && cb.itemId === 'hero.taskitem.146' && cb.itemAmount === 1 && (me.reports || []).some(x => x.title === 'Julius Caesar captured')
       && cb.isHero === 1 && cb.level === 1 && cb.remainPoint === 0 && cb.managementAdded + cb.powerAdded + cb.stratagemAdded === 0 && cb.logoUrl === 'images/icon/hero/146.png' && cb.leadership === [...G.hh.roster.values()].find(h => h.id === 146).ldr
       && cb.power === 75 + cb.powerAdded && cb.management === 95 + cb.managementAdded && cb.stratagem === 62 + cb.stratagemAdded && cb.infro.length > 20,
       'with the quest and the portrait Caesar is captured: level 30 with his portrait, biography, base stats (95 politics: DoA\'s hero list), his leadership, at level 1 with no points (Fox, Nov 24 2026: a historic hero taken from an NPC city is always level 1, and a level 1 hero has no point to place), to be persuaded with his portrait');
@@ -1427,20 +1427,20 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       // follows the copy that stays (rules.historicHeroes.sameAs), keeping his own portrait.
       const RR = srv.game.hh.roster, hired = { historic: 84, name: 'Alexander the Great old', base: { pol: 1, atk: 1, int: 1 }, leadership: 1, infro: 'old', face: 'images/icon/hero/84.png' };
       const copy = { historic: 19, name: 'john gutenberg', base: { pol: 65, atk: 71, int: 90 }, leadership: 30, infro: 'old', face: 'images/icon/hero/19.png' };
-      const ruler = { historic: 146, name: 'Caesar', base: { pol: 95, atk: 75, int: 62 }, leadership: 103, infro: 'mine' };
+      const ruler = { historic: 146, name: 'Caesar', base: { pol: 95, atk: 75, int: 62 }, leadership: 103, infro: 'old', bound: 1 };
       const syncs = [srv.game.hh.sync(hired), srv.game.hh.sync(copy), srv.game.hh.sync(hired), srv.game.hh.sync(copy)];
       ok(RR.get(84)?.name === 'Alexander the Great' && [...RR.values()].every(h => /^[ -~]+$/.test(h.name)) && RR.get(745)?.name === 'Trung Trac' && RR.get(19) == null && RR.get(332)?.name === 'Johannes Gutenberg' && RR.get(278)?.name === 'Henry II, Holy Roman Emperor'
-        && RR.get(146)?.name === 'Caesar' && RR.get(1)?.bio.startsWith('Albert the Great was a German Dominican friar')
+        && RR.get(146)?.name === 'Julius Caesar' && RR.get(1)?.bio.startsWith('Albert the Great was a German Dominican friar')
         && syncs.join() === 'true,true,false,false' && hired.name === 'Alexander the Great' && hired.base.atk === 101 && hired.leadership === 151 && hired.infro === RR.get(84).bio
         && copy.name === 'Johannes Gutenberg' && copy.base.int === RR.get(332).int && copy.leadership === RR.get(332).ldr && copy.face === 'images/icon/hero/19.png'
-        && (srv.game.hh.sync(ruler), ruler.name === 'Caesar' && ruler.infro === 'mine'),
-        'the overhauled roster: the sheet names client heroes (Alexander the Great, Henry II, Holy Roman Emperor), every name in letters a keyboard types (Trung Trac; Fox, Dec 2 2026), and a hired hero takes his new name, biography and stats; a left-out copy (19, john gutenberg) follows the one that stays (332, Johannes Gutenberg), keeping his portrait; a ruler keeps his');
+        && (srv.game.hh.sync(ruler), ruler.name === 'Julius Caesar' && ruler.infro === RR.get(146).bio && ruler.base.atk === 151),
+        'the overhauled roster: the sheet names client heroes (Alexander the Great, Henry II, Holy Roman Emperor), every name in letters a keyboard types (Trung Trac; Fox, Dec 2 2026), and a hired hero takes his new name, biography and stats; a left-out copy (19, john gutenberg) follows the one that stays (332, Johannes Gutenberg), keeping his portrait; a ruler takes his new name and biography and his city\'s ruler stats');
       // The client is told of every hero it doesn't have (the 47 DoA added) or knows by another name or biography.
       const defs = await c.call('common.getItemDefXml', {});
       const told = [...String(defs.itemXml).matchAll(/<itemEum id="([^"]+)"/g)].map(m => m[1]);
-      ok(srv.game.hh.items.length === 648 && told.length === 648 && told.includes('hero.taskitem.01') && told.includes('hero.taskitem.84') && !told.includes('hero.taskitem.146')
+      ok(srv.game.hh.items.length === 657 && told.length === 657 && told.includes('hero.taskitem.01') && told.includes('hero.taskitem.84') && told.includes('hero.taskitem.146')
         && /<itemEum id="hero\.taskitem\.84" name="Alexander the Great"/.test(defs.itemXml),
-        `the client is told of the 49 heroes added (47 of DoA's, Constantine the Great and Emperor Jimmu) and the ${told.length - 49} it knows by another name or biography, rulers it knows as they are aside (common.getItemDefXml, ${Math.round(String(defs.itemXml).length / 1024)} KB)`);
+        `the client is told of the 50 heroes added (47 of DoA's, Constantine the Great, Emperor Jimmu and Charles IV) and the ${told.length - 50} it knows by another name or biography, (common.getItemDefXml, ${Math.round(String(defs.itemXml).length / 1024)} KB)`);
     }
     {
       // m3.128 (the mod): a sheet can add heroes the client doesn't have (an ID of its own, a Bio, a Sex), replace a
@@ -1449,13 +1449,13 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       const HH = require('../src/game/historicHeroes'), dir = path.join(dataDir, 'hh-sheet-test');
       fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
       const f = path.join(dir, 'sheet.csv');
-      fs.writeFileSync(f, 'ID,Name,Pol,Atk,Int,Ldr,Sex,Bio\n146,Julius Caesar,90,95,91,140,M,"Caesar crossed the Rubicon, ""and"" that was that."\n1001,Boudicca,55,88,70,130,F,Boudicca led the Iceni against Rome.\n,Isaac Newton,60,40,99,70,,\n');
+      fs.writeFileSync(f, 'ID,Name,Pol,Atk,Int,Ldr,Sex,Bio\n146,Divus Iulius,90,95,91,140,M,"Caesar crossed the Rubicon, ""and"" that was that."\n1001,Boudicca,55,88,70,130,F,Boudicca led the Iceni against Rome.\n,Isaac Newton,60,40,99,70,,\n');
       const A = HH.loadRoster(G.data, [f]), B = HH.loadRoster(G.data, [f], { sheetDefines: true });
       const a146 = A.roster.get(146), a1001 = A.roster.get(1001), b146 = B.roster.get(146), bNewton = [...B.roster.values()].find(h => h.name === 'Isaac Newton');
       const items = HH.heroItems(B.roster), xml = HH.itemXml(items);
       ok(a1001?.name === 'Boudicca' && a1001.female === true && a1001.atk === 88 && a1001.portrait === 'images/icon/hero/1001.png' && a1001.bio.startsWith('Boudicca led')
-        && a146.name !== 'Julius Caesar' && a146.bio.startsWith('Caesar crossed the Rubicon, "and"') && a146.atk === 95 && A.roster.size === srv.game.hh.roster.size + 1 + (srv.game.rules.historicHeroes.leaveOut || []).filter(id => A.roster.has(id)).length
-        && B.roster.size === 3 && b146.name === 'Julius Caesar' && bNewton?.int === 99
+        && a146.name !== 'Divus Iulius' && a146.bio.startsWith('Caesar crossed the Rubicon, "and"') && a146.atk === 95 && A.roster.size === srv.game.hh.roster.size + 1 + (srv.game.rules.historicHeroes.leaveOut || []).filter(id => A.roster.has(id)).length
+        && B.roster.size === 3 && b146.name === 'Divus Iulius' && bNewton?.int === 99
         && items.length === 2 && items.every(i => /^hero\.taskitem\.(146|1001)$/.test(i.id)) && /<itemEum id="hero\.taskitem\.1001" name="Boudicca" itemType="任务"[^>]*iconUrl="images\/icon\/hero\/1001\.png"/.test(xml)
         && xml.includes('&quot;and&quot;'),
         `a sheet adds heroes the client lacks (Boudicca, 1001), replaces biographies, and with sheetDefines is the whole roster (${B.roster.size}); the client is told of ${items.length} items`);
@@ -1630,7 +1630,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           ok(hcSaid && rulers === 17 && pos === 'Poseidon' && napRules && led.name === 'Napoleon Bonaparte' && led.attack === base.attack && led.intelligence === base.intelligence && led.face === nap.portrait
             && notWild && joined && Array.isArray(send) && /bound to Paris/.test(send[1]) && Array.isArray(fire) && /can't be dismissed/.test(fire[1]) && stays && back && again?.level === 1
             && poseidon.attack === 176 && poseidon.politics === 176 && poseidon.intelligence === 176 && poseidon.leadership === 226
-            && JSON.parse(json).find(h => h.name === 'Caesar').attack === 151 && JSON.parse(json).find(h => h.name === 'Caesar').leadership === 201
+            && JSON.parse(json).find(h => h.name === 'Julius Caesar').attack === 151 && JSON.parse(json).find(h => h.name === 'Julius Caesar').leadership === 201
             && copyKept,
             `Historic City captures are announced to everyone ("${newsHc.join('" / "')}"); Historic City rulers: Poseidon in Atlantis and 16 capitals (Napoleon in Paris), leading with the city's own hero numbers (${base.attack} attack) under their names, out of the barbarian cities; whoever takes Paris from the NPCs gets Napoleon there at level 1 (151 in each stat, leadership 201; Fox, Dec 2 2026), bound to it: no reinforcing ("${send?.[1]}"), no dismissing, never a prisoner; Poseidon 176 in each stat, leadership 226; a lord's own copy of a ruler keeps the sheet's stats; another lord taking Paris gets him as he is (level 50); given up, he rules Paris again, and the next taker gets him at level 1`);
         }
