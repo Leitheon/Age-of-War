@@ -14,7 +14,8 @@
 // The sheet can also add heroes the client doesn't have (m3.128, for the mod): a row whose ID isn't one of the
 // client's is a new hero, with its own Bio and Sex columns; its portrait is images/icon/hero/<ID>.png (art/heroes/
 // or art/flash/images/icon/hero/; with none, http.js shows "portrait unknown"). A Bio column replaces a client
-// hero's biography. With rules.historicHeroes.sheetDefines
+// hero's biography, and with rules.historicHeroes.sheetNames its name replaces his too (Age of War since 1.5.0: the
+// roster overhaul's names and biographies, Fox, Dec 2 2026). With rules.historicHeroes.sheetDefines
 // the sheet is the whole roster: its names, and only its heroes. Wherever a hero's name or biography isn't the
 // client's own, the client is told (common.getItemDefXml, as live tells it about items newer than it is).
 const fs = require('fs');
@@ -96,7 +97,7 @@ function loadRoster(data, csvFiles, opts = {}){
       }
       if (!h){ unmatched.push(name); continue; }
       taken.add(h.id); h.sheetName = name; inSheet.add(h.id);
-      if (opts.sheetDefines || h.added) h.name = name;
+      if (opts.sheetDefines || opts.sheetNames || h.added) h.name = name;
       const bio = iBio >= 0 ? String(r[iBio] || '').trim() : '', sex = iSex >= 0 ? String(r[iSex] || '').trim().toUpperCase() : '';
       if (bio) h.bio = bio;
       if (sex) h.female = sex.startsWith('F') || sex.startsWith('W');
@@ -155,7 +156,7 @@ class HistoricHeroLogic {
   constructor(game, dataDir){
     this.g = game;
     const r = game.rules?.historicHeroes || {}, sheet = path.basename(r.sheet || 'historic-heroes.csv');
-    const { roster, file, unmatched } = loadRoster(game.data, [path.join(dataDir || '', sheet), path.join(__dirname, '..', 'data', sheet)], { sheetDefines: !!r.sheetDefines });
+    const { roster, file, unmatched } = loadRoster(game.data, [path.join(dataDir || '', sheet), path.join(__dirname, '..', 'data', sheet)], { sheetDefines: !!r.sheetDefines, sheetNames: !!r.sheetNames });
     // (and those rules.historicHeroes.leaveOut names, client heroes too: dropRemoved then takes them off the map)
     for (const id of Array.isArray(r.leaveOut) ? r.leaveOut : []) roster.delete(Number(id));
     this.roster = roster;
@@ -503,13 +504,20 @@ class HistoricHeroLogic {
       loyalty: this.rules.hiredLoyalty, face: h.portrait, sex: h.female, historic: h.id, leadership: h.ldr, infro: h.bio };
   }
   // A hired (or waiting) historic hero's base stats follow the sheet, so a corrected sheet reaches heroes already
-  // hired. His own spent points (added) are untouched. True if anything changed.
+  // hired; with rules.historicHeroes.sheetNames his name and biography do too. A copy taken off the roster follows
+  // the one that stays (rules.historicHeroes.sameAs). His own spent points (added) and his portrait are untouched.
+  // True if anything changed.
   sync(hero){
-    const h = hero?.historic != null && this.roster.get(hero.historic); if (!h) return false;
+    if (hero?.historic == null) return false;
+    const h = this.roster.get(hero.historic) || this.roster.get(Number(this.rules?.sameAs?.[hero.historic])); if (!h) return false;
     const b = this.baseOf(h), base = { pol: b.pol, atk: b.atk, int: b.int };
-    if (hero.base?.pol === base.pol && hero.base?.atk === base.atk && hero.base?.int === base.int && hero.leadership === b.ldr) return false;
-    hero.base = base; hero.leadership = b.ldr;
-    return true;
+    let changed = false;
+    if (!(hero.base?.pol === base.pol && hero.base?.atk === base.atk && hero.base?.int === base.int && hero.leadership === b.ldr)){ hero.base = base; hero.leadership = b.ldr; changed = true; }
+    if (this.rules?.sheetNames && !this.isRuler(h.id)){
+      if (h.name && hero.name !== h.name){ hero.name = h.name; changed = true; }
+      if (h.bio && hero.infro !== h.bio){ hero.infro = h.bio; changed = true; }
+    }
+    return changed;
   }
   // A historic hero has 1 point for every level after the first (149 at level 150). Short of that, the missing
   // points are his to spend; over it (from 0.3.61 to 0.1.42 he got 2 a level: Fox, Nov 24 2026, "some heroes are

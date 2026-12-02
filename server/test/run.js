@@ -1139,14 +1139,14 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
 
     // ---------- historic heroes ----------
     const hhLogic = srv.game.hh, me = srv.store.db.players[castle.playerId] || Object.values(srv.store.db.players)[0];
-    ok(hhLogic.roster.size === 684 && Object.values(srv.store.db.hh).filter(s => s.status === 'free' && s.fieldId != null).length === 667
+    ok(hhLogic.roster.size === 655 && Object.values(srv.store.db.hh).filter(s => s.status === 'free' && s.fieldId != null).length === 638
       // (the client's second Ibn Khaldun and Meister Eckhart, 306 and 403, left out: Fox, Dec 2 2026; 15 and 24 stay)
       && !hhLogic.roster.has(306) && !hhLogic.roster.has(403) && hhLogic.roster.get(15)?.name === 'Ibn Khaldun' && hhLogic.roster.get(24)?.name === 'Meister Eckhart'
       && Object.values(srv.store.db.hh).filter(s => s.status === 'ruler' && world.historicAt(s.fieldId)).length === 17
       // (only in NPC cities of level 4 and up: Fox, Dec 2 2026)
       && Object.values(srv.store.db.hh).filter(s => s.status === 'free' && s.fieldId != null).every(s => world.tileAt(srv.store, s.fieldId).level >= 4)
       && Object.values(srv.store.db.hh).some(s => s.status === 'free' && s.fieldId != null && world.tileAt(srv.store, s.fieldId).level < 7),
-      'all 684 historic heroes (637 of the client\'s 639, one each of its twice-listed Ibn Khaldun and Meister Eckhart, and 47 of those DoA added) are placed: 667 wait in NPC cities of level 4 to 10, 17 rule Atlantis and the capitals');
+      'all 655 historic heroes (608 of the client\'s 639, without its second copies of a hero and Frederick II of Prussia, who rules Berlin as Frederick the Great, and 47 of those DoA added) are placed: 638 wait in NPC cities of level 4 to 10, 17 rule Atlantis and the capitals');
     {
       // Each wild hero moves at the daily reset (Fox, Dec 2 2026: "Wild Historic Heroes should change their location every
       // day at reset"), keeping his points; Enquire Details' location goes with the old city, the portrait stays.
@@ -1163,15 +1163,15 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       const placedOk = after.every(([id, s]) => hhLogic.isNpcCity(s.fieldId) && hhLogic.at(s.fieldId)?.id === Number(id)) && new Set(after.map(([, s]) => s.fieldId)).size === after.length;
       const knownGone = !Object.keys(me.hhKnown || {}).length, portraitKept = me.items[item] === 1;
       R.moveDaily = false; me.hhKnown = had.known; if (had.item == null) delete me.items[item]; else me.items[item] = had.item;
-      ok(off === 0 && first === 0 && sameDay === 0 && moved === 667 && again === 0 && after.length === 667 && changed >= 665 && kept && placedOk && knownGone && portraitKept,
+      ok(off === 0 && first === 0 && sameDay === 0 && moved === 638 && again === 0 && after.length === 638 && changed >= 636 && kept && placedOk && knownGone && portraitKept,
         `at the daily reset every wild historic hero moves to another NPC city of level 4 to 10 (${changed} of ${after.length} somewhere new), keeping his points; not again the same day, nor on the first look after a start; lords enquire again for the new place, keeping the portrait`);
     }
     { const R = hhLogic.roster, h704 = R.get(704), h720 = R.get(720), h715 = R.get(715), added = [...R.values()].filter(h => h.added);
       ok(added.length === 47 && added.every(h => h.id >= 700 && h.id <= 758 && h.bio.length > 40 && !h.estimated && h.item === `hero.taskitem.${h.id}`)
-        && h704.name === 'Baldwin IV of Jerusalem' && h704.pol === 99 && h704.atk === 99 && h704.int === 99 && h704.ldr === 150 && !h704.female
+        && h704.name === 'Baldwin IV, the Leper King' && h704.pol === 82 && h704.atk === 88 && h704.int === 62 && h704.ldr === 89 && !h704.female
         && [700, 701, 702, 703, 705, 706, 707, 711, 717, 718, 742, 746].every(id => !R.has(id)) && R.has(755)
         && h720.name === 'Poseidon' && h720.atk === 150 && h720.ldr === 250 && h715.name === 'Maria Theresa' && h715.female && R.get(758).female && /^Poseidon/.test(R.get(720).name),
-        'DoA\'s heroes up to the American Civil War (47 of the 59 it added) are on the hero sheet with their stats, biographies and sex (Baldwin IV 99/99/99/150, Poseidon 150 attack and 250 leadership, Maria Theresa a woman); Lincoln, Hitler, Stalin and the rest after it are not, nor Quasimodo (702), Judas Iscariot (706) and Lakshmibai (742) (Fox, Dec 2 2026)');
+        'DoA\'s heroes up to the American Civil War (47 of the 59 it added) are on the hero sheet with their stats, biographies and sex (Baldwin IV 82/88/62/89, Poseidon 150 attack and 250 leadership, Maria Theresa a woman); Lincoln, Hitler, Stalin and the rest after it are not, nor Quasimodo (702), Judas Iscariot (706) and Lakshmibai (742) (Fox, Dec 2 2026)');
       ok(hhLogic.item(1) === 'hero.taskitem.01' && hhLogic.item(9) === 'hero.taskitem.09' && hhLogic.item(10) === 'hero.taskitem.10' && hhLogic.item(704) === 'hero.taskitem.704',
         'a hero\'s portrait item is named as the client names it (hero.taskitem.01 for hero 1, hero.taskitem.704 for hero 704)');
       // A hero taken off the sheet leaves the map, the hearsay, quests and Enquire Details, and his portrait goes.
@@ -1385,15 +1385,29 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       'with the quest and the portrait Caesar is captured: level 30 with his portrait, biography, base stats (95 politics: DoA\'s hero list), his leadership, at level 1 with no points (Fox, Nov 24 2026: a historic hero taken from an NPC city is always level 1, and a level 1 hero has no point to place), to be persuaded with his portrait');
     {
       const R = [...srv.game.hh.roster.values()], by = n => R.find(h => h.name === n);
-      ok(by('Genghis Khan')?.atk === 97 && by('Genghis Khan')?.int === 91 && by('Isaac Newton')?.atk === 50 && by('Isaac Newton')?.int === 98 && R.filter(h => h.estimated).length < 10,
-        `historic heroes have attack and intelligence the right way round (Genghis Khan 97 attack, Isaac Newton 98 intelligence), with only ${R.filter(h => h.estimated).length} estimated`);
-      const old = { historic: by('Isaac Newton').id, base: { pol: 80, atk: 98, int: 50 }, leadership: 90 };
-      ok(srv.game.hh.sync(old) && old.base.atk === 50 && old.base.int === 98 && !srv.game.hh.sync(old), 'a historic hero hired under the old sheet takes the corrected stats once');
-      // m3.128: the faithful sheet changes nothing the client knows, so the client is told of no items.
+      ok(by('Genghis Khan')?.atk === 101 && by('Genghis Khan')?.int === 72 && by('Isaac Newton')?.atk === 30 && by('Isaac Newton')?.int === 101 && R.filter(h => h.estimated).length === 0,
+        `historic heroes have attack and intelligence the right way round (Genghis Khan 101 attack, Isaac Newton 101 intelligence), with ${R.filter(h => h.estimated).length} estimated`);
+      const old = { historic: by('Isaac Newton').id, base: { pol: 80, atk: 101, int: 30 }, leadership: 90 };
+      ok(srv.game.hh.sync(old) && old.base.atk === 30 && old.base.int === 101 && old.name === 'Isaac Newton' && !srv.game.hh.sync(old), 'a historic hero hired under the old sheet takes the corrected stats once');
+      // 1.5.0, the roster overhaul (Fox, Dec 2 2026): the sheet's names replace the client's (official titles, famous
+      // nicknames), and heroes lords already have take them, their biographies and their stats; a left-out second copy
+      // follows the copy that stays (rules.historicHeroes.sameAs), keeping his own portrait.
+      const RR = srv.game.hh.roster, hired = { historic: 84, name: 'Alexander the Great old', base: { pol: 1, atk: 1, int: 1 }, leadership: 1, infro: 'old', face: 'images/icon/hero/84.png' };
+      const copy = { historic: 19, name: 'john gutenberg', base: { pol: 65, atk: 71, int: 90 }, leadership: 30, infro: 'old', face: 'images/icon/hero/19.png' };
+      const ruler = { historic: 146, name: 'Caesar', base: { pol: 95, atk: 75, int: 62 }, leadership: 103, infro: 'mine' };
+      const syncs = [srv.game.hh.sync(hired), srv.game.hh.sync(copy), srv.game.hh.sync(hired), srv.game.hh.sync(copy)];
+      ok(RR.get(84)?.name === 'Alexander the Great' && RR.get(19) == null && RR.get(332)?.name === 'Johannes Gutenberg' && RR.get(278)?.name === 'Henry II, Holy Roman Emperor'
+        && RR.get(146)?.name === 'Caesar' && RR.get(1)?.bio.startsWith('Albert the Great was a German Dominican friar')
+        && syncs.join() === 'true,true,false,false' && hired.name === 'Alexander the Great' && hired.base.atk === 101 && hired.leadership === 151 && hired.infro === RR.get(84).bio
+        && copy.name === 'Johannes Gutenberg' && copy.base.int === RR.get(332).int && copy.leadership === RR.get(332).ldr && copy.face === 'images/icon/hero/19.png'
+        && (srv.game.hh.sync(ruler), ruler.name === 'Caesar' && ruler.infro === 'mine'),
+        'the overhauled roster: the sheet names client heroes (Alexander the Great, Henry II, Holy Roman Emperor), and a hired hero takes his new name, biography and stats; a left-out copy (19, john gutenberg) follows the one that stays (332, Johannes Gutenberg), keeping his portrait; a ruler keeps his');
+      // The client is told of every hero it doesn't have (the 47 DoA added) or knows by another name or biography.
       const defs = await c.call('common.getItemDefXml', {});
       const told = [...String(defs.itemXml).matchAll(/<itemEum id="([^"]+)"/g)].map(m => m[1]);
-      ok(srv.game.hh.items.length === 47 && told.length === 47 && told.every(id => /^hero\.taskitem\.7[0-5]\d$/.test(id)),
-        'with the sheet the client is told only of the heroes it doesn\'t have, the 47 DoA added (common.getItemDefXml)');
+      ok(srv.game.hh.items.length === 645 && told.length === 645 && told.includes('hero.taskitem.01') && told.includes('hero.taskitem.84') && !told.includes('hero.taskitem.146')
+        && /<itemEum id="hero\.taskitem\.84" name="Alexander the Great"/.test(defs.itemXml),
+        `the client is told of the 47 heroes DoA added and the ${told.length - 47} it knows by another name or biography, rulers it knows as they are aside (common.getItemDefXml, ${Math.round(String(defs.itemXml).length / 1024)} KB)`);
     }
     {
       // m3.128 (the mod): a sheet can add heroes the client doesn't have (an ID of its own, a Bio, a Sex), replace a
@@ -5407,7 +5421,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       const unknown = fs.readFileSync(path.join(__dirname, '..', 'public', 'images', 'hero-unknown.png'));
       const [f709, f704, f1] = await Promise.all(['/flash/images/icon/hero/709.png', '/flash/images/icon/hero/704.png', '/flash/images/icon/hero/1.png'].map(get));
       const art = f => path.join(__dirname, '..', 'art', ...f.split('/')), doa = fs.existsSync(art('heroes/704.png')), evony = fs.existsSync(art('flash/images/icon/hero/1.png'));
-      ok(heroes.some(h => h.id === 758 && h.name === 'Amanirenas') && f709.status === 200 && /png/.test(f709.type) && f709.body.equals(unknown)
+      ok(heroes.some(h => h.id === 758 && h.name === 'Kandake Amanirenas of Kush') && f709.status === 200 && /png/.test(f709.type) && f709.body.equals(unknown)
         && (!doa || f704.status === 200 && f704.body.equals(fs.readFileSync(art('heroes/704.png')))) && (!evony || f1.status === 200 && !f1.body.equals(unknown)),
         `the Heroes page lists DoA's heroes; a portrait nobody has is "portrait unknown" (709)${doa ? ', and DoA\'s own come from art/heroes (704)' : ''}`);
       // Evony's own portrait comes first (here one in the cache, as fetched from the Evony art server); a blank

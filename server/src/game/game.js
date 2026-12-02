@@ -288,9 +288,10 @@ class Game {
       for (const h of [...c.heroes, ...(c.inn?.offers || [])]) if (!h.historic && !h.ringHero && !h.lv1){ this.heroes.splitLevelPoints(h, this.heroes.rolledLevel(h)); split++; }
       if (split){ this.store.touch?.(); this.log.info(`${c.name}: ${split} hero${split > 1 ? 'es' : ''} given level-1 stats`); }
       // 0.3.28: the historic hero sheet had attack and intelligence swapped; hired heroes take the corrected stats.
+      // 1.5.0: and the overhauled roster's stats, names and biographies (hh.sync).
       let fixed = 0;
       for (const h of [...c.heroes, ...(c.innHistoric || [])]) if (this.hh.sync(h)) fixed++;
-      if (fixed){ this.store.touch?.(); this.log.info(`${c.name}: ${fixed} historic hero${fixed > 1 ? 'es' : ''} updated to the corrected stats`); }
+      if (fixed){ this.store.touch?.(); this.log.info(`${c.name}: ${fixed} historic hero${fixed > 1 ? 'es' : ''} updated from the hero sheet`); }
       // Historic heroes hold 1 point a level, counting the first (0.1.43; from 0.3.61 they got 2 a level): the extra
       // come off (unspent first), and any short get theirs.
       let owed = 0;
