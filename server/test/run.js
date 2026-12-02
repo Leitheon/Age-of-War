@@ -684,10 +684,11 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
         d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length] <= 2; };
     const wrong = [];
-    // (rules.historic.renames: Constantinople, Kyoto and Delhi for Fox's Canberra, Ottawa and Islamabad, Dec 2 2026)
+    // (rules.historic.renames: Constantinople, Kyoto and Delhi for Fox's Canberra, Ottawa and Islamabad, and 12 level 14s,
+    // Dec 2 2026)
     const renamed = new Map((srv.game.rules.historic.renames || []).map(r => [plain(r.from), r.to]));
     for (const lv of ['18', '16', '14']) for (const [x, y, gridName] of grid[lv]){
-      const h = world.historicAt(world.idOf(x, y)), name = lv === '16' && renamed.get(plain(gridName)) || gridName;
+      const h = world.historicAt(world.idOf(x, y)), name = lv !== '18' && [...renamed].find(([f]) => near(f, gridName))?.[1] || gridName;
       if (!h || String(h.level) !== lv || !near(h.name, name)) wrong.push(`${x},${y} ${name} -> ${h ? h.name + ' L' + h.level : 'nothing'}`);
     }
     ok(wrong.length === 0, `all ${grid['18'].length + grid['16'].length + grid['14'].length} Historic Cities in Fox's grid are in place` + (wrong.length ? ': ' + wrong.slice(0, 5).join('; ') : ''));
@@ -709,10 +710,11 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       ok(con.name === 'Constantinople' && con.powerLevel === 1 && /^Constantinople was founded by the Roman emperor Constantine/.test(con.description)
         && kyo.name === 'Kyoto' && /^Kyoto was founded as Heian-kyō in 794 .*Emperor Jimmu/.test(kyo.description) && del.name === 'Delhi' && /Razia Sultana/.test(del.description)
         && can.name === 'Canberra' && can.powerLevel === 3 && /Australia/.test(can.description) && ott.name === 'Ottawa' && isl.name === 'Islamabad'
+        && world.historicAt(world.idOf(363, 99))?.name === 'Cusco' && world.historicAt(world.idOf(363, 99))?.level === 14 && /Inca/.test(world.historicAt(world.idOf(363, 99))?.intro)
         && ['Constantinople', 'Kyoto', 'Delhi', 'Istanbul', 'New Delhi'].every(n => names.filter(x => x === n).length === (n === 'Istanbul' || n === 'New Delhi' ? 0 : 1))
         && rulers[named('Constantine the Great')] === world.idOf(500, 700) && rulers[named('Emperor Jimmu')] === world.idOf(100, 700) && srv.store.db.hh[named('Oda Nobunaga')]?.status === 'free' && rulers[named('Akbar')] === world.idOf(700, 700)
         && srv.store.db.hh[named('Captain James Cook')]?.status === 'free' && srv.store.db.hh[named('Samuel de Champlain')]?.status === 'free' && Object.keys(rulers).length === 17,
-        'Constantinople, Kyoto and Delhi are capitals with their own introductions, ruled by Constantine the Great, Emperor Jimmu and Akbar; Canberra, Ottawa and Islamabad are level 12s, and James Cook and Samuel de Champlain wait in NPC cities');
+        'Constantinople, Kyoto and Delhi are capitals with their own introductions, ruled by Constantine the Great, Emperor Jimmu and Akbar; Canberra, Ottawa and Islamabad are level 12s; old cities such as Cusco take the place of modern level 14 capitals such as Brasilia, and James Cook and Samuel de Champlain wait in NPC cities');
       // A ruler who no longer rules: from an NPC's city he goes free; serving the lord who holds his city, he hands
       // over to its new ruler, who serves that lord at his level (hh.retireRulers).
       const hh = srv.store.db.hh, cook = named('Captain James Cook'), cham = named('Samuel de Champlain'), cons = named('Constantine the Great');

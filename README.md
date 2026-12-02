@@ -208,7 +208,11 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
 - **Constantinople, Kyoto and Delhi are capitals** (`rules.historic.renames`; Fox, Dec 2 2026): the three capitals
   that became capitals only after 1840 (Canberra 1913, Ottawa 1857, Islamabad in the 1960s) take their names and
   introductions, ruled by Constantine the Great, Emperor Jimmu and Akbar (`historic.rulers`); the level 12s Istanbul,
-  Kyoto and New Delhi take the old names, so none is there twice. James Cook and Samuel de Champlain wait in barbarian
+  Kyoto and New Delhi take the old names, so none is there twice. Twelve level 14s that are modern capitals with no
+  heroes trade names with famous old cities among the level 12s, with the client's own introductions: Cusco for
+  Brasilia, Persepolis for Astana, Babylon for Abu Dhabi, Ur for Doha, Alexandria for Port Moresby, Venice for Palikir,
+  Florence for Gaborone, Granada for Lusaka, Edinburgh for Nouakchott, Krakow for Thimphu, Toledo for El Aaiun and
+  Aachen for Kigali. James Cook and Samuel de Champlain wait in barbarian
   cities as wild heroes; a lord who held one of these capitals keeps his ruler's levels and points under the new one.
 - **The historic hero roster is overhauled** (1.5.0, Fox, Dec 2 2026): every hero but Atlantis's and the capitals'
   rulers has new stats judged from history against the peers of their era (politics, attack and intelligence 30 to
