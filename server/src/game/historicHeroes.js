@@ -263,12 +263,19 @@ class HistoricHeroLogic {
     // (at the level historic heroes defend NPC cities at, rules.historicHeroes.level: 150)
     return h ? { ...base, level: this.rules.level || base.level, name: h.name, face: h.portrait, historic: h.id } : base;
   }
-  // A ruler's base stats: rules.historic.rulerStats, or his own line in rulerStatsByHero.
-  rulerStats(h){ return { pol: 125, atk: 125, int: 125, ldr: 175, ...(this.g.rules.historic?.rulerStats || {}), ...(h && this.g.rules.historic?.rulerStatsByHero?.[h.name] || {}) }; }
+  // A ruler's base stats: rules.historic.rulerStats for his city's level (or one line for all), or his own line in
+  // rulerStatsByHero.
+  rulerStats(h){
+    const cfg = this.g.rules.historic || {}, rs = cfg.rulerStats || {}, fid = h ? this.rulers()[h.id] : null, lv = fid != null ? world.historicAt(fid)?.level : null;
+    const line = rs[lv] || (rs.pol != null ? rs : rs[16]) || { pol: 151, atk: 151, int: 151, ldr: 201 };
+    return { ...line, ...(h && cfg.rulerStatsByHero?.[h.name] || {}) };
+  }
   isRuler(id){ return this.rulers()[id] != null; }
   // A hero's base stats: a ruler's are rules.historic.rulerStats (Fox, Nov 25 2026: 125 each, leadership 175; Poseidon
   // 150 each, leadership 200), any other's his sheet's.
-  baseOf(h){ const r = this.isRuler(h.id) ? this.rulerStats(h) : h; return { pol: r.pol, atk: r.atk, int: r.int, ldr: r.ldr }; }
+  // A lord's own copy of a hero who rules a city (hired before he was made its ruler: hero, not bound to the city) keeps
+  // the sheet's, so no lord gains by it (Fox, Dec 2 2026: "I don't want to give that player an unfair advantage").
+  baseOf(h, hero){ const r = this.isRuler(h.id) && !(hero && hero.bound == null) ? this.rulerStats(h) : h; return { pol: r.pol, atk: r.atk, int: r.int, ldr: r.ldr }; }
   // The lord who holds the city gets its ruler, there (Fox, Nov 24 2026: "lock them to their city. They cannot be
   // reinforced to another city, and they cannot be captured. They can be marched. Whomever owns the city gets to
   // use them from the city"): a hero of c's, bound to it (hero.bound, its field), loyal (100), needing no Feasting
@@ -536,7 +543,7 @@ class HistoricHeroLogic {
   sync(hero){
     if (hero?.historic == null) return false;
     const h = this.roster.get(hero.historic) || this.roster.get(Number(this.rules?.sameAs?.[hero.historic])); if (!h) return false;
-    const b = this.baseOf(h), base = { pol: b.pol, atk: b.atk, int: b.int };
+    const b = this.baseOf(h, hero), base = { pol: b.pol, atk: b.atk, int: b.int };
     let changed = false;
     if (!(hero.base?.pol === base.pol && hero.base?.atk === base.atk && hero.base?.int === base.int && hero.leadership === b.ldr)){ hero.base = base; hero.leadership = b.ldr; changed = true; }
     if (this.rules?.sheetNames && !this.isRuler(h.id)){

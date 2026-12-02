@@ -1600,8 +1600,8 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           const lord = G.createPlayer({ name: 'Ruletaker' }, { userName: 'Ruletaker' }), home = G.castlesOf(lord)[0];
           const won = A.conquer({ troops: { archer: 50 }, loot: {} }, lord, home, null, pT, G.npc.state(db, pT, Date.now()), {}, null, Date.now());
           const P = won.castle, him = G.heroes.list(P).find(h => h.historic === nap.id);
-          const joined = him && him.status === 0 && him.bound === paris && him.level === 1 && him.points === 0 && him.base.pol === 125 && him.base.atk === 125 && him.base.int === 125
-            && G.heroes.leadership(him) === 175 && him.loyalty === 100 && HH.state(nap.id).status === 'bound' && won.captive === null && G.heroes.vacancies(P) === G.heroes.hallSize(P);
+          const joined = him && him.status === 0 && him.bound === paris && him.level === 1 && him.points === 0 && him.base.pol === 151 && him.base.atk === 151 && him.base.int === 151
+            && G.heroes.leadership(him) === 201 && him.loyalty === 100 && HH.state(nap.id).status === 'bound' && won.captive === null && G.heroes.vacancies(P) === G.heroes.hallSize(P);
           // He marches out (attack) but can't be sent to stay in another city, or dismissed.
           P.troops = { archer: 100 }; P.buildings[5] = { typeId: 29, level: 10 };   // (a Rally Spot to send from)
           const send = A.send(P, lord, { missionType: 2, heroId: him.id, targetPoint: home.fieldId, troops: { archer: 10 }, resource: {}, restTime: 0 }, Date.now());
@@ -1623,12 +1623,16 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
             && sysWas.length === 2 * G.online.size;
           const again = G.heroes.list(won2.castle).find(h => h.historic === nap.id);
           G.abandonCastle(lord, won2.castle);
+          // A lord's own copy of a ruler (hired before he ruled, not bound to the city) keeps the sheet's stats (Fox, Dec 2 2026).
+          const copy = { historic: nap.id, name: nap.name, base: { pol: 1, atk: 1, int: 1 }, leadership: 1 }; HH.sync(copy);
+          const copyKept = copy.base.atk === nap.atk && copy.base.pol === nap.pol && copy.leadership === nap.ldr && nap.atk !== 151;
           const json = (await get('/heroes.json')).body.toString(), poseidon = JSON.parse(json).find(h => h.name === 'Poseidon');
           ok(hcSaid && rulers === 17 && pos === 'Poseidon' && napRules && led.name === 'Napoleon Bonaparte' && led.attack === base.attack && led.intelligence === base.intelligence && led.face === nap.portrait
             && notWild && joined && Array.isArray(send) && /bound to Paris/.test(send[1]) && Array.isArray(fire) && /can't be dismissed/.test(fire[1]) && stays && back && again?.level === 1
-            && poseidon.attack === 150 && poseidon.politics === 150 && poseidon.intelligence === 150 && poseidon.leadership === 200
-            && JSON.parse(json).find(h => h.name === 'Caesar').attack === 125 && JSON.parse(json).find(h => h.name === 'Caesar').leadership === 175,
-            `Historic City captures are announced to everyone ("${newsHc.join('" / "')}"); Historic City rulers: Poseidon in Atlantis and 16 capitals (Napoleon in Paris), leading with the city's own hero numbers (${base.attack} attack) under their names, out of the barbarian cities; whoever takes Paris from the NPCs gets Napoleon there at level 1 (125 in each stat, leadership 175), bound to it: no reinforcing ("${send?.[1]}"), no dismissing, never a prisoner; Poseidon 150 in each stat, leadership 200; another lord taking Paris gets him as he is (level 50); given up, he rules Paris again, and the next taker gets him at level 1`);
+            && poseidon.attack === 176 && poseidon.politics === 176 && poseidon.intelligence === 176 && poseidon.leadership === 226
+            && JSON.parse(json).find(h => h.name === 'Caesar').attack === 151 && JSON.parse(json).find(h => h.name === 'Caesar').leadership === 201
+            && copyKept,
+            `Historic City captures are announced to everyone ("${newsHc.join('" / "')}"); Historic City rulers: Poseidon in Atlantis and 16 capitals (Napoleon in Paris), leading with the city's own hero numbers (${base.attack} attack) under their names, out of the barbarian cities; whoever takes Paris from the NPCs gets Napoleon there at level 1 (151 in each stat, leadership 201; Fox, Dec 2 2026), bound to it: no reinforcing ("${send?.[1]}"), no dismissing, never a prisoner; Poseidon 176 in each stat, leadership 226; a lord's own copy of a ruler keeps the sheet's stats; another lord taking Paris gets him as he is (level 50); given up, he rules Paris again, and the next taker gets him at level 1`);
         }
         // Fox (Oct 29 2026): taking a level 8 NPC city didn't finish the Queen's "Conquer a level 8 NPC city".
         const qs = G.quests.state(me), rec = qs.max.npcCity, q8 = G.quests.check(me, city, { kind: 'npcCity', level: 8 }, Date.now());

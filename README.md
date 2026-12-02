@@ -205,6 +205,9 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the limit an hour (`populationFallHours`, 5; it fell or grew by half the gap an hour before 0.1.144);
   the mayor's politics makes it grow 1% faster for every whole 10 points (`rules.populationGrowthMayor`,
   `populationGrowthMayorStep`), not fall faster; Opportunist's Plague slows it.
+- **City rulers' stats by the city's level** (`rules.historic.rulerStats`; Fox, Dec 2 2026): Atlantis's ruler 176 in
+  each stat and 226 leadership, a capital's 151 and 201, a level 14's 126 and 176 (all were 125 and 175, Poseidon 150 and
+  200). A lord's own copy of a hero who rules a city, hired before he ruled it, keeps the sheet's stats.
 - **Constantinople, Kyoto and Delhi are capitals** (`rules.historic.renames`; Fox, Dec 2 2026): the three capitals
   that became capitals only after 1840 (Canberra 1913, Ottawa 1857, Islamabad in the 1960s) take their names and
   introductions, ruled by Constantine the Great, Emperor Jimmu and Akbar (`historic.rulers`); the level 12s Istanbul,

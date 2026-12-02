@@ -766,8 +766,9 @@ const DEFAULTS = {
   // numbers (historicGarrison.hero) under his name and portrait, and is out of the barbarian cities and the Inn's
   // rumours. He is bound to his city and serves whoever holds it (Fox: "lock them to their city"; hh.joinRuler):
   // taken from NPC hands he starts at rulerLevel with his points to place; a lord taking the city from another gets
-  // him as he is; a city given up has him rule it again. rulerStats: his base stats and leadership (Fox, Nov 25 2026:
-  // 125 each, leadership 175; first 99 and 150); rulerStatsByHero: a ruler's own (Fox: Poseidon 150, leadership 200).
+  // him as he is; a city given up has him rule it again. rulerStats: his base stats and leadership by his city's level
+  // (Fox, Nov 25 2026: 125 each, leadership 175, Poseidon 150 and 200; first 99 and 150; since Dec 2 2026 by level, below);
+  // rulerStatsByHero: a ruler's own, by name.
   // renames: a Historic City the client lists under one name goes by another, with its own introduction; a smaller
   // Historic City already called that (or by another name for the same place: swap) takes the old name and
   // introduction, so no city is there twice (historic.rename). Fox, Dec 2 2026: the capitals that became capitals
@@ -777,8 +778,10 @@ const DEFAULTS = {
   // Champlain become wild heroes).
   historic: { level12Enabled: true, level12: { x0: 9, y0: 9, step: 18 }, level12Clearance: 0, flatRing: 1,
     rulerLevel: 1,
-    rulerStats: { pol: 125, atk: 125, int: 125, ldr: 175 },
-    rulerStatsByHero: { 'Poseidon': { pol: 150, atk: 150, int: 150, ldr: 200 } },
+    // rulerStats by the city's level (Fox, Dec 2 2026: "The leader of the level 18 gets 176 base all stats and 226 base
+    // leadership; the leaders of the level 16s get 151 ... and 201; the leaders of the level 14's get 126 ... and 176").
+    rulerStats: { 14: { pol: 126, atk: 126, int: 126, ldr: 176 }, 16: { pol: 151, atk: 151, int: 151, ldr: 201 }, 18: { pol: 176, atk: 176, int: 176, ldr: 226 } },
+    rulerStatsByHero: {},
     rulers: { 'Atlantis': 'Poseidon', 'Washington, D.C.': 'George Washington', 'Beijing': 'Kublai Khan', 'Babylon': 'King Hammurabi of Babylon',
       'Moscow': 'Ivan IV of Russia', 'Prague': 'Jan Hus', 'Berlin': 'Frederick the Great', 'Vienna': 'Maria Theresa',
       'London': 'Elizabeth I', 'Paris': 'Napoleon Bonaparte', 'Rome': 'Caesar', 'Athens': 'Pericles', 'Cairo': 'Ramesses II',
