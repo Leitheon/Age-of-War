@@ -5614,6 +5614,48 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       const troopsBefore = city.troops.archer || 0;
       ok(calc.ok === 1 && calc.result === 1 && calc.round >= 1 && calc.defendLostTroop.militia === 200 && none.ok < 0 && (city.troops.archer || 0) === troopsBefore,
         'the Battle Calculator works a battle out with the server\'s engine and changes nothing');
+      {
+        // Fox, Dec 2 2026: "scout reports don't load into the calculator in the rally point. Does the calculator in the
+        // rally point function properly using our war calculator?" A scout report's link loads (/report.json's calc, as
+        // the server fights the place: battlecalc.js), the presets are the server's garrisons, and the calculator's
+        // battle is the real one: an NPC 8 and a lord's city scouted, loaded and attacked come out the same, loss for
+        // loss. The web client reads the server's own links and presets.
+        const A = G.armies, db = G.db, now = Date.now(), BC = require('../src/game/battlecalc'), warWas = G.rules.war.required; G.rules.war.required = false;
+        const lord = G.createPlayer({ name: 'Calcer' }, { userName: 'Calcer' }), lc = G.castlesOf(lord)[0];
+        lord.createdAt = now - 9 * 86400000; lord.techs = { 7: 10, 9: 10, 10: 10, 12: 10, 13: 10, 14: 10, 16: 10 };
+        const hero = { id: G.store.id(), name: 'Calchero', level: 60, exp: 0, base: { pol: 10, atk: 90, int: 50 }, added: { pol: 0, atk: 30, int: 0 }, points: 0, status: 0, loyalty: 100, leadership: 80 };
+        G.heroes.list(lc).push(hero);
+        const go = (mission, troops, target, heroId = 0) => { const x = { id: G.store.id(), playerId: lord.id, castleId: lc.id, heroId, mission, from: lc.fieldId, target, troops, carry: {}, loot: null, startTime: now, reachTime: now, oneWay: 1000, direction: 1, restTime: 0, noCapture: true };
+          db.armies[x.id] = x; A.arrive(x, now); delete db.armies[x.id]; hero.status = 0; };
+        const fightWas = G.combat.fight; let last = null; G.combat.fight = function (a, d, ...rest){ return (last = fightWas.call(this, a, d, ...rest)); };
+        const lc2 = { replies: [] }, cconn = { id: 'calc-test', player: lord, ip: 'test', closed: false, send: (cmd, data) => lc2.replies.push({ cmd, data }), close(){} };
+        const calcOf = (attacker, defender) => { lc2.replies.length = 0; G.handle(cconn, 'army.calcBattle', { attacker, defender, castleId: lc.id, packageId: 1 }); return lc2.replies.find(r => r.cmd === 'army.calcBattle')?.data; };
+        const T = lord.techs, atk = (troops, stars = 0) => ({ troops, mt: T[9], iw: T[10], compass: T[12], hbr: T[13], archery: T[14], medicine: T[16], heroAtt: G.heroes.effective(hero, 'atk'), heroInt: G.heroes.effective(hero, 'int'), heroLdr: G.heroes.leadership(hero), heroLevel: hero.level, stars });
+        const lostOf = rows => JSON.stringify(Object.fromEntries(rows.filter(x => x.lose > 0 && !x.fort && x.field !== 'arrowTower').map(x => [x.field, x.lose])));
+        const same = (calc, r) => calc && calc.result === (r.attackerWon ? 1 : 0) && calc.round === r.round && JSON.stringify(calc.attackLostTroop) === lostOf(r.att) && JSON.stringify(calc.defendLostTroop) === lostOf(r.def);
+        const scouted = async target => { go(3, { scouter: 5000 }, target); const rep = lord.reports[0], id = G.reports.shareId(lord, rep); return { link: G.reports.link(id), j: JSON.parse((await get('/report.json?id=' + id)).body) }; };
+        let npc8 = null; for (let id = 1000; id < 640000 && !npc8; id += 211){ const tt = world.tileAt(G.store, id); if (tt.type === world.T.NPC && !tt.historic && tt.level === 8) npc8 = tt; }
+        const s8 = await scouted(npc8.id), c8 = s8.j.calc, t8 = { archer: 40000, ballista: 3000 };
+        const calc8 = calcOf(atk(t8), { ...c8, ...c8.tech }); go(5, t8, npc8.id, hero.id); const npcSame = same(calc8, last);
+        const foe = G.createPlayer({ name: 'Calcfoe' }, { userName: 'Calcfoe' }), fc2 = G.castlesOf(foe)[0];
+        foe.createdAt = now - 9 * 86400000; foe.techs = { 9: 4, 10: 6, 12: 3, 13: 2, 14: 7, 16: 5, 18: 8 };
+        fc2.troops = { archer: 20000, pikemen: 5000, ballista: 500 }; fc2.forts = { trap: 3000, abatis: 2000, arrowTower: 1500, rollingLogs: 1000, rockfall: 800 };
+        fc2.buildings['-2'] = { typeId: 32, level: 9, status: 0, startTime: 0, endTime: 0 };   // (level 9 Walls)
+        const dh = { id: G.store.id(), name: 'Calcdef', level: 40, exp: 0, base: { pol: 10, atk: 50, int: 70 }, added: { pol: 0, atk: 0, int: 10 }, points: 0, status: 0, loyalty: 100, leadership: 50 };
+        G.heroes.list(fc2).push(dh);
+        const sl = await scouted(fc2.fieldId), cl = sl.j.calc, tl = { archer: 30000, ballista: 5000, swordsmen: 20000 };
+        const calcL = calcOf(atk(tl, 15), { ...cl, ...cl.tech, heroAtt: G.heroes.effective(dh, 'atk'), heroInt: G.heroes.effective(dh, 'int'), heroLdr: G.heroes.leadership(dh), heroLevel: dh.level });
+        go(5, tl, fc2.fieldId, hero.id); const lordSame = same(calcL, last);
+        G.combat.fight = fightWas; G.rules.war.required = warWas;
+        const pre = JSON.parse((await get('/calc-presets.json')).body).presets, hc14 = pre.filter(x => /^HC14 /.test(x.name)), n4 = pre.find(x => x.name === 'NPC 4');
+        const pub = path.join(__dirname, '..', 'public'), js = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
+        ok(/\/report\?id=[0-9a-f]{24}$/.test(s8.link) && c8.vs === 'npc' && c8.walls === 8 && c8.tech.engineering === 8 && c8.heroAtt === G.rules.npcHero[8] && c8.troops.militia > 0
+          && cl.vs === 'lord' && cl.walls === 9 && cl.tech.engineering === 8 && cl.tech.archery === 7 && /defending hero/.test(cl.note) && npcSame && lordSame
+          && calc8.fortLostTroop && Object.keys(calc8.fortLostTroop).every(k => /^1[4-8]$/.test(k))
+          && pre.length === 38 && hc14.length === 12 && hc14.every(x => x.def.walls === 10 && x.def.tech.engineering === 10 && x.def.heroAtt === 735) && n4.def.heroAtt === 33 && n4.def.tech.medicine === 0
+          && js.includes('fetch("/report.json?id="+encodeURIComponent($))') && js.includes('fetch("/calc-presets.json")') && js.includes('n.match(/[?&]id=([0-9a-fA-F]{24})\\b/)') && js.includes('["engineering","Engineering"]') && js.includes('label:"hero level"'),
+          `the Battle Calculator loads a scout report from its link and fights as the server does: an NPC 8 and a lord's city scouted, loaded and attacked come out the same, loss for loss (${calc8?.round} and ${calcL?.round} rounds); the presets are the server's (${pre.length}: NPC 1-10, every Historic City mix behind level 10 Walls)`);
+      }
       const { x: fx0, y: fy0 } = world.xy(city.fieldId);
       let flat = null;
       for (let r = 1; r < 30 && !flat; r++) for (let dx = -r; dx <= r && !flat; dx++){ const id = world.idOf(fx0 + dx, fy0 + r), t = world.tileAt(G.store, id); if (t.type === world.T.FLAT && !G.db.tiles[id]) flat = { id, t }; }

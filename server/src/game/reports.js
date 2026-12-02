@@ -118,6 +118,7 @@ class Reports {
     const rep = { id: p.reportSeq, type: r.type, armyType: r.armyType || 0, attack: r.attack !== false, back: !!r.back, title: r.title,
       startPos: r.startPos || '', targetPos: r.targetPos || '', eventTime: stamp(now), at: now, isRead: 0, content: r.content || '' };
     if (r.automation) rep.automation = true;
+    if (r.field != null) rep.field = r.field;   // (the place, for the Battle Calculator's scout reports: battlecalc.js)
     const list = this.list(p); list.unshift(rep);
     if (list.length > MAX_REPORTS) list.length = MAX_REPORTS;
     g.store.touch();

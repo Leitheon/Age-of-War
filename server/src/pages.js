@@ -13,6 +13,7 @@
 const fs = require('fs');
 const path = require('path');
 const world = require('./game/world');
+const battleCalc = require('./game/battlecalc');
 
 const DIR = path.join(__dirname, '..', 'pages');
 const HTML = 'text/html; charset=utf-8', JSON_T = 'application/json; charset=utf-8';
@@ -95,7 +96,9 @@ module.exports = game => {
     }
     for (const [, t] of String(r.content).matchAll(/<buildingType type="(\d+)"/g)) buildings[t] = game.data.buildings?.[t]?.name || `Building ${t}`;
     for (const [, t] of String(r.content).matchAll(/<techType type="(\d+)"/g)) techs[t] = game.data.techs?.[t]?.name?.trim() || `Technology ${t}`;
-    return { body: JSON.stringify({ ok: 1, title: r.title || '', eventTime: r.eventTime || '', startPos: r.startPos || '', targetPos: r.targetPos || '', xml: r.content, items, buildings, techs }), type: JSON_T };
+    // (a scout report's defender for the Battle Calculator's Load Scout Report, as the server fights it: battlecalc.js)
+    const calc = battleCalc.fromScout(game, r);
+    return { body: JSON.stringify({ ok: 1, title: r.title || '', eventTime: r.eventTime || '', startPos: r.startPos || '', targetPos: r.targetPos || '', xml: r.content, items, buildings, techs, ...(calc ? { calc } : {}) }), type: JSON_T };
   };
 
   // A gift link (giftlinks.js): the story, its gift and how many are left, with the preview tags Discord draws as a
@@ -136,5 +139,5 @@ module.exports = game => {
     return G.claim(me.p, id, who);
   };
 
-  return { '/gift': giftPage, '/gift/claim': giftClaim, '/report': () => ({ body: template('report.html'), type: HTML }), '/report.json': reportJson, '/heroes': heroesPage, '/heroes.json': heroesJson, '/heroes-status.json': heroesStatus, '/npcs': () => ({ body: template('npcs.html'), type: HTML }), '/droptable': dropPage };
+  return { '/gift': giftPage, '/gift/claim': giftClaim, '/report': () => ({ body: template('report.html'), type: HTML }), '/report.json': reportJson, '/calc-presets.json': () => ({ body: JSON.stringify({ presets: battleCalc.presets(game) }), type: JSON_T }), '/heroes': heroesPage, '/heroes.json': heroesJson, '/heroes-status.json': heroesStatus, '/npcs': () => ({ body: template('npcs.html'), type: HTML }), '/droptable': dropPage };
 };

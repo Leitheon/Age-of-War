@@ -619,6 +619,18 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   with the portrait in hand) is a prisoner in the attacking city's Feasting Hall, and the city starts afresh.
 - **The Battle Calculator**, **Build NPC** on a held flat (`rules.buildNpc.enabled`), **castle skins**, **mail
   attachments**, **alliance banner colours**, **Abandon Loyalty**, and the Reports window's filters and flags.
+- **The Battle Calculator fights as the server does** (1.7.1, Fox, Dec 2 2026: "scout reports don't load into the
+  calculator in the rally point. Does the calculator in the rally point function properly using our war
+  calculator?"). Load Scout Report takes the report's own link (`/report?id=`; it looked for DoA's report pages, so it
+  never loaded): the defender's troops and defenses as the report shows them, and for an NPC or Historic City its
+  research, Walls, Engineering and hero as the server fights it (`battlecalc.js`, `/report.json`'s `calc`); for a
+  lord's city, its Walls and the research the report shows, and it names what to fill in. The presets are the
+  server's own garrisons (`/calc-presets.json`: NPC 1-10 and all 12 mixes of a level 12 or 14 Historic City), and
+  the battle is worked out as a real one: the defenses' life from Engineering (it was a fixed +25%; an NPC city's at
+  its level, a Historic City's at 10), Walls up to level 10 (Historic Cities fight behind level 10 Walls; DoA's
+  presets had 12 to 18), the hero's level in the troops he leads in full, no star-set life for the attacker against a
+  lord's city, no Medicine for NPC 1-5, and the defenses lost shown (they never were). Checked against real battles
+  on an NPC 8, level 12 and 14 Historic Cities and a lord's city: the same, loss for loss.
 
 ## Accounts
 

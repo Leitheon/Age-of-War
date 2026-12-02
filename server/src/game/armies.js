@@ -403,7 +403,7 @@ class ArmyLogic {
     // (an army sent by Coordinated Attacks, webauto.js, writes to the Automation tab, or nothing with No Report)
     const report = (pl, r) => {
       if (a.auto && pl === p){ if (a.auto.noReport) return null; r = { ...r, automation: true }; }
-      return g.reports.add(pl, { startPos: home, targetPos: here, armyType: a.mission, ...r });
+      return g.reports.add(pl, { startPos: home, targetPos: here, field: a.target, armyType: a.mission, ...r });
     };
     let stay = false;
     if (a.mission === MISSION.SCOUT) this.scout(a, p, c, hero, tile, report, now);
