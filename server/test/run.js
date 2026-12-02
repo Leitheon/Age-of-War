@@ -1425,12 +1425,12 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       const copy = { historic: 19, name: 'john gutenberg', base: { pol: 65, atk: 71, int: 90 }, leadership: 30, infro: 'old', face: 'images/icon/hero/19.png' };
       const ruler = { historic: 146, name: 'Caesar', base: { pol: 95, atk: 75, int: 62 }, leadership: 103, infro: 'mine' };
       const syncs = [srv.game.hh.sync(hired), srv.game.hh.sync(copy), srv.game.hh.sync(hired), srv.game.hh.sync(copy)];
-      ok(RR.get(84)?.name === 'Alexander the Great' && RR.get(19) == null && RR.get(332)?.name === 'Johannes Gutenberg' && RR.get(278)?.name === 'Henry II, Holy Roman Emperor'
+      ok(RR.get(84)?.name === 'Alexander the Great' && [...RR.values()].every(h => /^[ -~]+$/.test(h.name)) && RR.get(745)?.name === 'Trung Trac' && RR.get(19) == null && RR.get(332)?.name === 'Johannes Gutenberg' && RR.get(278)?.name === 'Henry II, Holy Roman Emperor'
         && RR.get(146)?.name === 'Caesar' && RR.get(1)?.bio.startsWith('Albert the Great was a German Dominican friar')
         && syncs.join() === 'true,true,false,false' && hired.name === 'Alexander the Great' && hired.base.atk === 101 && hired.leadership === 151 && hired.infro === RR.get(84).bio
         && copy.name === 'Johannes Gutenberg' && copy.base.int === RR.get(332).int && copy.leadership === RR.get(332).ldr && copy.face === 'images/icon/hero/19.png'
         && (srv.game.hh.sync(ruler), ruler.name === 'Caesar' && ruler.infro === 'mine'),
-        'the overhauled roster: the sheet names client heroes (Alexander the Great, Henry II, Holy Roman Emperor), and a hired hero takes his new name, biography and stats; a left-out copy (19, john gutenberg) follows the one that stays (332, Johannes Gutenberg), keeping his portrait; a ruler keeps his');
+        'the overhauled roster: the sheet names client heroes (Alexander the Great, Henry II, Holy Roman Emperor), every name in letters a keyboard types (Trung Trac; Fox, Dec 2 2026), and a hired hero takes his new name, biography and stats; a left-out copy (19, john gutenberg) follows the one that stays (332, Johannes Gutenberg), keeping his portrait; a ruler keeps his');
       // The client is told of every hero it doesn't have (the 47 DoA added) or knows by another name or biography.
       const defs = await c.call('common.getItemDefXml', {});
       const told = [...String(defs.itemXml).matchAll(/<itemEum id="([^"]+)"/g)].map(m => m[1]);
