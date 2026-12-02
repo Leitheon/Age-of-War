@@ -694,8 +694,8 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
     ok(wrong.length === 0, `all ${grid['18'].length + grid['16'].length + grid['14'].length} Historic Cities in Fox's grid are in place` + (wrong.length ? ': ' + wrong.slice(0, 5).join('; ') : ''));
     const hm = await c.call('common.mapInfoSimple', { castleId: castle.id, x1: 28, y1: 160, x2: 38, y2: 170 });
     const sara = hm.castles.find(b => b.id === world.idOf(33, 165));
-    ok(hm.mapStr.slice(2 * (5 * 11 + 5), 2 * (5 * 11 + 5) + 2) === 'ca' && sara && sara.name === 'Sarajevo' && sara.powerLevel === 2 && sara.npc && sara.playerLogoUrl === null && sara.zoneName === 'FRIESLAND',
-      'Sarajevo is drawn as a level 14 Historic City in Friesland');
+    ok(hm.mapStr.slice(2 * (5 * 11 + 5), 2 * (5 * 11 + 5) + 2) === 'ca' && sara && sara.name === 'Cordoba' && sara.powerLevel === 2 && sara.npc && sara.playerLogoUrl === null && sara.zoneName === 'FRIESLAND',
+      'Cordoba (Sarajevo until Dec 2026) is drawn as a level 14 Historic City in Friesland');
     const atl = await c.call('field.getOtherFieldInfo', { castleId: castle.id, fieldId: 0 });
     ok(atl.bean.powerLevel === 0 && /Atlantis/.test(atl.bean.name), 'Atlantis at 0,0 is the level 18 Historic City');
     const dc = await c.call('field.getOtherFieldInfo', { castleId: castle.id, fieldId: world.idOf(100, 100) });
@@ -714,9 +714,23 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         && world.historicAt(world.idOf(297, 33))?.name === 'Loyang' && world.historicAt(world.idOf(297, 33))?.level === 14 && rulers[named('King Hammurabi of Babylon')] === world.idOf(500, 100) && srv.store.db.hh[named('Wu Zetian')]?.status === 'free'
         && world.historicAt(world.idOf(363, 99))?.name === 'Cusco' && world.historicAt(world.idOf(363, 99))?.level === 14 && /Inca/.test(world.historicAt(world.idOf(363, 99))?.intro)
         && ['Constantinople', 'Kyoto', 'Delhi', 'Istanbul', 'New Delhi'].every(n => names.filter(x => x === n).length === (n === 'Istanbul' || n === 'New Delhi' ? 0 : 1))
-        && rulers[named('Constantine the Great')] === world.idOf(500, 700) && rulers[named('Emperor Jimmu')] === world.idOf(100, 700) && srv.store.db.hh[named('Oda Nobunaga')]?.status === 'free' && rulers[named('Akbar the Great')] === world.idOf(700, 700) && rulers[named('Charles IV, Holy Roman Emperor')] === world.idOf(100, 300) && srv.store.db.hh[named('Jan Hus')]?.status === 'free'
-        && srv.store.db.hh[named('Captain James Cook')]?.status === 'free' && srv.store.db.hh[named('Samuel de Champlain')]?.status === 'free' && Object.keys(rulers).length === 17,
+        && rulers[named('Constantine the Great')] === world.idOf(500, 700) && rulers[named('Emperor Jimmu')] === world.idOf(100, 700) && srv.store.db.hh[named('Oda Nobunaga')]?.status === 'ruler' && rulers[named('Oda Nobunaga')] === world.idOf(297, 627) && rulers[named('Akbar the Great')] === world.idOf(700, 700) && rulers[named('Charles IV, Holy Roman Emperor')] === world.idOf(100, 300) && srv.store.db.hh[named('Jan Hus')]?.status === 'free'
+        && srv.store.db.hh[named('Captain James Cook')]?.status === 'free' && srv.store.db.hh[named('Samuel de Champlain')]?.status === 'free' && Object.keys(rulers).length === 145,
         'Constantinople, Kyoto and Delhi are capitals with their own introductions, ruled by Constantine the Great, Emperor Jimmu and Akbar the Great, and Babylon is one in Loyang\'s place, ruled by Hammurabi (Wu Zetian waits in NPC cities); Charles IV rules Prague (Jan Hus waits in NPC cities); Canberra, Ottawa and Islamabad are level 12s; old cities such as Cusco take the place of modern level 14 capitals such as Brasilia, and James Cook and Samuel de Champlain wait in NPC cities');
+      {
+        // Fox, Dec 2 2026: every level 14 has a leader ("Either all 14's have a leader, or none of them do"), 79 of them by
+        // trading names with a level 12 whose history has one (Muscat for Winchester, Pyongyang for Seoul ...).
+        const l14 = [...world.historicEntries()].filter(([, h]) => h.level === 14), led = new Set(Object.values(rulers));
+        const [win, mus, seoul, pyo, lux] = [[363, 33], [333, 783], [297, 165], [189, 351], [33, 429]].map(([x, y]) => world.historicAt(world.idOf(x, y)));
+        const alfred = named('Alfred the Great'), john = srv.game.hh.roster.get(830), st = srv.game.hh.rulerStats(srv.game.hh.roster.get(alfred));
+        const held = [708, 709].filter(id => srv.game.hh.isRuler(id));
+        ok(l14.length === 128 && l14.every(([id]) => led.has(id)) && new Set(names).size === names.length
+          && win?.name === 'Winchester' && win.level === 14 && /Winchester/.test(win.intro) && mus?.name === 'Muscat' && mus.level === 12 && /Oman/.test(mus.intro)
+          && seoul?.name === 'Seoul' && pyo?.name === 'Pyongyang' && pyo.level === 12 && rulers[alfred] === world.idOf(363, 33) && srv.store.db.hh[alfred]?.status === 'ruler'
+          && lux?.name === 'Luxembourg' && john?.name === 'John the Blind' && rulers[830] === world.idOf(33, 429)
+          && st.pol === 126 && st.atk === 126 && st.int === 126 && st.ldr === 176 && !held.length,
+          `every level 14 Historic City has a leader of its own history (Alfred the Great in Winchester, once Muscat, which a level 12 takes; John the Blind in Luxembourg), at 126 in each stat and 176 leadership; no city's name is there twice, and Sigismund and Aurelian, whom lords hold, lead none${held.length ? ': ' + held : ''}`);
+      }
       // A ruler who no longer rules: from an NPC's city he goes free; serving the lord who holds his city, he hands
       // over to its new ruler, who serves that lord at his level (hh.retireRulers).
       const hh = srv.store.db.hh, cook = named('Captain James Cook'), cham = named('Samuel de Champlain'), cons = named('Constantine the Great');
@@ -1172,14 +1186,14 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
 
     // ---------- historic heroes ----------
     const hhLogic = srv.game.hh, me = srv.store.db.players[castle.playerId] || Object.values(srv.store.db.players)[0];
-    ok(hhLogic.roster.size === 657 && Object.values(srv.store.db.hh).filter(s => s.status === 'free' && s.fieldId != null).length === 640
+    ok(hhLogic.roster.size === 709 && Object.values(srv.store.db.hh).filter(s => s.status === 'free' && s.fieldId != null).length === 564
       // (the client's second Ibn Khaldun and Meister Eckhart, 306 and 403, left out: Fox, Dec 2 2026; 15 and 24 stay)
       && !hhLogic.roster.has(306) && !hhLogic.roster.has(403) && !hhLogic.roster.has(186) && hhLogic.roster.get(15)?.name === 'Ibn Khaldun' && hhLogic.roster.get(24)?.name === 'Meister Eckhart'
-      && Object.values(srv.store.db.hh).filter(s => s.status === 'ruler' && world.historicAt(s.fieldId)).length === 17
+      && Object.values(srv.store.db.hh).filter(s => s.status === 'ruler' && world.historicAt(s.fieldId)).length === 145
       // (only in NPC cities of level 4 and up: Fox, Dec 2 2026)
       && Object.values(srv.store.db.hh).filter(s => s.status === 'free' && s.fieldId != null).every(s => world.tileAt(srv.store, s.fieldId).level >= 4)
       && Object.values(srv.store.db.hh).some(s => s.status === 'free' && s.fieldId != null && world.tileAt(srv.store, s.fieldId).level < 7),
-      'all 657 historic heroes (607 of the client\'s 639, without its second copies of a hero, Frederick II of Prussia, who rules Berlin as Frederick the Great, and Don Quixote, 47 of those DoA added, Constantine the Great, Emperor Jimmu and Charles IV) are placed: 640 wait in NPC cities of level 4 to 10, 17 rule Atlantis and the capitals');
+      'all 709 historic heroes (607 of the client\'s 639, without its second copies of a hero, Frederick II of Prussia, who rules Berlin as Frederick the Great, and Don Quixote, 47 of those DoA added, and 55 new ones from Constantine the Great to John the Blind) are placed: 564 wait in NPC cities of level 4 to 10, 145 rule Atlantis, the capitals and the level 14s');
     {
       // Each wild hero moves at the daily reset (Fox, Dec 2 2026: "Wild Historic Heroes should change their location every
       // day at reset"), keeping his points; Enquire Details' location goes with the old city, the portrait stays.
@@ -1196,11 +1210,12 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       const placedOk = after.every(([id, s]) => hhLogic.isNpcCity(s.fieldId) && hhLogic.at(s.fieldId)?.id === Number(id)) && new Set(after.map(([, s]) => s.fieldId)).size === after.length;
       const knownGone = !Object.keys(me.hhKnown || {}).length, portraitKept = me.items[item] === 1;
       R.moveDaily = false; me.hhKnown = had.known; if (had.item == null) delete me.items[item]; else me.items[item] = had.item;
-      ok(off === 0 && first === 0 && sameDay === 0 && moved === 640 && again === 0 && after.length === 640 && changed >= 638 && kept && placedOk && knownGone && portraitKept,
+      ok(off === 0 && first === 0 && sameDay === 0 && moved === 564 && again === 0 && after.length === 564 && changed >= 560 && kept && placedOk && knownGone && portraitKept,
         `at the daily reset every wild historic hero moves to another NPC city of level 4 to 10 (${changed} of ${after.length} somewhere new), keeping his points; not again the same day, nor on the first look after a start; lords enquire again for the new place, keeping the portrait`);
     }
     { const R = hhLogic.roster, h704 = R.get(704), h720 = R.get(720), h715 = R.get(715), added = [...R.values()].filter(h => h.added);
-      ok(added.length === 50 && added.every(h => h.id >= 700 && (h.id <= 758 || [787, 817, 829].includes(h.id)) && h.bio.length > 40 && !h.estimated && h.item === `hero.taskitem.${h.id}`)
+      ok(added.length === 102 && added.every(h => h.id >= 700 && h.id <= 830 && h.bio.length > 40 && !h.estimated && h.item === `hero.taskitem.${h.id}`)
+        && R.get(830)?.name === 'John the Blind' && R.get(762)?.name === 'Aethelflaed, Lady of the Mercians' && R.get(762).female && R.get(816)?.name === 'Mu Guiying' && !R.has(772) && !R.has(807)
         && h704.name === 'Baldwin IV, the Leper King' && h704.pol === 82 && h704.atk === 88 && h704.int === 62 && h704.ldr === 89 && !h704.female
         && [700, 701, 702, 703, 705, 706, 707, 711, 717, 718, 742, 746].every(id => !R.has(id)) && R.has(755)
         && h720.name === 'Poseidon' && h720.atk === 150 && h720.ldr === 250 && h715.name === 'Maria Theresa' && h715.female && R.get(758).female && /^Poseidon/.test(R.get(720).name),
@@ -1438,9 +1453,9 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       // The client is told of every hero it doesn't have (the 47 DoA added) or knows by another name or biography.
       const defs = await c.call('common.getItemDefXml', {});
       const told = [...String(defs.itemXml).matchAll(/<itemEum id="([^"]+)"/g)].map(m => m[1]);
-      ok(srv.game.hh.items.length === 657 && told.length === 657 && told.includes('hero.taskitem.01') && told.includes('hero.taskitem.84') && told.includes('hero.taskitem.146')
+      ok(srv.game.hh.items.length === 709 && told.length === 709 && told.includes('hero.taskitem.01') && told.includes('hero.taskitem.84') && told.includes('hero.taskitem.146')
         && /<itemEum id="hero\.taskitem\.84" name="Alexander the Great"/.test(defs.itemXml),
-        `the client is told of the 50 heroes added (47 of DoA's, Constantine the Great, Emperor Jimmu and Charles IV) and the ${told.length - 50} it knows by another name or biography, (common.getItemDefXml, ${Math.round(String(defs.itemXml).length / 1024)} KB)`);
+        `the client is told of the 102 heroes added (47 of DoA's and 55 new, Constantine the Great to John the Blind) and the ${told.length - 102} it knows by another name or biography, (common.getItemDefXml, ${Math.round(String(defs.itemXml).length / 1024)} KB)`);
     }
     {
       // m3.128 (the mod): a sheet can add heroes the client doesn't have (an ID of its own, a Bio, a Sex), replace a
@@ -1499,7 +1514,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
     // (Caesar rules Rome, rules.historic.rulers, so dismissed he goes back there; any other goes to an NPC city.)
     const rome = [...world.historicEntries()].find(([, x]) => x.name === 'Rome')[0];
     ok((await c.call('hero.fireHero', { castleId: heldIn.id, heroId: ch.id })).ok === 1 && srv.store.db.hh[146].status === 'ruler' && srv.store.db.hh[146].fieldId === rome
-      && (G => { const s0 = G.hh.state(1); G.hh.release(1); const r = G.hh.state(1).status === 'free' && G.hh.state(1).fieldId !== s0?.fieldId; return r; })(srv.game),
+      && (G => { const s0 = G.hh.state(2); G.hh.release(2); const r = G.hh.state(2).status === 'free' && G.hh.state(2).fieldId !== s0?.fieldId; return r; })(srv.game),
       'a dismissed historic hero goes back to an NPC city somewhere else, and a Historic City\'s ruler (Caesar) back to rule it');
     // Fox (Oct 23 2026): a barbarian city's hero is randomized daily; conquering the city captures it, and you can
     // then persuade (bribe) the hero to join, or release it.
@@ -1627,12 +1642,12 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           const copy = { historic: nap.id, name: nap.name, base: { pol: 1, atk: 1, int: 1 }, leadership: 1 }; HH.sync(copy);
           const copyKept = copy.base.atk === nap.atk && copy.base.pol === nap.pol && copy.leadership === nap.ldr && nap.atk !== 151;
           const json = (await get('/heroes.json')).body.toString(), poseidon = JSON.parse(json).find(h => h.name === 'Poseidon');
-          ok(hcSaid && rulers === 17 && pos === 'Poseidon' && napRules && led.name === 'Napoleon Bonaparte' && led.attack === base.attack && led.intelligence === base.intelligence && led.face === nap.portrait
+          ok(hcSaid && rulers === 145 && pos === 'Poseidon' && napRules && led.name === 'Napoleon Bonaparte' && led.attack === base.attack && led.intelligence === base.intelligence && led.face === nap.portrait
             && notWild && joined && Array.isArray(send) && /bound to Paris/.test(send[1]) && Array.isArray(fire) && /can't be dismissed/.test(fire[1]) && stays && back && again?.level === 1
             && poseidon.attack === 176 && poseidon.politics === 176 && poseidon.intelligence === 176 && poseidon.leadership === 226
             && JSON.parse(json).find(h => h.name === 'Julius Caesar').attack === 151 && JSON.parse(json).find(h => h.name === 'Julius Caesar').leadership === 201
             && copyKept,
-            `Historic City captures are announced to everyone ("${newsHc.join('" / "')}"); Historic City rulers: Poseidon in Atlantis and 16 capitals (Napoleon in Paris), leading with the city's own hero numbers (${base.attack} attack) under their names, out of the barbarian cities; whoever takes Paris from the NPCs gets Napoleon there at level 1 (151 in each stat, leadership 201; Fox, Dec 2 2026), bound to it: no reinforcing ("${send?.[1]}"), no dismissing, never a prisoner; Poseidon 176 in each stat, leadership 226; a lord's own copy of a ruler keeps the sheet's stats; another lord taking Paris gets him as he is (level 50); given up, he rules Paris again, and the next taker gets him at level 1`);
+            `Historic City captures are announced to everyone ("${newsHc.join('" / "')}"); Historic City rulers: Poseidon in Atlantis, 16 capitals (Napoleon in Paris) and 128 level 14s, leading with the city's own hero numbers (${base.attack} attack) under their names, out of the barbarian cities; whoever takes Paris from the NPCs gets Napoleon there at level 1 (151 in each stat, leadership 201; Fox, Dec 2 2026), bound to it: no reinforcing ("${send?.[1]}"), no dismissing, never a prisoner; Poseidon 176 in each stat, leadership 226; a lord's own copy of a ruler keeps the sheet's stats; another lord taking Paris gets him as he is (level 50); given up, he rules Paris again, and the next taker gets him at level 1`);
         }
         // Fox (Oct 29 2026): taking a level 8 NPC city didn't finish the Queen's "Conquer a level 8 NPC city".
         const qs = G.quests.state(me), rec = qs.max.npcCity, q8 = G.quests.check(me, city, { kind: 'npcCity', level: 8 }, Date.now());
@@ -2480,8 +2495,8 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           && /<battleInfo isAttack="true" unNomal="No defending troops found."><backTroop><troops><troopInfo typeId="4" remain="100"\/>/.test(r10),
           'scouting an NPC 10 with Informatics 10 and 100 Scouts shows everything as on the live game: exact troops, 78,000 people, loyalty 90, 20 Cottages and 37 Farms at level 10, its hero, "No defending troops found."');
         ok(/population="1000"/.test(r1) && /support="80"/.test(r1) && farms(r1).length === 10 && /troopStrType typeId="9" count="8"/.test(r1)
-          && /troopStrType typeId="3" count="2800000"/.test(r14) && farms(r14).length === 37 && farms(r14)[0] === '14' && /buildingType type="2" levels="10"/.test(r14) && /heroLevel="100"/.test(r14),
-          'NPC 1: 1,000 people, loyalty 80, 10 Farms; a level 14 Historic City: exact with 100 Scouts, its Farms at 14 and its other buildings at 10');
+          && /troopStrType typeId="3" count="2800000"/.test(r14) && farms(r14).length === 37 && farms(r14)[0] === '14' && /buildingType type="2" levels="10"/.test(r14) && /heroName="Seneca" heroLevel="150"/.test(r14),
+          'NPC 1: 1,000 people, loyalty 80, 10 Farms; a level 14 Historic City: exact with 100 Scouts, its Farms at 14 and its other buildings at 10, its leader (Seneca in Cordoba) at 150');
         // Fox's live reports (Oct 23 2026), Informatics 7 and one Scout: an NPC city compares against its level.
         const npcAt = L => ({ id: W.idOf(540 + L, 750), type: W.T.NPC, level: L }), i7 = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(L => L && run(7, npcAt(L)));
         let hc12 = null; for (let id = 0; id < 640000 && !hc12; id++){ const t = W.tileAt(srv.store, id); if (t.historic?.level === 12) hc12 = t; }
@@ -2501,7 +2516,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         ok(has(one10, /troopStrType typeId="3" count="400000"/, /fortificationsType typeId="17" count="2200"/, /fortificationsType typeId="18" count="1375"/, /heroName="\w+" heroLevel="\d+"/,
               /gold="1500000"/, /population="78000"/, /buildingType type="7" levels="10(,10){36}"/, /remain="1"/)
           && has(one3, /troopStrType typeId="3" count="200"/, /troopStrType typeId="9" count="60"/, /fortificationsType typeId="16" count="650"/, /population="8000"/, /buildingType type="7" levels="3(,3){15}"/)
-          && has(one14, /troopStrType typeId="3" count="2800000"/, /heroLevel="100"/),
+          && has(one14, /troopStrType typeId="3" count="2800000"/, /heroName="Seneca" heroLevel="150"/),
           'Informatics 10 and one Scout, as live: everything at NPC 10 (its hero too) and NPC 3, and at a level 14 Historic City');
         // Fox's live report (Oct 23 2026): Informatics 10 and one Scout at a level 10 desert show its exact troops,
         // with 0 for types it has lost, and its hero; no defenses, no stores, isFound false.

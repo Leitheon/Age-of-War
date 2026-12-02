@@ -220,6 +220,17 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   Jan Hus, who waits in barbarian cities. The rulers take the sheet's names and new biographies (Ivan the Terrible,
   Julius Caesar, Queen Elizabeth I of England, Ramesses the Great, Akbar the Great), lords' rulers included. An introduction the client wraps in quotation marks shows without them. James Cook and Samuel de Champlain wait in barbarian
   cities as wild heroes; a lord who held one of these capitals keeps his ruler's levels and points under the new one.
+- **Every level 14 Historic City has a leader** (`rules.historic.rulers`; Fox, Dec 2 2026: "Either all 14's have a
+  leader, or none of them do"): a hero of the city's own history, at 126 in each stat and 176 leadership, out of the
+  barbarian cities and bound to the city for whoever takes it, as the capitals' rulers are (145 rulers in all). 49 keep
+  their names (Skanderbeg in Tirana, Vasco da Gama in Lisbon, Hannibal in Tunis); 79 trade names with a level 12 whose
+  history has one (Muscat becomes Winchester for Alfred the Great, Pyongyang Seoul for Sejong the Great, Andorra la
+  Vella Orleans for Joan of Arc), each with the client's own introduction. No hero a lord holds leads a city.
+- **55 new historic heroes** (Fox, Dec 2 2026; 52 more on the hero sheet besides Constantine the Great, Emperor Jimmu
+  and Charles IV): queens and women of history (Empress Theodora, Aethelflaed, Margaret I, Jadwiga, Hojo Masako, Ching
+  Shih ...), more great names (Suleiman the Magnificent, Qin Shi Huang, Zhuge Liang, Archimedes, Beethoven ...),
+  legendary heroes (King Arthur, Gilgamesh, the Queen of Sheba, Dido, Mu Guiying ...) and John the Blind, Luxembourg's
+  leader. Each needs its portrait at `art/heroes/<ID>.png` (759 to 830); until then the page shows "portrait unknown".
 - **The historic hero roster is overhauled** (1.5.0, Fox, Dec 2 2026): every hero but Atlantis's and the capitals'
   rulers has new stats judged from history against the peers of their era (politics, attack and intelligence 30 to
   101, leadership 26 to 151), a new name (a famous nickname such as Alexander the Great, otherwise a title with its
