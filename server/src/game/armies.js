@@ -720,9 +720,10 @@ class ArmyLogic {
       else { const f = g.npc.full(tile, now); g.npc.save(this.db, tile, { ...npcState, troops: f.troops, forts: f.forts, res: f.res }, now); }
     }
     else if (!conquest?.city){ npcState.troops = r.defLeft; npcState.forts = fortsAfter; g.npc.save(this.db, tile, npcState, now); }
-    // A Historic City a lord holds (Fox): won attacks lower its loyalty the same way, and at 0 it is taken; every
-    // hero still in it becomes the new lord's prisoner.
-    if (r.attackerWon && dc && (dc.powerLevel ?? 4) !== 4 && !colonize && !rising && g.rules.npcConquest?.lords !== false){
+    // A city a lord holds (Fox: his Historic City; since 1.7.0 any city, rules.npcConquest.lordsCities): won attacks
+    // lower its loyalty, and at 0 it is taken; every hero still in it becomes the new lord's prisoner.
+    const anyCity = (g.rules.npcConquest?.lordsCities ?? 'all') === 'all';
+    if (r.attackerWon && dc && (anyCity || (dc.powerLevel ?? 4) !== 4) && !colonize && !rising && g.rules.npcConquest?.lords !== false){
       // (live's way, rules.npcConquest.lordsLoyalty: 5 loyalty and 5 grievance a win down to 15, then 1 grievance a win)
       const before = dc.loyalty ?? (100 - dc.taxRate), L = g.rules.npcConquest?.lordsLoyalty;
       const drop = L ? (before >= (L.atLeast ?? 15) ? Math.min(before, L.drop ?? 5) : 0) : this.loyaltyDrop(before, r.round);
@@ -1189,7 +1190,7 @@ class ArmyLogic {
     return { c, p, hero };
   }
 
-  // ---------- taking a lord's Historic City ----------
+  // ---------- taking a lord's city ----------
   // Why lord p can't take lord dp's city whose loyalty is 0, or null: his title needs a free city slot, and a lord
   // keeps at least one city.
   cantTakeCity(p, dp){
@@ -1203,9 +1204,21 @@ class ArmyLogic {
   }
   // The city changes hands: colonies tied to it end, its lord's armies out from it go home to his other city,
   // every hero left in it becomes the new lord's prisoner, and the army that took it moves in with its loot and hero.
+  // The old lord's Marketplace orders there are cancelled (what they held goes back to its stores, which the new lord
+  // takes), goods bought for it arrive at once, and transports and reinforcements on their way to it from other
+  // lords turn back. Its buildings, their upgrades under way, its valleys and its stores go with it.
   takeCity(a, p, c, hero, dc, dp, now){
     const g = this.g;
     for (const r of [g.colonies.ofColony(dc), ...g.colonies.ofSuzerain(dc)].filter(Boolean)) g.colonies.drop(r);
+    for (const o of g.market?.ordersOf(dc) || []) if (o.playerId === dp.id) g.market.cancel(dc, dp, o.id);
+    for (const s of g.market?.shipsOf(dc) || []) g.market.deliver(s);
+    const turned = new Set();
+    for (const x of Object.values(this.list())){
+      if (x.direction !== DIR.FORWARD || x.target !== dc.fieldId || x.playerId === p.id || ![MISSION.TRANS, MISSION.SEND].includes(x.mission)) continue;
+      const owner = this.db.players[x.playerId];
+      if (owner && !Array.isArray(this.recall(owner, x.id, now, true))) turned.add(owner);
+    }
+    for (const o of turned) if (o !== dp) g.pushArmies(o);
     const other = g.castlesOf(dp).find(x => x !== dc);
     for (const x of Object.values(this.list())){
       if (x.playerId !== dp.id || x.castleId !== dc.id) continue;

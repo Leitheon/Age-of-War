@@ -3205,6 +3205,30 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       }
       const last = A.cantTakeCity(me, foe);
       ok(last && /last city/.test(last), 'a lord\'s last city can\'t be taken');
+      {
+        // Fox, Dec 2 2026 (1.7.0): "taking any city from another player should work the same as what we did for historic
+        // cities": a won attack on any city of a lord's takes 5 loyalty and adds 5 grievance while its loyalty is 15 or
+        // more, then only 1 grievance; at 0 the city is taken. The old lord's Marketplace orders there are cancelled and
+        // his transports on their way to it turn back.
+        const now = Date.now(), att = G.createPlayer({ name: 'Citytaker' }, { userName: 'Citytaker' }), ah = G.castlesOf(att)[0];
+        const def = G.createPlayer({ name: 'Cityloser' }, { userName: 'Cityloser' }), d1 = G.castlesOf(def)[0], d2 = G.createCastle(def, { name: 'Second' });
+        const warWas = G.rules.war.required; G.rules.war.required = false;   // (no war needs declaring here)
+        att.title = 3; att.createdAt = def.createdAt = now - 8 * 86400000; d2.troops = {}; d2.forts = {}; d2.loyalty = 22; d2.complaint = 0;
+        const hit = () => { const x = { id: srv.store.id(), playerId: att.id, castleId: ah.id, heroId: 0, mission: 5, from: ah.fieldId, target: d2.fieldId, troops: { lightCavalry: 500 }, carry: {}, loot: null, startTime: now, reachTime: now, oneWay: 1000, direction: 1, restTime: 0 };
+          db.armies[x.id] = x; A.arrive(x, now); delete db.armies[x.id]; return [Math.round(d2.loyalty), Math.round(d2.complaint), d2.playerId === att.id]; };
+        const steps = [hit(), hit(), hit()], rep = (att.reports || [])[0]?.content || '';
+        const order = { id: G.market.nextId(), castleId: d2.id, playerId: def.id, resType: 0, tradeType: 1, amount: 700, price: 1, dealed: 0, dealedTotal: 0, at: now };
+        G.market.db().orders[order.id] = order;
+        const tr = { id: srv.store.id(), playerId: def.id, castleId: d1.id, heroId: 0, mission: 1, from: d1.fieldId, target: d2.fieldId, troops: { carriage: 10 }, carry: { food: 1000 }, loot: null, startTime: now - 1000, reachTime: now + 600000, oneWay: 601000, direction: 1, restTime: 0 };
+        db.armies[tr.id] = tr;
+        const food0 = d2.res.food || 0; d2.loyalty = 0.4; d2.complaint = 30;
+        const taken = hit();
+        const ok17 = d2.playerId === att.id && att.castles.includes(d2.id) && !def.castles.includes(d2.id) && !G.market.db().orders[order.id] && d2.res.food >= food0 + 700 && tr.direction === 2;
+        const lastNow = A.cantTakeCity(att, def);
+        delete db.armies[tr.id]; G.abandonCastle(att, d2); G.rules.war.required = warWas;
+        ok(steps.join(';') === '17,5,false;12,10,false;12,11,false' && /support="-5"/.test(rep) === false && /complaint="1"/.test(rep) && taken[2] && ok17 && /last city/.test(lastNow || ''),
+          `any city of a lord's is taken as a Historic City is: won attacks take its loyalty 22, 17, 12 (5 loyalty and 5 grievance a win, then 1 grievance below 15: ${steps.join('; ')}), and at 0 it is taken; the old lord's Marketplace orders there are cancelled into its stores and his transport to it turns back; his last city stays his`);
+      }
       delete db.armies[a3.id]; delete db.armies[a16.id]; delete db.armies[a11.id];
       // Recruit Hero: a Legendary Ring makes one hero; three free re-rolls a day, then coins and gold.
       me.items['hero.gen.npc2'] = 0;

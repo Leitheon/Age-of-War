@@ -248,6 +248,14 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   that adds 1 grievance; a city's loyalty moves 10 an hour toward 100 minus the tax rate and its grievance
   (`rules.loyaltyLessGrievance`), so under steady attack it keeps falling, and a won attack at 0 takes it. NPC cities
   are as before.
+- **Any city of a lord's can be taken the same way** (`rules.npcConquest.lordsCities`; 1.7.0, Fox, Dec 2 2026:
+  "taking any city from another player should work the same as what we did for historic cities"): not only his
+  Historic Cities but every city, at 5 loyalty and 5 grievance a won attack down to 15, then 1 grievance, and at 0 it is
+  taken, when the attacker's title has a free city slot; a lord's last city can't be taken. Every hero in it becomes the
+  new lord's prisoner, the army that took it stays as its garrison, and its buildings, valleys and stores go with it.
+  The old lord's armies out from it go home to his other city, his Marketplace orders there are cancelled into its
+  stores, goods bought for it arrive at once, and transports and reinforcements on their way to it turn back.
+  Colonize is as before.
 - **Wild historic heroes move every day** (`rules.historicHeroes.moveDaily`): at the daily reset each one moves to
   another NPC city of level 4 to 10, keeping his points; what Enquire Details told lords goes with the old city (they
   enquire again), their portraits stay. The Heroes page says so.

@@ -499,15 +499,17 @@ const DEFAULTS = {
   // At 0 the city is the winner's if his title has a free city slot (the client: "Every upgrade of your Title
   // allows you to rule one more city (either by building or conquering one)"): its buildings stay, and the army
   // that took it stays as its garrison (the client shows no troops coming home from a conquest). Its hero is
-  // captured (Fox). Historic Cities lose loyalty the same way and can be taken too (historic). lords: a Historic City
-  // a lord holds can be taken too, its loyalty being the city's own (lordsLoyalty below; it moves 10 points an hour
-  // toward 100 minus the tax rate and the grievance); every hero still in it becomes the new lord's prisoner (Fox),
-  // and a lord keeps at least one city.
-  npcConquest: { enabled: true, recoverSeconds: 180, historic: true, lords: true,
+  // captured (Fox). Historic Cities lose loyalty the same way and can be taken too (historic). lords: a city a lord
+  // holds can be taken too, its loyalty being the city's own (lordsLoyalty below; it moves 10 points an hour toward
+  // 100 minus the tax rate and the grievance); every hero still in it becomes the new lord's prisoner (Fox), and a
+  // lord keeps at least one city. lordsCities: which of a lord's cities: 'all' (Fox, Dec 2 2026: "taking any city
+  // from another player should work the same as what we did for historic cities"), or 'historic' (before 1.7.0: only
+  // a Historic City a lord holds; his own cities only by Colonize).
+  npcConquest: { enabled: true, recoverSeconds: 180, historic: true, lords: true, lordsCities: 'all',
     // What a won attack takes (Fox, Oct 25): [amount, chance] above `above` loyalty, and at or below it.
     // (Fox chose 10/40/50% at or below 80 so a level 8 takes about 34 wins, as his run did.)
     loyaltyDrop: { above: 80, high: [[2, 0.2], [3, 0.5], [4, 0.3]], low: [[1, 0.1], [2, 0.4], [3, 0.5]] },
-    // A Historic City a lord holds goes as live's did instead (Fox, Dec 2 2026: "player city loyalty needs to drop at
+    // A city a lord holds goes as live's did instead (Fox, Dec 2 2026: "player city loyalty needs to drop at
     // roughly the rate of retail", and his CC2 reports from taking Canberra, Nov 23 2026): a won attack takes `drop`
     // loyalty and adds `grievance` while the city's loyalty is at least `atLeast` (support="-5" complaint="5": 63 ...
     // 18, 13), and below it only adds `after` grievance (complaint="1", no support); from there the loyalty falls 10
