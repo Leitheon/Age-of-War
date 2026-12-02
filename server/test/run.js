@@ -1168,14 +1168,14 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
 
     // ---------- historic heroes ----------
     const hhLogic = srv.game.hh, me = srv.store.db.players[castle.playerId] || Object.values(srv.store.db.players)[0];
-    ok(hhLogic.roster.size === 657 && Object.values(srv.store.db.hh).filter(s => s.status === 'free' && s.fieldId != null).length === 640
+    ok(hhLogic.roster.size === 656 && Object.values(srv.store.db.hh).filter(s => s.status === 'free' && s.fieldId != null).length === 639
       // (the client's second Ibn Khaldun and Meister Eckhart, 306 and 403, left out: Fox, Dec 2 2026; 15 and 24 stay)
-      && !hhLogic.roster.has(306) && !hhLogic.roster.has(403) && hhLogic.roster.get(15)?.name === 'Ibn Khaldun' && hhLogic.roster.get(24)?.name === 'Meister Eckhart'
+      && !hhLogic.roster.has(306) && !hhLogic.roster.has(403) && !hhLogic.roster.has(186) && hhLogic.roster.get(15)?.name === 'Ibn Khaldun' && hhLogic.roster.get(24)?.name === 'Meister Eckhart'
       && Object.values(srv.store.db.hh).filter(s => s.status === 'ruler' && world.historicAt(s.fieldId)).length === 17
       // (only in NPC cities of level 4 and up: Fox, Dec 2 2026)
       && Object.values(srv.store.db.hh).filter(s => s.status === 'free' && s.fieldId != null).every(s => world.tileAt(srv.store, s.fieldId).level >= 4)
       && Object.values(srv.store.db.hh).some(s => s.status === 'free' && s.fieldId != null && world.tileAt(srv.store, s.fieldId).level < 7),
-      'all 657 historic heroes (608 of the client\'s 639, without its second copies of a hero and Frederick II of Prussia, who rules Berlin as Frederick the Great, 47 of those DoA added, Constantine the Great and Emperor Jimmu) are placed: 640 wait in NPC cities of level 4 to 10, 17 rule Atlantis and the capitals');
+      'all 656 historic heroes (607 of the client\'s 639, without its second copies of a hero, Frederick II of Prussia, who rules Berlin as Frederick the Great, and Don Quixote, 47 of those DoA added, Constantine the Great and Emperor Jimmu) are placed: 639 wait in NPC cities of level 4 to 10, 17 rule Atlantis and the capitals');
     {
       // Each wild hero moves at the daily reset (Fox, Dec 2 2026: "Wild Historic Heroes should change their location every
       // day at reset"), keeping his points; Enquire Details' location goes with the old city, the portrait stays.
@@ -1192,7 +1192,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       const placedOk = after.every(([id, s]) => hhLogic.isNpcCity(s.fieldId) && hhLogic.at(s.fieldId)?.id === Number(id)) && new Set(after.map(([, s]) => s.fieldId)).size === after.length;
       const knownGone = !Object.keys(me.hhKnown || {}).length, portraitKept = me.items[item] === 1;
       R.moveDaily = false; me.hhKnown = had.known; if (had.item == null) delete me.items[item]; else me.items[item] = had.item;
-      ok(off === 0 && first === 0 && sameDay === 0 && moved === 640 && again === 0 && after.length === 640 && changed >= 638 && kept && placedOk && knownGone && portraitKept,
+      ok(off === 0 && first === 0 && sameDay === 0 && moved === 639 && again === 0 && after.length === 639 && changed >= 637 && kept && placedOk && knownGone && portraitKept,
         `at the daily reset every wild historic hero moves to another NPC city of level 4 to 10 (${changed} of ${after.length} somewhere new), keeping his points; not again the same day, nor on the first look after a start; lords enquire again for the new place, keeping the portrait`);
     }
     { const R = hhLogic.roster, h704 = R.get(704), h720 = R.get(720), h715 = R.get(715), added = [...R.values()].filter(h => h.added);
@@ -1434,7 +1434,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       // The client is told of every hero it doesn't have (the 47 DoA added) or knows by another name or biography.
       const defs = await c.call('common.getItemDefXml', {});
       const told = [...String(defs.itemXml).matchAll(/<itemEum id="([^"]+)"/g)].map(m => m[1]);
-      ok(srv.game.hh.items.length === 649 && told.length === 649 && told.includes('hero.taskitem.01') && told.includes('hero.taskitem.84') && !told.includes('hero.taskitem.146')
+      ok(srv.game.hh.items.length === 648 && told.length === 648 && told.includes('hero.taskitem.01') && told.includes('hero.taskitem.84') && !told.includes('hero.taskitem.146')
         && /<itemEum id="hero\.taskitem\.84" name="Alexander the Great"/.test(defs.itemXml),
         `the client is told of the 49 heroes added (47 of DoA's, Constantine the Great and Emperor Jimmu) and the ${told.length - 49} it knows by another name or biography, rulers it knows as they are aside (common.getItemDefXml, ${Math.round(String(defs.itemXml).length / 1024)} KB)`);
     }

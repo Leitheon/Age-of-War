@@ -228,9 +228,10 @@ const DEFAULTS = {
     // Heroes left out by ID, the client's as well as the sheet's (a client hero taken off the sheet would stay, with
     // estimated stats): Fox, Dec 2 2026: "Remove 306 Ibn Khaldun and 403 Meister Eckhart", the client's second copies of
     // heroes 15 and 24, which stay; and in the roster overhaul "If there is a duplicate, remove the lesser duplicate"
-    // (the copy that had the lower stats before; on a tie the higher ID), and 232, Frederick the Great, who rules Berlin.
+    // (the copy that had the lower stats before; on a tie the higher ID), and 232, Frederick the Great, who rules Berlin;
+    // and Don Quixote, 186, a character from a novel (Fox, Dec 2 2026: "Don Quixote can be removed").
     leaveOut: [306, 403, 7, 18, 19, 31, 32, 35, 38, 45, 50, 51, 52, 58, 60, 64, 80, 176, 229, 232, 378, 388, 398, 409, 424,
-      483, 495, 535, 546, 547, 662],
+      483, 495, 535, 546, 547, 662, 186],
     // A left-out copy a lord already has follows the copy that stays (its name, biography and stats; his portrait
     // stays his): left-out ID -> kept ID.
     sameAs: { 7: 451, 18: 330, 19: 332, 31: 648, 32: 482, 35: 562, 38: 545, 45: 172, 50: 361, 51: 44, 52: 431, 58: 453,
