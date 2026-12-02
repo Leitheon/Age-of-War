@@ -153,6 +153,8 @@
   .hbody{min-width:0; flex:1}
 
   .hbody h3{margin:0 0 3px; font-family:"Cinzel",serif; font-weight:600; font-size:1rem; color:var(--ink); line-height:1.2}
+  /* The hero's ID number, after the name (sort by ID; search by it too). */
+  .hid{font-family:"Spectral",serif; font-weight:400; font-size:.8rem; color:var(--muted); margin-left:6px; font-variant-numeric:tabular-nums}
 
   /* Live location/ownership line under the hero name (fed by /heroes-status.json). */
 
@@ -286,11 +288,13 @@
 
     <div class="controls">
 
-      <input class="search" id="search" type="search" placeholder="Search a hero by name…" autocomplete="off">
+      <input class="search" id="search" type="search" placeholder="Search a hero by name or ID…" autocomplete="off">
 
       <span class="sortlbl">Sort</span>
 
       <button class="sortbtn on" data-sort="name">Name</button>
+
+      <button class="sortbtn" data-sort="id">ID</button>
 
       <button class="sortbtn" data-sort="leadership">Leadership</button>
 
@@ -404,7 +408,7 @@
 
       + '<img class="hportrait" loading="lazy" src="/flash/images/icon/hero/'+h.id+'.png" alt="'+esc(h.name)+'" onerror="this.style.visibility=\'hidden\'">'
 
-      + '<div class="hbody"><h3>'+esc(h.name)+'</h3>'
+      + '<div class="hbody"><h3>'+esc(h.name)+'<span class="hid">#'+esc(h.id)+'</span></h3>'
 
       + '<div class="hstatus '+sk+'">'+esc(stext)+'</div>'
 
@@ -426,9 +430,12 @@
 
     var q = search.value.trim().toLowerCase();
 
-    var list = heroes.filter(function(h){ return !q || h.name.toLowerCase().indexOf(q) !== -1; });
+    // (a number, or #number, finds the hero with that ID)
+    var qid = /^#?\d+$/.test(q) ? q.replace('#', '') : null;
+    var list = heroes.filter(function(h){ return !q || h.name.toLowerCase().indexOf(q) !== -1 || (qid !== null && String(h.id) === qid); });
 
-    list.sort(function(a,b){ return sortKey==='name' ? a.name.localeCompare(b.name) : (b[sortKey]-a[sortKey]) || a.name.localeCompare(b.name); });
+    // (Name and ID go up; the stats, highest first)
+    list.sort(function(a,b){ return sortKey==='name' ? a.name.localeCompare(b.name) : sortKey==='id' ? a.id-b.id : (b[sortKey]-a[sortKey]) || a.name.localeCompare(b.name); });
 
     count.textContent = list.length + ' of ' + heroes.length + ' heroes';
 

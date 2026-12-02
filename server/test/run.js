@@ -5211,7 +5211,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           truces: dream?.ok === 1 && G.account.inDreamTruce(pb, G.now() + 120000) && truce?.ok === 1 && live('PlayerPeaceBuff') };
         const failed = Object.keys(checks).filter(k => !checks[k]);
         ok(!failed.length,
-          (failed.length ? `(failed: ${failed.join(', ')}; ${JSON.stringify({ pack: got('food'), opened: opened?.errorMsg, yearKey: yearKey?.errorMsg, speech: speech?.errorMsg, civil: civil?.errorMsg, loyalty: city.loyalty, pop: [pop0, city.pop] })}) ` : '') + 'items work from My Items: Holy Water (5 pieces) gives 5 Holy Water, Treat and Trick Tokens an Angel and a Devil item, a Bronze Key opens a Bronze Lockbox (and says so without one), the Resources Package 5,000 of each, Cents Bonus its 11 items, a Birthday Key of another year its chest, Marshmallow Meep, Birthday Cake, Chocolate Bunny, Memory of the Sun and the Christmas Gift their bonuses (training 10% faster), Speech Text and Civil Code their city, a Dream Truce starts now, and a Truce Agreement needs no password'); }
+          (failed.length ? `(failed: ${failed.join(', ')}; ${JSON.stringify({ pack: got('food'), holyWater: [hw?.ok, hw?.errorMsg, hw0, has('hero.reset.1')], opened: opened?.errorMsg, yearKey: yearKey?.errorMsg, speech: speech?.errorMsg, civil: civil?.errorMsg, loyalty: city.loyalty, pop: [pop0, city.pop] })}) ` : '') + 'items work from My Items: Holy Water (5 pieces) gives 5 Holy Water, Treat and Trick Tokens an Angel and a Devil item, a Bronze Key opens a Bronze Lockbox (and says so without one), the Resources Package 5,000 of each, Cents Bonus its 11 items, a Birthday Key of another year its chest, Marshmallow Meep, Birthday Cake, Chocolate Bunny, Memory of the Sun and the Christmas Gift their bonuses (training 10% faster), Speech Text and Civil Code their city, a Dream Truce starts now, and a Truce Agreement needs no password'); }
       // The Pioneer Express Teleport moves a city through the web client's Adv City Teleporter window.
       { const acct2 = { name: 'pioneer', createdAt: G.now(), playerId: null }; G.db.accounts.pioneer = acct2;
         const pp = G.createPlayer(acct2), pc = G.castlesOf(pp)[0], rr = [];
@@ -5364,8 +5364,10 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       const states = Object.values(status).map(x => x.k);
       ok([hp, hj, hs, np, dp].every(r => r.status === 200) && heroes.length > 600 && heroes.every(h => h.id && h.name && Number.isFinite(h.attack))
         && /<tr><td>Warrior<\/td><td>230<\/td><td>25<\/td>/.test(html) && /<tr><td>Historic<\/td><td>150<\/td><td>167,066,250<\/td>/.test(html) && !/\{\{|Dominion/.test(html + np.body + drops)
-        && states.includes('barb') && Object.values(status).every(x => !/\(\d+,\d+\)/.test(x.t)) && /Barbarian cities/.test(drops) && /Cross Medal/.test(drops) && /<td>10%<\/td>/.test(drops),
-        `the Heroes page (${heroes.length} heroes, ${states.filter(k => k === 'barb').length} in barbarian cities, none placed), the NPCs page and the Drop Table from this server's data`);
+        && states.includes('barb') && Object.values(status).every(x => !/\(\d+,\d+\)/.test(x.t)) && /Barbarian cities/.test(drops) && /Cross Medal/.test(drops) && /<td>10%<\/td>/.test(drops)
+        // (sorted by ID too, each card showing it: Fox, Dec 2 2026)
+        && html.includes('data-sort="id">ID</button>') && html.includes("sortKey==='id' ? a.id-b.id") && html.includes('class="hid">#'),
+        `the Heroes page (sorts by name, ID or a stat; ${heroes.length} heroes, ${states.filter(k => k === 'barb').length} in barbarian cities, none placed), the NPCs page and the Drop Table from this server's data`);
       // Portraits: DoA's own (art/heroes/N.png) for the heroes Evony's art doesn't have; "portrait unknown" for one nobody has.
       const unknown = fs.readFileSync(path.join(__dirname, '..', 'public', 'images', 'hero-unknown.png'));
       const [f709, f704, f1] = await Promise.all(['/flash/images/icon/hero/709.png', '/flash/images/icon/hero/704.png', '/flash/images/icon/hero/1.png'].map(get));

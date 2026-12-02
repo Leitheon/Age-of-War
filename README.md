@@ -205,6 +205,8 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the limit an hour (`populationFallHours`, 5; it fell or grew by half the gap an hour before 0.1.144);
   the mayor's politics makes it grow 1% faster for every whole 10 points (`rules.populationGrowthMayor`,
   `populationGrowthMayorStep`), not fall faster; Opportunist's Plague slows it.
+- **The Heroes page sorts by ID** (`/heroes`): each hero's card shows its ID number, the ID button sorts by it, and
+  the search finds a hero by ID (12 or #12) as well as by name.
 - **No coordinates in gift links** (`GiftLinks.noCoords`): the stories say what happened without map coordinates, and
   an older story's "(x,y)" is taken out of its page, link preview and pop-up.
 - **Historic heroes wait only in NPC cities of level 7 to 10** (`rules.historicHeroes.npcLevels`; 1 to 10 before
