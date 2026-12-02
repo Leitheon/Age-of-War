@@ -3078,13 +3078,25 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       hc.loyalty = 50; G.logic.settle(hc, foe, Date.now());
       const a3 = army(0, { lightCavalry: 2000 }, hc.fieldId); city.troops.lightCavalry = Math.max(0, (city.troops.lightCavalry || 0) - 2000); A.arrive(a3, Date.now());
       const loyAfter = hc.loyalty, still = hc.playerId === foe.id, rep1 = (me.reports || []).find(r => /support=/.test(r.content || '') && /Wardenhold/.test((r.title || '') + (r.content || '')));
-      hc.loyalty = 1; hc.troops = { militia: 5 };
+      // (live's way, Fox's Canberra reports: 5 a win down to 15, then only grievance, 1 a win, and the loyalty falls 10
+      // an hour toward 100 minus the tax and the grievance)
+      const lw = { loy: hc.loyalty, comp: hc.complaint || 0 };
+      hc.loyalty = 16; hc.troops = { militia: 5 }; const a16 = army(0, { lightCavalry: 2000 }, hc.fieldId); A.arrive(a16, Date.now());
+      const at16 = { loy: hc.loyalty, comp: hc.complaint };
+      hc.troops = { militia: 5 }; const a11 = army(0, { lightCavalry: 2000 }, hc.fieldId); A.arrive(a11, Date.now());
+      const at11 = { loy: hc.loyalty, comp: hc.complaint, still: hc.playerId === foe.id }, rep11 = (me.reports || []).find(r => /Wardenhold/.test((r.title || '') + (r.content || '')) && /complaint="1"/.test(r.content || ''));
+      const hz = { ...hc, res: { ...hc.res }, buildings: hc.buildings, complaint: 200, loyalty: 11 }; G.logic.settle(hz, foe, hz.resAt + 3600000 / G.logic.speed);
+      const hy = { ...hc, res: { ...hc.res }, buildings: hc.buildings, complaint: 0, loyalty: 11 }; G.logic.settle(hy, foe, hy.resAt + 3600000 / G.logic.speed);
+      ok(Math.abs(lw.loy - 45) < 0.5 && lw.comp >= 4.9 && Math.abs(at16.loy - 11) < 0.5 && Math.abs(at16.comp - lw.comp - 5) < 0.1 && Math.abs(at11.loy - 11) < 0.5 && Math.abs(at11.comp - at16.comp - 1) < 0.1 && at11.still
+        && rep11 && !/support=/.test(rep11.content) && Math.abs(hz.loyalty - 1) < 0.5 && Math.abs(hy.loyalty - 21) < 0.5,
+        `a lord's Historic City loses loyalty as live's did: 5 and +5 grievance a won attack (50 to ${Math.round(lw.loy)}, 16 to ${Math.round(at16.loy)}), below 15 only +1 grievance (complaint="1"), and then it falls 10 an hour while the grievance outweighs 100 minus the tax (11 to ${Math.round(hz.loyalty)}; with none, back up to ${Math.round(hy.loyalty)})`);
+      hc.loyalty = 0; hc.complaint = 500; hc.troops = { militia: 5 };
       const a4 = army(0, { lightCavalry: 2000 }, hc.fieldId); A.arrive(a4, Date.now());
       if (!(hc.playerId === me.id)) console.log('HCDBG', JSON.stringify({ still, loyAfter, loyNow: hc.loyalty, rep1: !!rep1, owner: hc.playerId === foe.id ? 'foe' : hc.playerId, a4: db.armies[a4.id] ? { dir: db.armies[a4.id].direction, troops: db.armies[a4.id].troops } : null, titles: (me.reports || []).slice(0, 4).map(r => r.title), title: me.title, castles: me.castles.length, max: G.quests.maxCities(me) }));
       ok(still && loyAfter < 50 && /support="-\d+"/.test(rep1?.content || '') && hc.playerId === me.id && me.castles.includes(hc.id) && !foe.castles.includes(hc.id) && keeper.status === 4 && G.heroes.find(hc, keeper.id)
         && (foe.lostHeroes || []).some(e => e.id === keeper.id) && (hc.troops.lightCavalry || 0) > 0 && !db.armies[a4.id] && (foe.reports || []).some(r => /Wardenhold was conquered/.test(r.title))
         && (me.reports || []).some(r => /City conquered/.test(r.title) && /Keeper/.test(r.content)),
-        `won attacks lower a lord's Historic City's loyalty (50 to ${Math.floor(loyAfter)}); at 0 it is taken with its heroes as prisoners`);
+        `won attacks lower a lord's Historic City's loyalty (50 to ${Math.floor(loyAfter)}); a won attack at 0 takes it with its heroes as prisoners`);
       const honorRep = (me.reports || []).find(r => /honor="-?\d+"/.test(r.content || '') && /Wardenhold/.test((r.title || '') + (r.content || ''))), foeRep = (foe.reports || []).find(r => /honor="-?\d+"/.test(r.content || ''));
       ok(!!honorRep && !!foeRep && Number.isFinite(me.honor) && Number.isFinite(foe.honor) && G.beans.playerInfo(me, G.castlesOf(me)).honor === Math.round(me.honor),
         `battles between lords carry each side's honor in its report and add it to the lord's honor (here ${Math.round(me.honor)} and ${Math.round(foe.honor)})`);
@@ -3127,7 +3139,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       }
       const last = A.cantTakeCity(me, foe);
       ok(last && /last city/.test(last), 'a lord\'s last city can\'t be taken');
-      delete db.armies[a3.id];
+      delete db.armies[a3.id]; delete db.armies[a16.id]; delete db.armies[a11.id];
       // Recruit Hero: a Legendary Ring makes one hero; three free re-rolls a day, then coins and gold.
       me.items['hero.gen.npc2'] = 0;
       const noRing = await c.call('hero.GetRandomHero', {});
@@ -4234,7 +4246,8 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       AL.leave(al, q);
       const parted = open.army.direction === 2 && newReports(q, seqQ4, /can no longer stay/);
       ok(paid && stillHome && backAtOnce && refusedLate && openStays && gu === A.upkeepOf({ archer: 100 }) && parted && tp.ok < 0 && /Allied troops/.test(tp.errorMsg),
-        'camp time keeps an army at home that long before it marches, on the city\'s food (the march takes it along), and called off in camp it is back at once with the food left; allied troops stay until called back, the host feeding them; troops arriving when they\'re no longer allowed, or whose lord leaves the alliance, head home; a city hosting them can\'t teleport');
+        'camp time keeps an army at home that long before it marches, on the city\'s food (the march takes it along), and called off in camp it is back at once with the food left; allied troops stay until called back, the host feeding them; troops arriving when they\'re no longer allowed, or whose lord leaves the alliance, head home; a city hosting them can\'t teleport'
+          + (paid && stillHome && backAtOnce && refusedLate && openStays && parted && tp.ok < 0 && /Allied troops/.test(tp.errorMsg) && gu === A.upkeepOf({ archer: 100 }) ? '' : ' ' + JSON.stringify({ paid, stillHome, backAtOnce, refusedLate, openStays, gu, parted, tp: tp.errorMsg, f: [food0 - food1, A.foodFor({ archer: 200 }, camped.army.oneWay), campFood], guWant: A.upkeepOf({ archer: 100 }), guests: A.guests(city).map(g => ({ t: g.troops, d: g.direction, from: g.castleId })) })));
       for (const a of A.of(q)) delete G.db.armies[a.id];
       x.close(); rx.close();
       AL.leave(al, me); AL.disband(al);

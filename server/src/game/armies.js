@@ -723,9 +723,12 @@ class ArmyLogic {
     // A Historic City a lord holds (Fox): won attacks lower its loyalty the same way, and at 0 it is taken; every
     // hero still in it becomes the new lord's prisoner.
     if (r.attackerWon && dc && (dc.powerLevel ?? 4) !== 4 && !colonize && !rising && g.rules.npcConquest?.lords !== false){
-      const before = dc.loyalty ?? (100 - dc.taxRate), drop = this.loyaltyDrop(before, r.round);
-      dc.loyalty = Math.max(0, before - drop);
-      conquest = { drop, loyalty: Math.floor(dc.loyalty) };
+      // (live's way, rules.npcConquest.lordsLoyalty: 5 loyalty and 5 grievance a win down to 15, then 1 grievance a win)
+      const before = dc.loyalty ?? (100 - dc.taxRate), L = g.rules.npcConquest?.lordsLoyalty;
+      const drop = L ? (before >= (L.atLeast ?? 15) ? Math.min(before, L.drop ?? 5) : 0) : this.loyaltyDrop(before, r.round);
+      const grief = L ? (drop > 0 ? (L.grievance ?? 5) : (L.after ?? 1)) : drop;
+      dc.loyalty = Math.max(0, before - drop); dc.complaint = (dc.complaint || 0) + grief;
+      conquest = { drop, complaint: grief, loyalty: Math.floor(dc.loyalty) };
       if (dc.loyalty < 1){
         const why = this.cantTakeCity(p, dp);
         if (why) conquest.problem = why;

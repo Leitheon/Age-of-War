@@ -205,6 +205,11 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the limit an hour (`populationFallHours`, 5; it fell or grew by half the gap an hour before 0.1.144);
   the mayor's politics makes it grow 1% faster for every whole 10 points (`rules.populationGrowthMayor`,
   `populationGrowthMayorStep`), not fall faster; Opportunist's Plague slows it.
+- **A lord's Historic City loses loyalty as on live** (`rules.npcConquest.lordsLoyalty`; Fox's CC2 reports from
+  taking Canberra): a won attack takes 5 loyalty and adds 5 grievance while the city's loyalty is 15 or more, and below
+  that adds 1 grievance; a city's loyalty moves 10 an hour toward 100 minus the tax rate and its grievance
+  (`rules.loyaltyLessGrievance`), so under steady attack it keeps falling, and a won attack at 0 takes it. NPC cities
+  are as before.
 - **Wild historic heroes move every day** (`rules.historicHeroes.moveDaily`): at the daily reset each one moves to
   another NPC city of level 4 to 10, keeping his points; what Enquire Details told lords goes with the old city (they
   enquire again), their portraits stay. The Heroes page says so.

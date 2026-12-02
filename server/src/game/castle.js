@@ -177,8 +177,9 @@ class CastleLogic {
     }
     if (r.gold > 0) this.hooks.produced?.(p, 'gold', r.gold * dt * this.speed);
     c.res.gold = Math.max(0, c.res.gold + r.gold * dt * this.speed);
-    // Loyalty drifts toward 100 minus the tax rate, 10 points an hour; grievance fades 10 an hour.
-    const target = 100 - c.taxRate, drift = 10 * dt * this.speed;
+    // Loyalty drifts toward 100 minus the tax rate and the grievance (live: a lord's Historic City kept falling 10 an
+    // hour under attack, 13 to 2 in 67 minutes; rules.loyaltyLessGrievance), 10 points an hour; grievance fades 10 an hour.
+    const target = Math.max(0, 100 - c.taxRate - (this.rules.loyaltyLessGrievance === false ? 0 : (c.complaint || 0))), drift = 10 * dt * this.speed;
     c.loyalty = c.loyalty == null ? target : c.loyalty < target ? Math.min(target, c.loyalty + drift) : Math.max(target, c.loyalty - drift);
     c.complaint = Math.max(0, (c.complaint || 0) - drift * (1 + (this.hooks.effort?.(p, 'grievance') || 0) / 100));
     // The population grows (or shrinks) toward where the tax rate lets it settle.

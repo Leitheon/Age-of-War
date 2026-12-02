@@ -110,6 +110,9 @@ const DEFAULTS = {
   // The population settles at the population limit times (100 - tax rate)%, as on the live game (Fox, Oct 2026: no
   // Cottage gives a limit of 50, and at 10% tax a city holds 45). false lets it grow to the full limit.
   populationCapByTax: true,
+  // A city's loyalty settles at 100 minus the tax rate and its grievance (Fox's CC2 reports, Nov 23 2026: a lord's
+  // Historic City under attack kept losing 10 loyalty an hour; castle.settle). false: 100 minus the tax rate.
+  loyaltyLessGrievance: true,
   goldPerPopulationAtFullTax: 1,// gold/hour = population * taxRate/100 * this
   coinsPerMinuteOfSpeedup: 0,   // 0: Instant Finish costs what the Guidelines would (items.coinsFor; live); a number: coins a minute
   freeSpeedupSeconds: 300,      // the client offers a free finish under 5 minutes (CommonConstants.FREE_SPEED_TIME_LIMIT)
@@ -486,13 +489,20 @@ const DEFAULTS = {
   // allows you to rule one more city (either by building or conquering one)"): its buildings stay, and the army
   // that took it stays as its garrison (the client shows no troops coming home from a conquest). Its hero is
   // captured (Fox). Historic Cities lose loyalty the same way and can be taken too (historic). lords: a Historic City
-  // a lord holds is taken the same way, its loyalty being the city's own (it climbs back toward 100 minus the tax
-  // rate, 10 points an hour); every hero still in it becomes the new lord's prisoner (Fox), and a lord keeps at
-  // least one city.
+  // a lord holds can be taken too, its loyalty being the city's own (lordsLoyalty below; it moves 10 points an hour
+  // toward 100 minus the tax rate and the grievance); every hero still in it becomes the new lord's prisoner (Fox),
+  // and a lord keeps at least one city.
   npcConquest: { enabled: true, recoverSeconds: 180, historic: true, lords: true,
     // What a won attack takes (Fox, Oct 25): [amount, chance] above `above` loyalty, and at or below it.
     // (Fox chose 10/40/50% at or below 80 so a level 8 takes about 34 wins, as his run did.)
     loyaltyDrop: { above: 80, high: [[2, 0.2], [3, 0.5], [4, 0.3]], low: [[1, 0.1], [2, 0.4], [3, 0.5]] },
+    // A Historic City a lord holds goes as live's did instead (Fox, Dec 2 2026: "player city loyalty needs to drop at
+    // roughly the rate of retail", and his CC2 reports from taking Canberra, Nov 23 2026): a won attack takes `drop`
+    // loyalty and adds `grievance` while the city's loyalty is at least `atLeast` (support="-5" complaint="5": 63 ...
+    // 18, 13), and below it only adds `after` grievance (complaint="1", no support); from there the loyalty falls 10
+    // an hour toward 100 minus the tax rate and the grievance (castle.settle: 13 to 2 in 67 minutes, kept down by
+    // ~250 more wins), and a won attack at 0 takes the city. null: as NPC cities, loyaltyDrop.
+    lordsLoyalty: { drop: 5, grievance: 5, atLeast: 15, after: 1 },
     // A conquered NPC city's layout, the same for every level (Fox, Oct 23 2026: screenshots of a level 8, the
     // plot map, and the building on each plot): Cottages on plots 12-31; 0 Academy, 1 Forge, 2 Embassy, 3 Feasting
     // Hall, 4 Marketplace, 5 Beacon Tower, 6 Stable, 7 Inn, 8 Rally Spot, 9 Relief Station, 10 Workshop, 11
