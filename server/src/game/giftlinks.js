@@ -59,6 +59,10 @@ const ID = /^[0-9a-f]{24}$/;
 
 class GiftLinks {
   constructor(game){ this.g = game; }
+  // A story's words without map coordinates (Fox, Dec 2 2026: "remove coordinates from facebook links. people don't
+  // like their coordinates being revealed"): the stories leave them out, and this takes "(123,456)" out of any
+  // older story's, on its page, its preview and the pop-up.
+  static noCoords(t){ return String(t || '').replace(/\s*(?:at\s*)?\(\s*-?\d+\s*,\s*-?\d+\s*\)/g, '').replace(/\s+([.!,])/g, '$1').trim(); }
   get rules(){ return { ...DEFAULTS, ...(this.g.rules.gifts || {}) }; }
   get db(){ return (this.g.db.giftLinks ??= {}); }
 
@@ -98,7 +102,7 @@ class GiftLinks {
     this.prune(now);
     const id = crypto.randomBytes(12).toString('hex');
     const count = this.countOf(p, fam);
-    const s = this.db[id] = { id, playerId: p.id, kind, item, ...(count > 1 ? { count } : {}), headline: String(headline), text: String(text || ''), at: now, until: now + R.hours * 3600000,
+    const s = this.db[id] = { id, playerId: p.id, kind, item, ...(count > 1 ? { count } : {}), headline: GiftLinks.noCoords(headline), text: GiftLinks.noCoords(text), at: now, until: now + R.hours * 3600000,
       shared: false, claims: [], nets: [], devices: [], seen: false };
     this.g.store.touch();
     this.offer(p, s, now);
@@ -153,7 +157,7 @@ class GiftLinks {
   bean(s, now = this.g.now()){
     const it = this.g.data.items[s.item] || {}, poster = this.posterOf(s), n = s.count || 1, max = this.maxOf(s);
     const shared = s.shared !== false, R = this.rules;
-    return { id: s.id, kind: s.kind, headline: s.headline, text: s.text, item: s.item, count: n, itemName: this.giftName(s.item, n), contents: this.contents(s.item, n),
+    return { id: s.id, kind: s.kind, headline: GiftLinks.noCoords(s.headline), text: GiftLinks.noCoords(s.text), item: s.item, count: n, itemName: this.giftName(s.item, n), contents: this.contents(s.item, n),
       icon: it.icon ? `/flash/${it.icon}` : '', url: shared ? this.link(s.id) : '', shared, from: s.from || poster?.name || '', until: s.until, expired: !(s.until > now),
       max, hours: this.hoursOf(s), collected: s.claims.length, left: Math.max(0, max - s.claims.length),
       ...(poster ? { sharesLeft: this.sharesLeft(poster, now), sharesPerDay: R.sharesPerDay, sharerGift: !!R.sharerGift } : {}) };
@@ -224,9 +228,10 @@ class GiftLinks {
     if (kind === 'title') return this.story(p, 'title', 'bonus', `${p.name} is now ${/^[AEIOU]/.test(name) ? 'an' : 'a'} ${name}!`, `${p.name} earned the title of ${name} in Age of War.`);
     return this.story(p, 'rank', 'bonus', `${p.name} was promoted to ${name}!`, `${p.name} rose to the rank of ${name} in Age of War.`);
   }
-  conquered(p, cityName, place){ return this.story(p, 'conquer', 'troop', `${p.name} conquered ${cityName}!`, `${p.name}'s army took ${place} and made it ${p.name}'s city.`); }
-  valleyTaken(p, valleyName, res, place){ return this.story(p, 'valley', res, `${p.name} took a level 10 ${valleyName}!`, `${p.name}'s army won the ${valleyName} at ${place}.`); }
-  cityFounded(p, cityName, x, y){ return this.story(p, 'city', 'bonus', `${p.name} founded a new city!`, `${p.name} built ${cityName} at (${x},${y}).`); }
+  // (no coordinates in any of them: noCoords)
+  conquered(p, cityName){ return this.story(p, 'conquer', 'troop', `${p.name} conquered ${cityName}!`, `${p.name}'s army took ${cityName} and made it ${p.name}'s city.`); }
+  valleyTaken(p, valleyName, res){ return this.story(p, 'valley', res, `${p.name} took a level 10 ${valleyName}!`, `${p.name}'s army won a level 10 ${valleyName}.`); }
+  cityFounded(p, cityName){ return this.story(p, 'city', 'bonus', `${p.name} founded a new city!`, `${p.name} built a new city, ${cityName}.`); }
   built(p, typeId, level, cityName){
     const fam = { 7: 'farming', 4: 'lumbering', 5: 'stone', 6: 'mining', 23: 'merchant' }[typeId];
     if (!fam || level !== 10) return null;

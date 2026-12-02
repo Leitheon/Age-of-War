@@ -3558,9 +3558,11 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       st.done[367] = Date.now();
       // (the tester owns several cities, so more Domain steps may be done already: the level when the cost is taken)
       const blv = E.level(me, 'DecProduceBuildEffortBuff'), cost1 = L.condition(city, me, 1, 2).wood;
+      // (a flag stays once set: the lord may have had 500 points earlier in the run, which made this fail now and then)
+      const had500 = !!G.quests.state(me).flags.achievement500;
       st.points = 150; E.check(me, Date.now());
       const fl = G.quests.state(me).flags;
-      ok(blv >= 1 && cost1 === Math.round(cost0 * (1 - 0.05 * blv)) && fl.achievement100 && !!fl.achievement500 === st.points >= 500 && G.beans.playerInfo(me, G.castlesOf(me)).effortPoint >= 150,
+      ok(blv >= 1 && cost1 === Math.round(cost0 * (1 - 0.05 * blv)) && fl.achievement100 && !!fl.achievement500 === (had500 || st.points >= 500) && G.beans.playerInfo(me, G.castlesOf(me)).effortPoint >= 150,
         `the Domain bonus cuts construction costs, and achievement points count toward the Achievement quests and show in the profile (Domain ${blv}: ${cost0} → ${cost1} wood; flags ${!!fl.achievement100}/${!!fl.achievement500}, ${G.beans.playerInfo(me, G.castlesOf(me)).effortPoint} points)`);
       me.effort = JSON.parse(saved);
     }
@@ -5994,6 +5996,17 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         && /This is your gift, Giver/.test(own.body) && /id="copy"/.test(own.body) && /id="collect"/.test(mine.body) && /Signed in as Taker\. You can collect 10 more gifts today\./.test(mine.body)
         && /Gift not found/.test(bad.body) && /Gift not found/.test(badForm.body),
         'the gift page carries Discord\'s card (og:title, og:description, og:image), escaped; signed out it offers Sign in to collect (/?gift=), the sharer gets Copy link, another lord Collect');
+      { // No coordinates in a gift link (Fox, Dec 2 2026: "remove coordinates from facebook links. people don't like their
+        // coordinates being revealed"): new stories leave them out; an older story's are taken out where it shows.
+        const coords = /\(\s*-?\d+\s*,\s*-?\d+\s*\)/, t0 = story.text;
+        const fresh = [GL.cityFounded(giver.p, 'Nova', 7, 8), GL.valleyTaken(giver.p, 'Lake', 'food', 'Lake Lv.10(3,4)'), GL.conquered(giver.p, 'Rome', "Barbarian's city(1,2)")].filter(Boolean);
+        story.text = 'Giver built Foxhold at (123,456). Then took Barbarian\'s city(12,34).';
+        const oldPage = await req('GET', `/gift?id=${story.id}`), oldBean = GL.bean(story);
+        story.text = t0;
+        ok(fresh.length === 3 && fresh.every(x => !coords.test(x.text) && !coords.test(x.headline)) && fresh[1].text === "Giver's army won a level 10 Lake."
+          && !coords.test(story.text) && oldBean.text === "Giver built Foxhold. Then took Barbarian's city." && !/\(123,456\)|\(12,34\)/.test(oldPage.body) && oldPage.body.includes('Giver built Foxhold.'),
+          `gift links show no coordinates: "${fresh[0].text}" "${fresh[1].text}" "${fresh[2].text}"; an older story's are taken out on its page ("${oldBean.text}")`);
+      }
 
       // Collecting on the page (its POST, same site only), and in the game after signing in (gift.claim).
       const items0 = taker.p.items[story.item] || 0;

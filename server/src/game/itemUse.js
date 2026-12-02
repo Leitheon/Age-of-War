@@ -536,7 +536,7 @@ class ItemUse {
     this.items.take(p, itemId); out.items.add(itemId); out.newCastle = nc;
     const { x, y } = world.xy(nc.fieldId);
     out.note = `${nc.name} was founded at (${x},${y}) with a level 10 Town Hall and Walls, a level ${L} Rally Spot and a level ${L} Farm, Sawmill, Quarry and Ironmine. Its resource fields can be built and upgraded up to level ${L}.`;
-    this.g.giftLinks?.cityFounded(p, nc.name, x, y);
+    this.g.giftLinks?.cityFounded(p, nc.name);
     return out;
   }
 
