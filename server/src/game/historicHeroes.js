@@ -187,6 +187,7 @@ class HistoricHeroLogic {
       if (to && to !== k){ p.items[to] = (p.items[to] || 0) + p.items[k]; delete p.items[k]; this.g.store.touch?.(); }
     }
     this.dropRemoved();
+    this.retireRulers();
     this.seatRulers();
     this.placeRulers();
     let placed = 0;
@@ -281,6 +282,31 @@ class HistoricHeroLogic {
     this.g.heroes.list(c).push(hero);
     this.db.hh[h.id] = { status: 'bound', castleId: c.id, heroId: hero.id };
     return hero;
+  }
+  // At startup, before the rulers are seated: a hero who ruled a Historic City and no longer does (rules.historic
+  // changed: Fox, Dec 2 2026, Canberra's James Cook and Ottawa's Samuel de Champlain). Ruling an NPC's city, he goes
+  // free and waits in a barbarian city. Serving the lord who holds his city, he hands over to the city's new ruler, who
+  // serves that lord as he was (his level, points and gear stay), and goes free himself; with no new ruler there, he
+  // stays that lord's, unbound, as a hero hired. True if any changed.
+  retireRulers(){
+    const now = this.rulers(), byField = new Map(Object.entries(now).map(([id, fid]) => [fid, Number(id)]));
+    let n = 0;
+    for (const [id, s] of Object.entries(this.db.hh || {})){
+      if (now[id] != null || !this.roster.has(Number(id))) continue;
+      if (s?.status === 'ruler'){ this.db.hh[id] = { status: 'free' }; n++; this.g.log?.info?.(`${this.roster.get(Number(id)).name} no longer rules a Historic City and waits in a barbarian city`); continue; }
+      if (s?.status !== 'bound') continue;
+      const c = this.db.castles[s.castleId], obj = c && this.g.heroes.find(c, s.heroId), nid = obj ? byField.get(obj.bound) : null, nh = nid != null ? this.roster.get(nid) : null;
+      if (obj && nh && !['bound', 'seized', 'hired'].includes(this.state(nid)?.status)){
+        Object.assign(obj, { name: nh.name, face: nh.portrait, sex: nh.female, historic: nh.id, infro: nh.bio });
+        this.db.hh[nid] = { status: 'bound', castleId: c.id, heroId: obj.id };
+        this.db.hh[id] = { status: 'free' };
+        this.g.log?.info?.(`${c.name}: its ruler is now ${nh.name}, serving its lord as ${this.roster.get(Number(id)).name} did`);
+      } else if (obj){ delete obj.bound; this.db.hh[id] = { status: 'hired', castleId: c.id, heroId: obj.id }; }
+      else this.db.hh[id] = { status: 'free' };
+      n++;
+    }
+    if (n) this.g.store.touch?.();
+    return n;
   }
   // At startup: every ruler where he belongs. One whose city a lord holds serves that lord there (also one taken
   // prisoner under 0.1.44, who is let go for it); one whose city is an NPC's rules it. True if any changed.

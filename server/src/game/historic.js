@@ -26,6 +26,24 @@ function uniqueKeepLast(list){
   return list.filter((n, i) => last.get(norm(n)) === i);
 }
 
+// rules.historic.renames, [{ from, to, swap, intro }]: the Historic City called `from` (the highest level, if more
+// than one) is called `to`, with `intro` (or the client's introduction for `to`); a lower one called `swap` or `to`
+// takes `from` and its introduction in exchange. Returns [{ id, from, to }], one for each city renamed.
+function rename(map, list, intros = {}){
+  const out = [], clean = n => String(n || '').replace(/^﻿/, '').trim();
+  for (const r of Array.isArray(list) ? list : []){
+    if (!r?.from || !r.to) continue;
+    const all = [...map.values()];
+    const cap = all.filter(h => norm(h.name) === norm(r.from)).sort((a, b) => b.level - a.level)[0]; if (!cap) continue;
+    const twin = all.filter(h => h !== cap && h.level < cap.level && [r.swap, r.to].some(n => n && norm(h.name) === norm(n))).sort((a, b) => b.level - a.level)[0];
+    const was = { name: clean(cap.name), intro: cap.intro || intros[clean(cap.name)] || '' };
+    out.push({ id: cap.id, from: was.name, to: r.to });
+    cap.name = r.to; cap.intro = r.intro || intros[r.to] || '';
+    if (twin){ out.push({ id: twin.id, from: clean(twin.name), to: was.name }); twin.name = was.name; twin.intro = was.intro; }
+  }
+  return out;
+}
+
 function build(names, rules){
   const cfg = rules.historic || {};
   const l12 = cfg.level12 || { x0: 9, y0: 9, step: 18 };
@@ -69,4 +87,4 @@ function build(names, rules){
   return out;
 }
 
-module.exports = { build, POWER, TITLE, uniqueKeepLast, norm };
+module.exports = { build, rename, POWER, TITLE, uniqueKeepLast, norm };

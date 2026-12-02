@@ -205,6 +205,11 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the limit an hour (`populationFallHours`, 5; it fell or grew by half the gap an hour before 0.1.144);
   the mayor's politics makes it grow 1% faster for every whole 10 points (`rules.populationGrowthMayor`,
   `populationGrowthMayorStep`), not fall faster; Opportunist's Plague slows it.
+- **Constantinople, Kyoto and Delhi are capitals** (`rules.historic.renames`; Fox, Dec 2 2026): the three capitals
+  that became capitals only after 1840 (Canberra 1913, Ottawa 1857, Islamabad in the 1960s) take their names and
+  introductions, ruled by Constantine the Great, Oda Nobunaga and Akbar (`historic.rulers`); the level 12s Istanbul,
+  Kyoto and New Delhi take the old names, so none is there twice. James Cook and Samuel de Champlain wait in barbarian
+  cities as wild heroes; a lord who held one of these capitals keeps his ruler's levels and points under the new one.
 - **The historic hero roster is overhauled** (1.5.0, Fox, Dec 2 2026): every hero but Atlantis's and the capitals'
   rulers has new stats judged from history against the peers of their era (politics, attack and intelligence 30 to
   101, leadership 26 to 151), a new name (a famous nickname such as Alexander the Great, otherwise a title with its

@@ -131,6 +131,8 @@ class Game {
     this.research.mayorBonus = c => this.heroes.mayorBonus(c, 'points:int');
     const hist = historic.build(data.historicNames || [], rules);
     for (const h of hist.values()) h.intro = data.historicIntros?.[h.name.trim()] || '';   // (the field window's description)
+    // rules.historic.renames (Fox, Dec 2 2026: Constantinople, Kyoto and Delhi for Canberra, Ottawa and Islamabad).
+    this.historicRenames = historic.rename(hist, rules.historic?.renames, data.historicIntros || {});
     world.setHistoric(hist, { flatRing: rules.historic?.flatRing ?? 1 });
     world.setValleyCycle({ enabled: rules.valleyCycle !== false, resetHourUTC: rules.dailyResetHourUTC || 0 });
     this.historicCount = hist.size;
@@ -303,6 +305,10 @@ class Game {
     this.db.armies = this.db.armies || {}; this.db.npc = this.db.npc || {};
     // 0.1.68: a Historic City a teleporter had moved goes back to its spot.
     this.returnMovedHistoric();
+    // A lord's Historic City renamed (rules.historic.renames) takes its new name, unless he named it himself.
+    for (const r of this.historicRenames || []) for (const c of Object.values(this.db.castles)){
+      if (c.fieldId === r.id && (c.powerLevel ?? 4) < 4 && String(c.name || '').replace(/^\uFEFF/, '').trim() === r.from){ c.name = r.to; this.store.touch?.(); this.log.info(`The Historic City ${r.from} is now ${r.to}`); }
+    }
     // A city that a Historic City now occupies would hide it; move nothing, just warn.
     for (const c of Object.values(this.db.castles)) if (world.historicAt(c.fieldId)) this.log.warn(`${c.name} sits on a Historic City tile (${world.xy(c.fieldId).x},${world.xy(c.fieldId).y}).`);
   }
