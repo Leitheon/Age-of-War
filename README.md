@@ -205,6 +205,8 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the limit an hour (`populationFallHours`, 5; it fell or grew by half the gap an hour before 0.1.144);
   the mayor's politics makes it grow 1% faster for every whole 10 points (`rules.populationGrowthMayor`,
   `populationGrowthMayorStep`), not fall faster; Opportunist's Plague slows it.
+- **Historic heroes wait only in NPC cities of level 7 to 10** (`rules.historicHeroes.npcLevels`; 1 to 10 before
+  1.2.1); a free hero in a lower one moves when the server starts.
 - **Field workers** (`rules.fieldWorkersPerLevel`, 50): every resource field needs 50 workers a level whatever its kind
   (500 at level 10, 900 at 18), but no more than the four kinds' average at that level, so levels 1 to 5 need what
   they did on average (16, 49, 98, 163, 244); its window shows it. The client's numbers ran to 1,710 for a level 18

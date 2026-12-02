@@ -1140,8 +1140,10 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
     // ---------- historic heroes ----------
     const hhLogic = srv.game.hh, me = srv.store.db.players[castle.playerId] || Object.values(srv.store.db.players)[0];
     ok(hhLogic.roster.size === 689 && Object.values(srv.store.db.hh).filter(s => s.status === 'free' && s.fieldId != null).length === 672
-      && Object.values(srv.store.db.hh).filter(s => s.status === 'ruler' && world.historicAt(s.fieldId)).length === 17,
-      'all 689 historic heroes (the client\'s 639 and 50 of those DoA added) are placed: 672 wait in NPC cities, 17 rule Atlantis and the capitals');
+      && Object.values(srv.store.db.hh).filter(s => s.status === 'ruler' && world.historicAt(s.fieldId)).length === 17
+      // (only in NPC cities of level 7 and up: Fox, Dec 2 2026)
+      && Object.values(srv.store.db.hh).filter(s => s.status === 'free' && s.fieldId != null).every(s => world.tileAt(srv.store, s.fieldId).level >= 7),
+      'all 689 historic heroes (the client\'s 639 and 50 of those DoA added) are placed: 672 wait in NPC cities of level 7 to 10, 17 rule Atlantis and the capitals');
     { const R = hhLogic.roster, h704 = R.get(704), h720 = R.get(720), h715 = R.get(715), added = [...R.values()].filter(h => h.added);
       ok(added.length === 50 && added.every(h => h.id >= 700 && h.id <= 758 && h.bio.length > 40 && !h.estimated && h.item === `hero.taskitem.${h.id}`)
         && h704.name === 'Baldwin IV of Jerusalem' && h704.pol === 99 && h704.atk === 99 && h704.int === 99 && h704.ldr === 150 && !h704.female
@@ -3559,7 +3561,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       st.points = 150; E.check(me, Date.now());
       const fl = G.quests.state(me).flags;
       ok(blv >= 1 && cost1 === Math.round(cost0 * (1 - 0.05 * blv)) && fl.achievement100 && !!fl.achievement500 === st.points >= 500 && G.beans.playerInfo(me, G.castlesOf(me)).effortPoint >= 150,
-        'the Domain bonus cuts construction costs, and achievement points count toward the Achievement quests and show in the profile');
+        `the Domain bonus cuts construction costs, and achievement points count toward the Achievement quests and show in the profile (Domain ${blv}: ${cost0} → ${cost1} wood; flags ${!!fl.achievement100}/${!!fl.achievement500}, ${G.beans.playerInfo(me, G.castlesOf(me)).effortPoint} points)`);
       me.effort = JSON.parse(saved);
     }
     // City management: the Warehouse's Store Percents, Abandon City, saved troop settings.
