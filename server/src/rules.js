@@ -779,7 +779,7 @@ const DEFAULTS = {
     rulerLevel: 1,
     rulerStats: { pol: 125, atk: 125, int: 125, ldr: 175 },
     rulerStatsByHero: { 'Poseidon': { pol: 150, atk: 150, int: 150, ldr: 200 } },
-    rulers: { 'Atlantis': 'Poseidon', 'Washington, D.C.': 'George Washington', 'Beijing': 'Kublai Khan', 'Loyang': 'Wu Zetian',
+    rulers: { 'Atlantis': 'Poseidon', 'Washington, D.C.': 'George Washington', 'Beijing': 'Kublai Khan', 'Babylon': 'King Hammurabi of Babylon',
       'Moscow': 'Ivan IV of Russia', 'Prague': 'Jan Hus', 'Berlin': 'Frederick the Great', 'Vienna': 'Maria Theresa',
       'London': 'Elizabeth I', 'Paris': 'Napoleon Bonaparte', 'Rome': 'Caesar', 'Athens': 'Pericles', 'Cairo': 'Ramesses II',
       'Kyoto': 'Emperor Jimmu', 'Jerusalem': 'Saladin', 'Constantinople': 'Constantine the Great', 'Delhi': 'Akbar' },
@@ -792,7 +792,10 @@ const DEFAULTS = {
       { from: 'Brasilia', to: 'Cusco' }, { from: 'Astana', to: 'Persepolis' }, { from: 'Abu Dhabi', to: 'Babylon' },
       { from: 'Doha', to: 'Ur' }, { from: 'Port Moresby', to: 'Alexandria' }, { from: 'Palikir', to: 'Venice' },
       { from: 'Gaborone', to: 'Florence' }, { from: 'Lusaka', to: 'Granada' }, { from: 'Nouakchott', to: 'Edinburgh' },
-      { from: 'Thimphu', to: 'Krakow' }, { from: 'El Aaiun', to: 'Toledo' }, { from: 'Kigali', to: 'Aachen' } ] },
+      { from: 'Thimphu', to: 'Krakow' }, { from: 'El Aaiun', to: 'Toledo' }, { from: 'Kigali', to: 'Aachen' },
+      // ... and Babylon, a level 14 by then, trades places with Loyang, China's second capital (Fox, Dec 2 2026): Hammurabi rules
+      // it, and Wu Zetian waits in barbarian cities.
+      { from: 'Loyang', to: 'Babylon' } ] },
 
   // ---------- Items ----------
   blueprintFromLevel: 10,          // upgrading a building to this level uses a Michelangelo's Script (null: never; live: not past 10)

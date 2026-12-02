@@ -212,7 +212,8 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   heroes trade names with famous old cities among the level 12s, with the client's own introductions: Cusco for
   Brasilia, Persepolis for Astana, Babylon for Abu Dhabi, Ur for Doha, Alexandria for Port Moresby, Venice for Palikir,
   Florence for Gaborone, Granada for Lusaka, Edinburgh for Nouakchott, Krakow for Thimphu, Toledo for El Aaiun and
-  Aachen for Kigali. James Cook and Samuel de Champlain wait in barbarian
+  Aachen for Kigali. Babylon then trades places with Loyang, China's second capital, and is a capital ruled by
+  Hammurabi; Wu Zetian waits in barbarian cities. An introduction the client wraps in quotation marks shows without them. James Cook and Samuel de Champlain wait in barbarian
   cities as wild heroes; a lord who held one of these capitals keeps his ruler's levels and points under the new one.
 - **The historic hero roster is overhauled** (1.5.0, Fox, Dec 2 2026): every hero but Atlantis's and the capitals'
   rulers has new stats judged from history against the peers of their era (politics, attack and intelligence 30 to

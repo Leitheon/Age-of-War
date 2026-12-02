@@ -130,9 +130,11 @@ class Game {
     this.heroes.charmBuffs = (h, now) => this.charms.heroBuffs(h, now);
     this.research.mayorBonus = c => this.heroes.mayorBonus(c, 'points:int');
     const hist = historic.build(data.historicNames || [], rules);
-    for (const h of hist.values()) h.intro = data.historicIntros?.[h.name.trim()] || '';   // (the field window's description)
+    // (the field window's description; one the client wraps in quotation marks, as Babylon's, without them)
+    const tidy = t => String(t || '').trim().replace(/^"([^"]*)"$/, '$1').trim();
+    for (const h of hist.values()) h.intro = tidy(data.historicIntros?.[h.name.trim()]);
     // rules.historic.renames (Fox, Dec 2 2026: Constantinople, Kyoto and Delhi for Canberra, Ottawa and Islamabad).
-    this.historicRenames = historic.rename(hist, rules.historic?.renames, data.historicIntros || {});
+    this.historicRenames = historic.rename(hist, rules.historic?.renames, Object.fromEntries(Object.entries(data.historicIntros || {}).map(([k, v]) => [k, tidy(v)])));
     world.setHistoric(hist, { flatRing: rules.historic?.flatRing ?? 1 });
     world.setValleyCycle({ enabled: rules.valleyCycle !== false, resetHourUTC: rules.dailyResetHourUTC || 0 });
     this.historicCount = hist.size;
