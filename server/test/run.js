@@ -1141,9 +1141,10 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
     const hhLogic = srv.game.hh, me = srv.store.db.players[castle.playerId] || Object.values(srv.store.db.players)[0];
     ok(hhLogic.roster.size === 687 && Object.values(srv.store.db.hh).filter(s => s.status === 'free' && s.fieldId != null).length === 670
       && Object.values(srv.store.db.hh).filter(s => s.status === 'ruler' && world.historicAt(s.fieldId)).length === 17
-      // (only in NPC cities of level 7 and up: Fox, Dec 2 2026)
-      && Object.values(srv.store.db.hh).filter(s => s.status === 'free' && s.fieldId != null).every(s => world.tileAt(srv.store, s.fieldId).level >= 7),
-      'all 687 historic heroes (the client\'s 639 and 48 of those DoA added) are placed: 670 wait in NPC cities of level 7 to 10, 17 rule Atlantis and the capitals');
+      // (only in NPC cities of level 4 and up: Fox, Dec 2 2026)
+      && Object.values(srv.store.db.hh).filter(s => s.status === 'free' && s.fieldId != null).every(s => world.tileAt(srv.store, s.fieldId).level >= 4)
+      && Object.values(srv.store.db.hh).some(s => s.status === 'free' && s.fieldId != null && world.tileAt(srv.store, s.fieldId).level < 7),
+      'all 687 historic heroes (the client\'s 639 and 48 of those DoA added) are placed: 670 wait in NPC cities of level 4 to 10, 17 rule Atlantis and the capitals');
     {
       // Each wild hero moves at the daily reset (Fox, Dec 2 2026: "Wild Historic Heroes should change their location every
       // day at reset"), keeping his points; Enquire Details' location goes with the old city, the portrait stays.
@@ -1161,7 +1162,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       const knownGone = !Object.keys(me.hhKnown || {}).length, portraitKept = me.items[item] === 1;
       R.moveDaily = false; me.hhKnown = had.known; if (had.item == null) delete me.items[item]; else me.items[item] = had.item;
       ok(off === 0 && first === 0 && sameDay === 0 && moved === 670 && again === 0 && after.length === 670 && changed >= 668 && kept && placedOk && knownGone && portraitKept,
-        `at the daily reset every wild historic hero moves to another NPC city of level 7 to 10 (${changed} of ${after.length} somewhere new), keeping his points; not again the same day, nor on the first look after a start; lords enquire again for the new place, keeping the portrait`);
+        `at the daily reset every wild historic hero moves to another NPC city of level 4 to 10 (${changed} of ${after.length} somewhere new), keeping his points; not again the same day, nor on the first look after a start; lords enquire again for the new place, keeping the portrait`);
     }
     { const R = hhLogic.roster, h704 = R.get(704), h720 = R.get(720), h715 = R.get(715), added = [...R.values()].filter(h => h.added);
       ok(added.length === 48 && added.every(h => h.id >= 700 && h.id <= 758 && h.bio.length > 40 && !h.estimated && h.item === `hero.taskitem.${h.id}`)

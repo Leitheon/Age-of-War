@@ -193,9 +193,10 @@ const DEFAULTS = {
   // ---------- Heroes ----------
   // Historic heroes (see historicHeroes.js). Costs are the client's own texts; the loyalty numbers are UNVERIFIED.
   historicHeroes: {
-    npcLevels: [7, 8, 9, 10],                     // NPC city levels a historic hero can wait in (Fox, Dec 2 2026: "only
-                                                  // spawn in NPC levels 7 and higher"; was 1 to 10). A free hero in a
-                                                  // city no longer on the list moves to one that is when the server starts.
+    npcLevels: [4, 5, 6, 7, 8, 9, 10],            // NPC city levels a historic hero can wait in (Fox, Dec 2 2026: "able to
+                                                  // occupy as low as a level 4 barbarian NPC"; 7 to 10 in 1.2.1 to 1.3.1, 1
+                                                  // to 10 before). A free hero in a city no longer on the list moves to one
+                                                  // that is when the server starts.
     moveDaily: true,                              // each wild hero moves to another NPC city at the daily reset
                                                   // (Fox, Dec 2 2026: "Wild Historic Heroes should change their location
                                                   // every day at reset"; historicHeroes.dailyMove)

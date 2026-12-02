@@ -206,14 +206,14 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the mayor's politics makes it grow 1% faster for every whole 10 points (`rules.populationGrowthMayor`,
   `populationGrowthMayorStep`), not fall faster; Opportunist's Plague slows it.
 - **Wild historic heroes move every day** (`rules.historicHeroes.moveDaily`): at the daily reset each one moves to
-  another NPC city of level 7 to 10, keeping his points; what Enquire Details told lords goes with the old city (they
+  another NPC city of level 4 to 10, keeping his points; what Enquire Details told lords goes with the old city (they
   enquire again), their portraits stay. The Heroes page says so.
 - **The Heroes page sorts by ID** (`/heroes`): each hero's card shows its ID number, the ID button sorts by it, and
   the search finds a hero by ID (12 or #12) as well as by name.
 - **No coordinates in gift links** (`GiftLinks.noCoords`): the stories say what happened without map coordinates, and
   an older story's "(x,y)" is taken out of its page, link preview and pop-up.
-- **Historic heroes wait only in NPC cities of level 7 to 10** (`rules.historicHeroes.npcLevels`; 1 to 10 before
-  1.2.1); a free hero in a lower one moves when the server starts.
+- **Historic heroes wait only in NPC cities of level 4 to 10** (`rules.historicHeroes.npcLevels`; 1 to 10 before
+  1.2.1, 7 to 10 from 1.2.1 to 1.3.1); a free hero in a lower one moves when the server starts.
 - **Field workers** (`rules.fieldWorkersPerLevel`, 50): every resource field needs 50 workers a level whatever its kind
   (500 at level 10, 900 at 18), but no more than the four kinds' average at that level, so levels 1 to 5 need what
   they did on average (16, 49, 98, 163, 244); its window shows it. The client's numbers ran to 1,710 for a level 18
