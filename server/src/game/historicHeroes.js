@@ -156,6 +156,8 @@ class HistoricHeroLogic {
     this.g = game;
     const r = game.rules?.historicHeroes || {}, sheet = path.basename(r.sheet || 'historic-heroes.csv');
     const { roster, file, unmatched } = loadRoster(game.data, [path.join(dataDir || '', sheet), path.join(__dirname, '..', 'data', sheet)], { sheetDefines: !!r.sheetDefines });
+    // (and those rules.historicHeroes.leaveOut names, client heroes too: dropRemoved then takes them off the map)
+    for (const id of Array.isArray(r.leaveOut) ? r.leaveOut : []) roster.delete(Number(id));
     this.roster = roster;
     this.source = file;
     this.unmatched = unmatched;

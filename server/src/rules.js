@@ -219,6 +219,10 @@ const DEFAULTS = {
     hiredLoyalty: 70,                             // UNVERIFIED: loyalty right after hiring
     sheet: 'historic-heroes.csv',                 // the sheet (src/data/, or the data folder's copy first)
     sheetDefines: false,                          // true: only the sheet's heroes, under its names (the mod)
+    // Heroes left out by ID, the client's as well as the sheet's (a client hero taken off the sheet would stay, with
+    // estimated stats): Fox, Dec 2 2026: "Remove 306 Ibn Khaldun and 403 Meister Eckhart", the client's second copies of
+    // heroes 15 and 24, which stay.
+    leaveOut: [306, 403],
   },
   heroFemaleChance: 0.25,          // UNVERIFIED: share of Inn heroes who are women (the client has 25 male and 9 female portraits)
   // gold an hour per hero level: the Flash client's HeroConstants.SALARY_PRE_LEVEL is 20; Age of War's is 90% less

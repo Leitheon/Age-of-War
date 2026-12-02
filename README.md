@@ -265,10 +265,12 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   City has flats on all sides, except where another Historic City is (`rules.historic.flatRing`).
 - **Historic heroes** need no quest (`rules.historicHeroes.questFree`): Enquire Details at the Inn gives the hero's
   place and portrait, and taking that NPC city with the portrait in hand captures the hero, using the portrait up.
-- **The hero list is DoA's, up to the American Civil War**: 686 historic heroes, the client's 639 and 47 of the 59
+- **The hero list is DoA's, up to the American Civil War**: 684 historic heroes, 637 of the client's 639 and 47 of the 59
   DoA added (700 to 758), with DoA's stats, in `server/src/data/historic-heroes.csv`. Heroes from the Civil War on
   are left out (Lincoln, Macdonald, Griffin, Yaa Asantewaa, Churchill, Hitler, Stalin, Escobar, Napoleon Dynamite),
-  and Quasimodo (702), Judas Iscariot (706) since 1.3.1 and Lakshmibai (742) since 1.3.3.
+  and Quasimodo (702), Judas Iscariot (706) since 1.3.1 and Lakshmibai (742) since 1.3.3. The client lists Ibn Khaldun
+  and Meister Eckhart twice; since 1.3.4 only 15 and 24 are heroes (`rules.historicHeroes.leaveOut` [306, 403], which
+  can leave out the client's heroes too).
   A hero taken off the sheet leaves the barbarian cities and the Inn's hearsay, and his portrait is taken back.
 - **Hero portraits** are Evony's originals wherever there is one (`server/cache/images/icon/hero/`, or fetched
   from the Evony art server, `assetCdn`, and kept there); otherwise DoA's (`art/flash/images/icon/hero/`, then
