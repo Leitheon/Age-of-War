@@ -196,6 +196,9 @@ const DEFAULTS = {
     npcLevels: [7, 8, 9, 10],                     // NPC city levels a historic hero can wait in (Fox, Dec 2 2026: "only
                                                   // spawn in NPC levels 7 and higher"; was 1 to 10). A free hero in a
                                                   // city no longer on the list moves to one that is when the server starts.
+    moveDaily: true,                              // each wild hero moves to another NPC city at the daily reset
+                                                  // (Fox, Dec 2 2026: "Wild Historic Heroes should change their location
+                                                  // every day at reset"; historicHeroes.dailyMove)
     hearsayCount: 10, hearsayRefreshMinutes: 60,  // rumours the Inn shows, and how often they change on their own
     moreHearsayGold: 100, searchGold: 1000, detailsCents: 10,
     maxQuests: 10,                                // historic hero quests a lord can hold at once

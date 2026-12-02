@@ -205,6 +205,9 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the limit an hour (`populationFallHours`, 5; it fell or grew by half the gap an hour before 0.1.144);
   the mayor's politics makes it grow 1% faster for every whole 10 points (`rules.populationGrowthMayor`,
   `populationGrowthMayorStep`), not fall faster; Opportunist's Plague slows it.
+- **Wild historic heroes move every day** (`rules.historicHeroes.moveDaily`): at the daily reset each one moves to
+  another NPC city of level 7 to 10, keeping his points; what Enquire Details told lords goes with the old city (they
+  enquire again), their portraits stay. The Heroes page says so.
 - **The Heroes page sorts by ID** (`/heroes`): each hero's card shows its ID number, the ID button sorts by it, and
   the search finds a hero by ID (12 or #12) as well as by name.
 - **No coordinates in gift links** (`GiftLinks.noCoords`): the stories say what happened without map coordinates, and

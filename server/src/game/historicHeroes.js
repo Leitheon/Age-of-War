@@ -315,6 +315,27 @@ class HistoricHeroLogic {
     this.db.hh[id] = { status: 'free', fieldId: null };
     return null;
   }
+  // Every wild hero moves to another NPC city at the daily reset (rules.historicHeroes.moveDaily; Fox, Dec 2 2026: "Wild
+  // Historic Heroes should change their location every day at reset", rules.dailyResetHourUTC), keeping his points.
+  // Where Enquire Details said he was goes with the old city: lords enquire again to see the new one (hhKnown); the
+  // portraits they hold stay. The first look after a start only notes the day. Returns how many moved.
+  dailyMove(now = Date.now()){
+    if (!this.rules.moveDaily) return 0;
+    const day = Math.floor((now - (this.g.rules.dailyResetHourUTC || 0) * 3600000) / 86400000);
+    if (this.db.hhMovedDay == null){ this.db.hhMovedDay = day; this.g.store.touch(); return 0; }
+    if (day <= this.db.hhMovedDay) return 0;
+    this.db.hhMovedDay = day;
+    let n = 0;
+    for (const [id, s] of Object.entries(this.db.hh)){
+      if (s?.status !== 'free' || s.fieldId == null || !this.roster.has(Number(id))) continue;
+      const alloc = s.alloc, fid = this.place(Number(id));
+      if (fid != null){ if (alloc) this.db.hh[id].alloc = alloc; n++; }
+    }
+    for (const p of Object.values(this.g.db.players || {})) if (p.hhKnown && Object.keys(p.hhKnown).length) p.hhKnown = {};
+    this.g.store.touch();
+    this.g.log.info(`Historic heroes moved for the new day: ${n}`);
+    return n;
+  }
   // A wild hero is level 150 (Fox, Nov 25 2026: "Historic heroes defending NPC cities should be level 150"; was 30),
   // with 1 point for each level after the first spread at random (live). Holy Water resets them so the owner can
   // place them.

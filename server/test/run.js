@@ -93,7 +93,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
   // every city, startWalls, and its gold in place of cents, noCents, are off for the live checks and tested on their own;
   // so are troops eating a tenth of live's upkeep, troopUpkeep, and prestige never lost, battlePrestige.losses and
   // alliances.quitPrestigeRate.)
-  fs.writeFileSync(path.join(dataDir, 'rules.json'), JSON.stringify({ startWalls: 0, noCents: false, troopUpkeep: 1, battlePrestige: { losses: true }, alliances: { quitPrestigeRate: 0.1, memberCap: 0 }, heroAutoLevel: false, innRestock: false, prisonersNeedNoSeat: false, reports: { heroCapture: true, itemOpened: true, reinforcements: true, outcomeInTitle: false }, historicHeroes: { questFree: false }, draft: { undraftable: true }, war: { required: true }, policies: { targetHours: 0 }, npcConquest: { layout: { keepCottages: null } }, dynamiteFullDemolish: false, mayorExp: 0, start: { resources: { food: 200000, wood: 200000, stone: 200000, iron: 200000, gold: 50000 },
+  fs.writeFileSync(path.join(dataDir, 'rules.json'), JSON.stringify({ startWalls: 0, noCents: false, troopUpkeep: 1, battlePrestige: { losses: true }, alliances: { quitPrestigeRate: 0.1, memberCap: 0 }, heroAutoLevel: false, innRestock: false, prisonersNeedNoSeat: false, reports: { heroCapture: true, itemOpened: true, reinforcements: true, outcomeInTitle: false }, historicHeroes: { questFree: false, moveDaily: false }, draft: { undraftable: true }, war: { required: true }, policies: { targetHours: 0 }, npcConquest: { layout: { keepCottages: null } }, dynamiteFullDemolish: false, mayorExp: 0, start: { resources: { food: 200000, wood: 200000, stone: 200000, iron: 200000, gold: 50000 },
     population: 100, taxRate: 20, productionRate: 100, buildings: { '0': [1, 1], '1001': [7, 1], '1002': [4, 1], '1003': [5, 1], '1004': [6, 1] } } }));
   const srv = main({ ...PORTS, dataDir, cacheDir: path.join(dataDir, 'cache'), speed: 600, logLevel: 'warn', embedded: true, assetCdn: '', flashClient: true, legacyLogin: true, adminPassword: ADMIN.pw });
   ADMIN.token = srv.game.adminToken;
@@ -1144,6 +1144,25 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       // (only in NPC cities of level 7 and up: Fox, Dec 2 2026)
       && Object.values(srv.store.db.hh).filter(s => s.status === 'free' && s.fieldId != null).every(s => world.tileAt(srv.store, s.fieldId).level >= 7),
       'all 689 historic heroes (the client\'s 639 and 50 of those DoA added) are placed: 672 wait in NPC cities of level 7 to 10, 17 rule Atlantis and the capitals');
+    {
+      // Each wild hero moves at the daily reset (Fox, Dec 2 2026: "Wild Historic Heroes should change their location every
+      // day at reset"), keeping his points; Enquire Details' location goes with the old city, the portrait stays.
+      const db = srv.store.db, R = srv.game.rules.historicHeroes, now = Date.now(), DAYMS = 86400000;
+      const frees = () => Object.entries(db.hh).filter(([, s]) => s.status === 'free' && s.fieldId != null);
+      const before = new Map(frees().map(([id, s]) => [id, { f: s.fieldId, a: JSON.stringify(s.alloc) }]));
+      const anyId = Number(frees()[0][0]), item = hhLogic.item(anyId), had = { known: me.hhKnown, item: me.items[item], day: db.hhMovedDay };
+      me.hhKnown = { [anyId]: true }; me.items[item] = 1;
+      const off = hhLogic.dailyMove(now);
+      R.moveDaily = true; delete db.hhMovedDay;
+      const first = hhLogic.dailyMove(now), sameDay = hhLogic.dailyMove(now), moved = hhLogic.dailyMove(now + DAYMS), again = hhLogic.dailyMove(now + DAYMS + 1000);
+      const after = frees(), changed = after.filter(([id, s]) => before.get(id)?.f !== s.fieldId).length;
+      const kept = after.every(([id, s]) => before.get(id)?.a === JSON.stringify(s.alloc));
+      const placedOk = after.every(([id, s]) => hhLogic.isNpcCity(s.fieldId) && hhLogic.at(s.fieldId)?.id === Number(id)) && new Set(after.map(([, s]) => s.fieldId)).size === after.length;
+      const knownGone = !Object.keys(me.hhKnown || {}).length, portraitKept = me.items[item] === 1;
+      R.moveDaily = false; me.hhKnown = had.known; if (had.item == null) delete me.items[item]; else me.items[item] = had.item;
+      ok(off === 0 && first === 0 && sameDay === 0 && moved === 672 && again === 0 && after.length === 672 && changed >= 670 && kept && placedOk && knownGone && portraitKept,
+        `at the daily reset every wild historic hero moves to another NPC city of level 7 to 10 (${changed} of ${after.length} somewhere new), keeping his points; not again the same day, nor on the first look after a start; lords enquire again for the new place, keeping the portrait`);
+    }
     { const R = hhLogic.roster, h704 = R.get(704), h720 = R.get(720), h715 = R.get(715), added = [...R.values()].filter(h => h.added);
       ok(added.length === 50 && added.every(h => h.id >= 700 && h.id <= 758 && h.bio.length > 40 && !h.estimated && h.item === `hero.taskitem.${h.id}`)
         && h704.name === 'Baldwin IV of Jerusalem' && h704.pol === 99 && h704.atk === 99 && h704.int === 99 && h704.ldr === 150 && !h704.female

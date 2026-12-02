@@ -778,6 +778,7 @@ class Game {
     this.moveArmies(now);
     this.market.tick(now);
     this.webTick?.(now);   // Troop Goals and Coordinated Attacks (handlers/webauto.js)
+    try { this.hh.dailyMove(now); } catch (e){ this.log.error(`historic heroes' daily move: ${e.stack || e.message}`); }
     // Population, production and prestige grow on their own: look for newly finished quests now and then.
     if (now - (this.lastQuestScan || 0) > 20000){
       this.lastQuestScan = now;
