@@ -707,12 +707,12 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       const rulers = srv.game.hh.rulers(), named = n => [...srv.game.hh.roster.values()].find(h => h.name === n)?.id;
       const names = [...world.historicEntries()].map(([, h]) => h.name);
       ok(con.name === 'Constantinople' && con.powerLevel === 1 && /^Constantinople was founded by the Roman emperor Constantine/.test(con.description)
-        && kyo.name === 'Kyoto' && /^Kyoto was founded as Heian-kyō in 794/.test(kyo.description) && del.name === 'Delhi' && /Razia Sultana/.test(del.description)
+        && kyo.name === 'Kyoto' && /^Kyoto was founded as Heian-kyō in 794 .*Emperor Jimmu/.test(kyo.description) && del.name === 'Delhi' && /Razia Sultana/.test(del.description)
         && can.name === 'Canberra' && can.powerLevel === 3 && /Australia/.test(can.description) && ott.name === 'Ottawa' && isl.name === 'Islamabad'
         && ['Constantinople', 'Kyoto', 'Delhi', 'Istanbul', 'New Delhi'].every(n => names.filter(x => x === n).length === (n === 'Istanbul' || n === 'New Delhi' ? 0 : 1))
-        && rulers[named('Constantine the Great')] === world.idOf(500, 700) && rulers[named('Oda Nobunaga')] === world.idOf(100, 700) && rulers[named('Akbar')] === world.idOf(700, 700)
+        && rulers[named('Constantine the Great')] === world.idOf(500, 700) && rulers[named('Emperor Jimmu')] === world.idOf(100, 700) && srv.store.db.hh[named('Oda Nobunaga')]?.status === 'free' && rulers[named('Akbar')] === world.idOf(700, 700)
         && srv.store.db.hh[named('Captain James Cook')]?.status === 'free' && srv.store.db.hh[named('Samuel de Champlain')]?.status === 'free' && Object.keys(rulers).length === 17,
-        'Constantinople, Kyoto and Delhi are capitals with their own introductions, ruled by Constantine the Great, Oda Nobunaga and Akbar; Canberra, Ottawa and Islamabad are level 12s, and James Cook and Samuel de Champlain wait in NPC cities');
+        'Constantinople, Kyoto and Delhi are capitals with their own introductions, ruled by Constantine the Great, Emperor Jimmu and Akbar; Canberra, Ottawa and Islamabad are level 12s, and James Cook and Samuel de Champlain wait in NPC cities');
       // A ruler who no longer rules: from an NPC's city he goes free; serving the lord who holds his city, he hands
       // over to its new ruler, who serves that lord at his level (hh.retireRulers).
       const hh = srv.store.db.hh, cook = named('Captain James Cook'), cham = named('Samuel de Champlain'), cons = named('Constantine the Great');
@@ -1168,14 +1168,14 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
 
     // ---------- historic heroes ----------
     const hhLogic = srv.game.hh, me = srv.store.db.players[castle.playerId] || Object.values(srv.store.db.players)[0];
-    ok(hhLogic.roster.size === 656 && Object.values(srv.store.db.hh).filter(s => s.status === 'free' && s.fieldId != null).length === 639
+    ok(hhLogic.roster.size === 657 && Object.values(srv.store.db.hh).filter(s => s.status === 'free' && s.fieldId != null).length === 640
       // (the client's second Ibn Khaldun and Meister Eckhart, 306 and 403, left out: Fox, Dec 2 2026; 15 and 24 stay)
       && !hhLogic.roster.has(306) && !hhLogic.roster.has(403) && hhLogic.roster.get(15)?.name === 'Ibn Khaldun' && hhLogic.roster.get(24)?.name === 'Meister Eckhart'
       && Object.values(srv.store.db.hh).filter(s => s.status === 'ruler' && world.historicAt(s.fieldId)).length === 17
       // (only in NPC cities of level 4 and up: Fox, Dec 2 2026)
       && Object.values(srv.store.db.hh).filter(s => s.status === 'free' && s.fieldId != null).every(s => world.tileAt(srv.store, s.fieldId).level >= 4)
       && Object.values(srv.store.db.hh).some(s => s.status === 'free' && s.fieldId != null && world.tileAt(srv.store, s.fieldId).level < 7),
-      'all 656 historic heroes (608 of the client\'s 639, without its second copies of a hero and Frederick II of Prussia, who rules Berlin as Frederick the Great, 47 of those DoA added and Constantine the Great) are placed: 639 wait in NPC cities of level 4 to 10, 17 rule Atlantis and the capitals');
+      'all 657 historic heroes (608 of the client\'s 639, without its second copies of a hero and Frederick II of Prussia, who rules Berlin as Frederick the Great, 47 of those DoA added, Constantine the Great and Emperor Jimmu) are placed: 640 wait in NPC cities of level 4 to 10, 17 rule Atlantis and the capitals');
     {
       // Each wild hero moves at the daily reset (Fox, Dec 2 2026: "Wild Historic Heroes should change their location every
       // day at reset"), keeping his points; Enquire Details' location goes with the old city, the portrait stays.
@@ -1192,11 +1192,11 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       const placedOk = after.every(([id, s]) => hhLogic.isNpcCity(s.fieldId) && hhLogic.at(s.fieldId)?.id === Number(id)) && new Set(after.map(([, s]) => s.fieldId)).size === after.length;
       const knownGone = !Object.keys(me.hhKnown || {}).length, portraitKept = me.items[item] === 1;
       R.moveDaily = false; me.hhKnown = had.known; if (had.item == null) delete me.items[item]; else me.items[item] = had.item;
-      ok(off === 0 && first === 0 && sameDay === 0 && moved === 639 && again === 0 && after.length === 639 && changed >= 637 && kept && placedOk && knownGone && portraitKept,
+      ok(off === 0 && first === 0 && sameDay === 0 && moved === 640 && again === 0 && after.length === 640 && changed >= 638 && kept && placedOk && knownGone && portraitKept,
         `at the daily reset every wild historic hero moves to another NPC city of level 4 to 10 (${changed} of ${after.length} somewhere new), keeping his points; not again the same day, nor on the first look after a start; lords enquire again for the new place, keeping the portrait`);
     }
     { const R = hhLogic.roster, h704 = R.get(704), h720 = R.get(720), h715 = R.get(715), added = [...R.values()].filter(h => h.added);
-      ok(added.length === 48 && added.every(h => h.id >= 700 && (h.id <= 758 || h.id === 787) && h.bio.length > 40 && !h.estimated && h.item === `hero.taskitem.${h.id}`)
+      ok(added.length === 49 && added.every(h => h.id >= 700 && (h.id <= 758 || h.id === 787 || h.id === 817) && h.bio.length > 40 && !h.estimated && h.item === `hero.taskitem.${h.id}`)
         && h704.name === 'Baldwin IV, the Leper King' && h704.pol === 82 && h704.atk === 88 && h704.int === 62 && h704.ldr === 89 && !h704.female
         && [700, 701, 702, 703, 705, 706, 707, 711, 717, 718, 742, 746].every(id => !R.has(id)) && R.has(755)
         && h720.name === 'Poseidon' && h720.atk === 150 && h720.ldr === 250 && h715.name === 'Maria Theresa' && h715.female && R.get(758).female && /^Poseidon/.test(R.get(720).name),
@@ -1434,9 +1434,9 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       // The client is told of every hero it doesn't have (the 47 DoA added) or knows by another name or biography.
       const defs = await c.call('common.getItemDefXml', {});
       const told = [...String(defs.itemXml).matchAll(/<itemEum id="([^"]+)"/g)].map(m => m[1]);
-      ok(srv.game.hh.items.length === 648 && told.length === 648 && told.includes('hero.taskitem.01') && told.includes('hero.taskitem.84') && !told.includes('hero.taskitem.146')
+      ok(srv.game.hh.items.length === 649 && told.length === 649 && told.includes('hero.taskitem.01') && told.includes('hero.taskitem.84') && !told.includes('hero.taskitem.146')
         && /<itemEum id="hero\.taskitem\.84" name="Alexander the Great"/.test(defs.itemXml),
-        `the client is told of the 48 heroes added (47 of DoA's and Constantine the Great) and the ${told.length - 48} it knows by another name or biography, rulers it knows as they are aside (common.getItemDefXml, ${Math.round(String(defs.itemXml).length / 1024)} KB)`);
+        `the client is told of the 49 heroes added (47 of DoA's, Constantine the Great and Emperor Jimmu) and the ${told.length - 49} it knows by another name or biography, rulers it knows as they are aside (common.getItemDefXml, ${Math.round(String(defs.itemXml).length / 1024)} KB)`);
     }
     {
       // m3.128 (the mod): a sheet can add heroes the client doesn't have (an ID of its own, a Bio, a Sex), replace a

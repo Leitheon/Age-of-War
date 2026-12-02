@@ -772,7 +772,8 @@ const DEFAULTS = {
   // introduction, so no city is there twice (historic.rename). Fox, Dec 2 2026: the capitals that became capitals
   // only after 1840 (Canberra 1913, Ottawa 1857, Islamabad in the 1960s) make way for cities that were capitals long
   // before: Constantinople, Kyoto and Delhi; the level 12 Istanbul, Kyoto and New Delhi take the old names. Their rulers
-  // follow: Constantine the Great, Oda Nobunaga and Akbar (James Cook and Samuel de Champlain become wild heroes).
+  // follow: Constantine the Great, Emperor Jimmu (Fox: "a better fit to rule Kyoto") and Akbar (James Cook and Samuel de
+  // Champlain become wild heroes).
   historic: { level12Enabled: true, level12: { x0: 9, y0: 9, step: 18 }, level12Clearance: 0, flatRing: 1,
     rulerLevel: 1,
     rulerStats: { pol: 125, atk: 125, int: 125, ldr: 175 },
@@ -780,10 +781,10 @@ const DEFAULTS = {
     rulers: { 'Atlantis': 'Poseidon', 'Washington, D.C.': 'George Washington', 'Beijing': 'Kublai Khan', 'Loyang': 'Wu Zetian',
       'Moscow': 'Ivan IV of Russia', 'Prague': 'Jan Hus', 'Berlin': 'Frederick the Great', 'Vienna': 'Maria Theresa',
       'London': 'Elizabeth I', 'Paris': 'Napoleon Bonaparte', 'Rome': 'Caesar', 'Athens': 'Pericles', 'Cairo': 'Ramesses II',
-      'Kyoto': 'Oda Nobunaga', 'Jerusalem': 'Saladin', 'Constantinople': 'Constantine the Great', 'Delhi': 'Akbar' },
+      'Kyoto': 'Emperor Jimmu', 'Jerusalem': 'Saladin', 'Constantinople': 'Constantine the Great', 'Delhi': 'Akbar' },
     renames: [
       { from: 'Canberra', to: 'Constantinople', swap: 'Istanbul', intro: 'Constantinople was founded by the Roman emperor Constantine the Great in 330, on the site of the Greek city of Byzantium. For more than a thousand years it was the capital of the Eastern Roman (Byzantine) Empire, guarded by the mighty Theodosian Walls. In 1453 it fell to the Ottoman sultan Mehmed II, and it remained the capital of the Ottoman Empire for nearly five centuries.' },
-      { from: 'Ottawa', to: 'Kyoto', swap: 'Kyoto', intro: 'Kyoto was founded as Heian-kyō in 794 and was the home of Japan\'s emperors for more than a thousand years. Its palaces, temples and gardens made it the centre of Japanese culture and the court of The Tale of Genji. Warlords from Oda Nobunaga to Tokugawa Ieyasu fought to control it, and it remained the imperial capital until 1868.' },
+      { from: 'Ottawa', to: 'Kyoto', swap: 'Kyoto', intro: 'Kyoto was founded as Heian-kyō in 794 and was for more than a thousand years the home of Japan\'s emperors, who traced their line to the legendary Emperor Jimmu. Its palaces, temples and gardens made it the centre of Japanese culture and the court of The Tale of Genji. Warlords from Oda Nobunaga to Tokugawa Ieyasu fought to control it, and it remained the imperial capital until 1868.' },
       { from: 'Islamabad', to: 'Delhi', swap: 'New Delhi', intro: 'Delhi, on the banks of the Yamuna River, has been the seat of empires in northern India for more than a thousand years. It was the capital of the Delhi Sultanate, where Razia Sultana ruled, and later of the Mughal emperors, for whom Shah Jahan built the Red Fort. Babur\'s victory at nearby Panipat in 1526 began the Mughal Empire.' } ] },
 
   // ---------- Items ----------
