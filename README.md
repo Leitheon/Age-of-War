@@ -205,10 +205,10 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the limit an hour (`populationFallHours`, 5; it fell or grew by half the gap an hour before 0.1.144);
   the mayor's politics makes it grow 1% faster for every whole 10 points (`rules.populationGrowthMayor`,
   `populationGrowthMayorStep`), not fall faster; Opportunist's Plague slows it.
-- **City rulers' stats by the city's level** (`rules.historic.rulerStats`; Fox, Dec 2 2026): Atlantis's ruler 176 in
+- **City rulers' stats by the city's level** (`rules.historic.rulerStats`; 1.6.0, Fox, Dec 2 2026): Atlantis's ruler 176 in
   each stat and 226 leadership, a capital's 151 and 201, a level 14's 126 and 176 (all were 125 and 175, Poseidon 150 and
   200). A lord's own copy of a hero who rules a city, hired before he ruled it, keeps the sheet's stats.
-- **Constantinople, Kyoto and Delhi are capitals** (`rules.historic.renames`; Fox, Dec 2 2026): the three capitals
+- **Constantinople, Kyoto and Delhi are capitals** (`rules.historic.renames`; 1.6.0, Fox, Dec 2 2026): the three capitals
   that became capitals only after 1840 (Canberra 1913, Ottawa 1857, Islamabad in the 1960s) take their names and
   introductions, ruled by Constantine the Great, Emperor Jimmu and Akbar (`historic.rulers`); the level 12s Istanbul,
   Kyoto and New Delhi take the old names, so none is there twice. Twelve level 14s that are modern capitals with no
@@ -220,17 +220,19 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   Jan Hus, who waits in barbarian cities. The rulers take the sheet's names and new biographies (Ivan the Terrible,
   Julius Caesar, Queen Elizabeth I of England, Ramesses the Great, Akbar the Great), lords' rulers included. An introduction the client wraps in quotation marks shows without them. James Cook and Samuel de Champlain wait in barbarian
   cities as wild heroes; a lord who held one of these capitals keeps his ruler's levels and points under the new one.
-- **Every level 14 Historic City has a leader** (`rules.historic.rulers`; Fox, Dec 2 2026: "Either all 14's have a
+- **Every level 14 Historic City has a leader** (`rules.historic.rulers`; 1.6.0, Fox, Dec 2 2026: "Either all 14's have a
   leader, or none of them do"): a hero of the city's own history, at 126 in each stat and 176 leadership, out of the
   barbarian cities and bound to the city for whoever takes it, as the capitals' rulers are (145 rulers in all). 49 keep
   their names (Skanderbeg in Tirana, Vasco da Gama in Lisbon, Hannibal in Tunis); 79 trade names with a level 12 whose
   history has one (Muscat becomes Winchester for Alfred the Great, Pyongyang Seoul for Sejong the Great, Andorra la
   Vella Orleans for Joan of Arc), each with the client's own introduction. No hero a lord holds leads a city.
-- **55 new historic heroes** (Fox, Dec 2 2026; 52 more on the hero sheet besides Constantine the Great, Emperor Jimmu
+- **55 new historic heroes** (1.6.0, Fox, Dec 2 2026; 52 more on the hero sheet besides Constantine the Great, Emperor Jimmu
   and Charles IV): queens and women of history (Empress Theodora, Aethelflaed, Margaret I, Jadwiga, Hojo Masako, Ching
   Shih ...), more great names (Suleiman the Magnificent, Qin Shi Huang, Zhuge Liang, Archimedes, Beethoven ...),
   legendary heroes (King Arthur, Gilgamesh, the Queen of Sheba, Dido, Mu Guiying ...) and John the Blind, Luxembourg's
   leader. Each needs its portrait at `art/heroes/<ID>.png` (759 to 830); until then the page shows "portrait unknown".
+  Every hero's name is in letters a keyboard types (Trung Trac, Aethelred, Rene Descartes), and Don Quixote leaves the
+  list (the in-game legendary heroes otherwise stay).
 - **The historic hero roster is overhauled** (1.5.0, Fox, Dec 2 2026): every hero but Atlantis's and the capitals'
   rulers has new stats judged from history against the peers of their era (politics, attack and intelligence 30 to
   101, leadership 26 to 151), a new name (a famous nickname such as Alexander the Great, otherwise a title with its
@@ -306,8 +308,8 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   City has flats on all sides, except where another Historic City is (`rules.historic.flatRing`).
 - **Historic heroes** need no quest (`rules.historicHeroes.questFree`): Enquire Details at the Inn gives the hero's
   place and portrait, and taking that NPC city with the portrait in hand captures the hero, using the portrait up.
-- **The hero list is DoA's, up to the American Civil War**: 655 historic heroes since 1.5.0 (684 before), 608 of the
-  client's 639 and 47 of the 59 DoA added (700 to 758), with the roster overhaul's stats, names and biographies (DoA's
+- **The hero list is DoA's, up to the American Civil War**: 709 historic heroes since 1.6.0 (655 in 1.5.0, 684
+  before), 607 of the client's 639, 47 of the 59 DoA added (700 to 758) and 55 new (759 to 830), with the roster overhaul's stats, names and biographies (DoA's
   stats before 1.5.0) in `server/src/data/historic-heroes.csv`. Heroes from the Civil War on
   are left out (Lincoln, Macdonald, Griffin, Yaa Asantewaa, Churchill, Hitler, Stalin, Escobar, Napoleon Dynamite),
   and Quasimodo (702), Judas Iscariot (706) since 1.3.1 and Lakshmibai (742) since 1.3.3. The client lists Ibn Khaldun
