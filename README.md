@@ -150,8 +150,11 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
 - **Hero upkeep** (`rules.heroSalaryPerLevel`): 2 gold an hour per hero level, 90% less than the client's 20, as the
   web client's Inn and hero window show.
 - **Holy Water** sells for 100 gold each (`rules.webShop.prices`; it was 200,000).
-- **Coordinated Attacks** leave a valley or NPC city they beat full again for the next wave (troops, defenses and
-  goods), as No Capture does; they still take valleys and, at 0 loyalty, NPC cities.
+- **Coordinated Attacks** leave a valley or NPC city they beat with its troops and defenses full again for the next
+  wave, as No Capture does; they still take valleys and, at 0 loyalty, NPC cities. Since 1.7.12 an NPC city's goods
+  are left as looted, growing back over `rules.npcRecoverHours` as after any attack (Fox, Dec 3 2026: "when
+  autofarming NPC cities, the troops should respawn instantly, but the resources should not"). No Capture still
+  refills its goods too.
 - **Giving up a valley** (or a flat) leaves it at full strength at once, not with the garrison the battle that took it
   left.
 - **Research in every city**: each city's Academy researches on its own, so cities research different topics at the

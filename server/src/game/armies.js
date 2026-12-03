@@ -663,9 +663,11 @@ class ArmyLogic {
     // No Capture is for battles against the game only (Fox): a lord's city, or a valley or flat a lord holds, is
     // fought for as usual.
     const noCap = !!a.noCapture && !dc && !tile.ownerCastle;
-    // Coordinated Attacks (automation) leave a valley or NPC city they beat as No Capture does: troops, defenses and
-    // goods full again for the next wave (Fox, Nov 29 2026). They still take a valley (given up at once with Auto
-    // Abandon Valley) and an NPC city at 0 loyalty, as a lord's own attack does.
+    // Coordinated Attacks (automation) leave a valley or NPC city they beat as No Capture does: troops and defenses
+    // full again for the next wave (Fox, Nov 29 2026). Its goods are not (Fox, Dec 3 2026: "when autofarming NPC
+    // cities, the troops should respawn instantly, but the resources should not"): what was looted grows back as after
+    // any attack (rules.npcRecoverHours). They still take a valley (given up at once with Auto Abandon Valley) and an
+    // NPC city at 0 loyalty, as a lord's own attack does.
     const refresh = (noCap || !!a.auto) && !dc && !tile.ownerCastle;
     // Loot and valley capture.
     let loot = null, captured = false, full = 0;
@@ -717,7 +719,7 @@ class ArmyLogic {
     // all of it afresh)
     else if (refresh && r.attackerWon && !conquest?.city){
       if (conquest?.freed){ if (this.db.npc) delete this.db.npc[tile.id]; }
-      else { const f = g.npc.full(tile, now); g.npc.save(this.db, tile, { ...npcState, troops: f.troops, forts: f.forts, res: f.res }, now); }
+      else { const f = g.npc.full(tile, now); g.npc.save(this.db, tile, { ...npcState, troops: f.troops, forts: f.forts, res: a.auto && npcState.res ? npcState.res : f.res }, now); }
     }
     else if (!conquest?.city){ npcState.troops = r.defLeft; npcState.forts = fortsAfter; g.npc.save(this.db, tile, npcState, now); }
     // A city a lord holds (Fox: his Historic City; since 1.7.0 any city, rules.npcConquest.lordsCities): won attacks

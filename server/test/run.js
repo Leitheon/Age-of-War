@@ -1348,8 +1348,12 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         if (arm) arm.auto = { noReport: true, abandon: false };
         for (let i = 0; i < 200 && Object.values(db.armies).some(x => x.playerId === me.id); i++) await new Promise(res => setTimeout(res, 100));
         const st2 = db.npc[npcTile], full2 = G.npc.full(world.tileAt(srv.store, npcTile), Date.now());
-        ok(ra.ok === 1 && !!arm && JSON.stringify(st2?.troops) === JSON.stringify(full2.troops) && Math.floor(st2.loyalty) < loy0,
-          `a Coordinated Attack leaves the NPC city it beat with its troops full again, as No Capture does (loyalty ${loy0} to ${Math.floor(st2?.loyalty)})` + (ra.ok === 1 ? '' : ': ' + ra.errorMsg)); }
+        // ...its goods, though, are left as looted, to grow back as after any attack (Fox, Dec 3 2026: "when autofarming NPC
+        // cities, the troops should respawn instantly, but the resources should not")
+        const looted = Object.keys(full2.res).filter(k => (st2?.res?.[k] ?? full2.res[k]) < full2.res[k]);
+        ok(ra.ok === 1 && !!arm && JSON.stringify(st2?.troops) === JSON.stringify(full2.troops) && JSON.stringify(st2?.forts) === JSON.stringify(full2.forts) && Math.floor(st2.loyalty) < loy0 && looted.length > 0
+          && JSON.stringify(st.res) === JSON.stringify(full.res),
+          `a Coordinated Attack leaves the NPC city it beat with its troops and defenses full again, as No Capture does (loyalty ${loy0} to ${Math.floor(st2?.loyalty)}), but its goods as looted (${looted.join(', ')}; No Capture still refills them)` + (ra.ok === 1 ? '' : ': ' + ra.errorMsg)); }
       // ...but not against a lord (PvP): a flat another lord holds is taken as usual.
       { const owner = G.createPlayer({ name: 'FlatOwner' }, { userName: 'FlatOwner' }), oc = G.castlesOf(owner)[0], ft = world.tileAt(srv.store, flat);
         db.tiles[flat] = { type: ft.type, level: ft.level, ownerCastle: oc.id }; oc.valleys = [...(oc.valleys || []), flat];
