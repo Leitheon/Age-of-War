@@ -117,9 +117,11 @@ const DEFAULTS = {
   coinsPerMinuteOfSpeedup: 0,   // 0: Instant Finish costs what the Guidelines would (items.coinsFor; live); a number: coins a minute
   freeSpeedupSeconds: 300,      // the client offers a free finish under 5 minutes (CommonConstants.FREE_SPEED_TIME_LIMIT)
   // Work the free finish under 5 minutes isn't for (build, queue, tech, troop, fort; handlers/webspeed.js): wall
-  // defenses (Fox, Dec 3 2026: "players should not be able to speed up wall defences under 5 minutes for free"). Their
-  // Pay with Gold then prices the whole time left, the last 5 minutes too.
-  freeSpeedupOff: ['fort'],
+  // defenses (Fox, Dec 3 2026: "players should not be able to speed up wall defences under 5 minutes for free") and
+  // troops in training. Their Pay with Gold, where it is on, prices the whole time left. (Troops and wall defenses
+  // take only Napoleon's Diary and Archimedes' Note anyway, once a batch: items.troopSpeedup, fortSpeedup. These
+  // two lists also keep the web client's speed-up window from offering Free or Pay with Gold for them.)
+  freeSpeedupOff: ['troop', 'fort'],
 
   // Coins (shown in the client as your coin wallet). The local "Get More Coins" page can add more.
   startCoins: 1000,
@@ -597,7 +599,7 @@ const DEFAULTS = {
   // The web client's shop (handlers/webshop.js): gold per coin of an item's price in the client's item table.
   // goldFinish: the speed-up window's Pay with Gold, finishing work for its price in Guidelines at that rate (webspeed.js).
   // goldFinishOff: work it doesn't finish (build, queue, tech, troop, fort; Fox, Dec 1 2026: "Troop que's should not be
-  // able to be finished with gold like buildings can").
+  // able to be finished with gold like buildings can"; Dec 3 2026: wall defenses neither, freeSpeedupOff above).
   // hidden: items the shop doesn't list or sell (Fox, Nov 2026); they still work wherever else they turn up.
   // prices: coin prices for items the client's table gives none (so the shop didn't sell them), or to change one.
   //   The hero recruitment items (Fox, Nov 27 2026: "enable the hero recruitment items in the market. Everything
@@ -607,7 +609,7 @@ const DEFAULTS = {
   // Speech Text (loyalty to 100, grievance to 0) works on a city once in this many minutes (Fox, Nov 27 2026: "1 hour
   // use cooldown", "Cooldown is per city"); 0: no wait.
   speechTextCooldownMinutes: 60,
-  webShop: { goldPerCoin: 10000, goldFinish: true, goldFinishOff: ['troop'],
+  webShop: { goldPerCoin: 10000, goldFinish: true, goldFinishOff: ['troop', 'fort'],
     prices: {
       // Fox's prices (Nov 27 2026: "we only need 4 at these prices. the other can be hidden").
       'player.box.hero.c': 50,           // Plate Helm of Lancelot: a level 26-35 hero, one attribute 70-80 (500,000 gold)

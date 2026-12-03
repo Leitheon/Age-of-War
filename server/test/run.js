@@ -5235,27 +5235,38 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         const tr = ask('troop.accTroopProduce', { positionId: pos, queueId: item?.queueId, itemId: 'gold.speed' });
         const welcome = String((await get('/welcome')).body);
         const pub = path.join(__dirname, '..', 'public'), js = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
-        ok(!made && item && tr?.ok < 0 && /Troops in training can't be finished with gold/.test(tr.errorMsg) && Math.floor(city.res.gold) === 2e6 && item.endTime > G.now() + 3600e3
-          && /window\.AOW_GOLD_FINISH_OFF=\["troop"\]/.test(welcome) && js.includes('!(Array.isArray(window.AOW_GOLD_FINISH_OFF)&&window.AOW_GOLD_FINISH_OFF.includes(e))?aowGoldFor($,aowNF):0'),
+        ok(!made && item && tr?.ok < 0 && /Troops in training can only be sped up with Napoleon's Diary/.test(tr.errorMsg) && Math.floor(city.res.gold) === 2e6 && item.endTime > G.now() + 3600e3
+          && /window\.AOW_GOLD_FINISH_OFF=\["troop","fort"\]/.test(welcome) && js.includes('!(Array.isArray(window.AOW_GOLD_FINISH_OFF)&&window.AOW_GOLD_FINISH_OFF.includes(e))?aowGoldFor($,aowNF):0'),
           `troops in training can't be finished with gold ("${tr?.errorMsg}"), nothing is spent, and the speed-up window offers no Pay with Gold for them`);
         G.troops.queues(city)[pos] = []; delete city.buildings[pos];
       }
-      { // Wall defenses get no free finish under 5 minutes (Fox, Dec 3 2026: "players should not be able to speed up wall
-        // defences under 5 minutes for free"; rules.freeSpeedupOff): free.speed is refused, Pay with Gold prices the whole
-        // 3 minutes left (a Beginner Guideline: 5 coins), and the web client shows no Free row for them. A building
-        // under 5 minutes still finishes free (above).
+      { // Wall defenses take only Archimedes' Note and troops in training only Napoleon's Diary, 30% once a batch, and
+        // neither is finished at once (Fox, Dec 3 2026: "Walls should only be able to be sped up by the Archimedes note,
+        // and should not be able to be instantly finished. Similar to how troop ques can only be sped up by Napolian's
+        // Diary and can't be instantly finished."): no free finish under 5 minutes, no coins, gold or Guidelines. The
+        // web client's speed-up window offers neither Free nor Pay with Gold for them.
         for (const x of cities) x.res.gold = 0; city.res.gold = 2e6;
+        pb.coins = 1000; G.items.add(pb, 'consume.2.a', 2); G.items.add(pb, 'player.fort.1.c', 2); G.items.add(pb, 'player.troop.1.b', 2);
+        const had = id => pb.items[id] || 0, h0 = { g: had('consume.2.a'), n: had('player.fort.1.c'), d: had('player.troop.1.b') };
         city.fortSeq = (city.fortSeq || 0) + 1;
         const fq = G.forts.queue(city), now = G.now(), it = { queueId: city.fortSeq, type: 14, num: 10, total: 10, costTime: 600, began: now - 420e3, startTime: now - 420e3, endTime: now + 180e3, cost: { food: 0, wood: 0, stone: 0, iron: 0 } };
         fq.unshift(it);
-        const free = ask('fortifications.accTroopProduce', { queueId: it.queueId, itemId: 'free.speed' }), stillOn = it.endTime > G.now() + 120e3;
-        const paid = ask('fortifications.accTroopProduce', { queueId: it.queueId, itemId: 'gold.speed' }), spent = 2e6 - Math.floor(city.res.gold);
+        const fNo = ['free.speed', 'gold.speed', 'coins.speed', 'consume.2.a'].map(id => ask('fortifications.accTroopProduce', { queueId: it.queueId, itemId: id }));
+        const leftF = it.endTime - G.now(), note = ask('fortifications.accTroopProduce', { queueId: it.queueId, itemId: 'player.fort.1.c' }), cut = (it.endTime - G.now()) / leftF;
+        const again = ask('fortifications.accTroopProduce', { queueId: it.queueId, itemId: 'player.fort.1.c' });
+        const pos = [...Array(32).keys()].find(i => !city.buildings[i]); city.buildings[pos] = { typeId: 2, level: 5, status: 0, startTime: 0, endTime: 0 };
+        for (const k of ['food', 'wood', 'stone', 'iron']) city.res[k] = 1e9; city.pop = Math.max(city.pop, 5000);
+        G.troops.produce(city, pb, pos, 3, 200, G.now(), false); const ti = G.troops.queues(city)[pos]?.[0]; if (ti) ti.endTime = G.now() + 120e3;
+        const tNo = ['free.speed', 'coins.speed', 'consume.2.a'].map(id => ask('troop.accTroopProduce', { positionId: pos, queueId: ti?.queueId, itemId: id }));
+        const diary = ask('troop.accTroopProduce', { positionId: pos, queueId: ti?.queueId, itemId: 'player.troop.1.b' }), diary2 = ask('troop.accTroopProduce', { positionId: pos, queueId: ti?.queueId, itemId: 'player.troop.1.b' });
         const welcome = String((await get('/welcome')).body);
-        const pub = path.join(__dirname, '..', 'public'), js = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
-        ok(free?.ok < 0 && /Wall defenses can't be finished for free/.test(free.errorMsg) && stillOn && paid?.ok === 1 && spent === 5 * G.rules.webShop.goldPerCoin && !fq.includes(it)
-          && G.goldToFinish(180e3, 'build') === G.rules.webShop.goldPerCoin && /window\.AOW_FREE_SPEED_OFF=\["fort"\]/.test(welcome) && js.includes('B=$>0&&$<=cl&&!aowNF,'),
-          `wall defenses with 3 minutes left aren't finished free ("${free?.errorMsg}"); Pay with Gold finishes them for ${spent.toLocaleString('en-US')} gold, and the speed-up window shows no Free row for them`);
-        fq.splice(0, fq.length);
+        const checks = { fNo: fNo.every(r => r?.ok < 0 && /only be sped up with Archimedes' Note/.test(r.errorMsg)), note: note?.ok === 1 && Math.abs(cut - 0.7) < 0.01, again: again?.ok < 0 && /already sped up this batch/.test(again.errorMsg),
+          tNo: tNo.every(r => r?.ok < 0 && /only be sped up with Napoleon's Diary/.test(r.errorMsg)), diary: diary?.ok === 1 && diary2?.ok < 0 && /already sped up this batch/.test(diary2.errorMsg),
+          spent: had('player.fort.1.c') === h0.n - 1 && had('player.troop.1.b') === h0.d - 1 && had('consume.2.a') === h0.g && pb.coins === 1000 && Math.floor(city.res.gold) === 2e6 && fq.includes(it),
+          client: /window\.AOW_FREE_SPEED_OFF=\["troop","fort"\]/.test(welcome) && /window\.AOW_GOLD_FINISH_OFF=\["troop","fort"\]/.test(welcome) };
+        const bad = Object.keys(checks).filter(k => !checks[k]);
+        ok(!bad.length, `wall defenses take only Archimedes' Note ("${fNo[0]?.errorMsg}") and troops only Napoleon's Diary, 30% once a batch ("${again?.errorMsg}"); no free finish, coins, gold or Guidelines, and nothing else is spent${bad.length ? ': ' + bad.join(', ') + ' ' + JSON.stringify({ fNo: fNo.map(r => r?.errorMsg), tNo: tNo.map(r => r?.errorMsg), note: note?.errorMsg, cut, diary: diary?.errorMsg, diary2: diary2?.errorMsg }) : ''}`);
+        fq.splice(0, fq.length); G.troops.queues(city)[pos] = []; delete city.buildings[pos];
       }
       // Historic Cities carry the client's own introduction for the field window.
       // (A few, Victoria, Anman, Mesa..., have an empty introduction in the client's list too; the window then says

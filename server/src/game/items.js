@@ -12,6 +12,7 @@ const SPEEDUP = {
   'consume.2.c.1': { msMin: 10 * HOUR, msMax: 30 * HOUR }, 'consume.2.d': { share: 0.3 }, 'player.speedup.1': { share: 0.5 },
 };
 const TROOP_SPEEDUP = { 'player.troop.1.b': { share: 0.3 } };
+const FORT_SPEEDUP = { 'player.fort.1.c': { share: 0.3 } };
 
 // Items that start a timed bonus for the lord: [buff id the client knows, duration].
 const BUFF_ITEMS = {
@@ -153,7 +154,13 @@ class Items {
     const ms = s.ms ?? (s.msMin + Math.random() * (s.msMax - s.msMin));
     return { reduce: r => r - ms, item: itemId };
   }
-  troopSpeedup(p, itemId, remainingMs, coinsNeeded){ return this.speedup(p, itemId, remainingMs, coinsNeeded, TROOP_SPEEDUP); }
+  // Troops in training and wall defenses are sped up only by their own item, 30% of the time left, once a batch
+  // (the handlers keep to that): Napoleon's Diary and Archimedes' Note (Fox, Dec 3 2026: "Walls should only be able
+  // to be sped up by the Archimedes note, and should not be able to be instantly finished. Similar to how troop ques
+  // can only be sped up by Napolian's Diary and can't be instantly finished."). No free finish under 5 minutes, no
+  // coins or gold, no Guidelines.
+  troopSpeedup(p, itemId){ return TROOP_SPEEDUP[itemId] ? this.speedup(p, itemId, 0, 0, TROOP_SPEEDUP) : { err: "Troops in training can only be sped up with Napoleon's Diary." }; }
+  fortSpeedup(p, itemId){ return FORT_SPEEDUP[itemId] ? this.speedup(p, itemId, 0, 0, FORT_SPEEDUP) : { err: "Wall defenses can only be sped up with Archimedes' Note." }; }
   // The coins "Instant Finish" asks for. Live (Fox's captures, Oct 26 2026): 20 coins with 1.91 hours left, 50 with
   // 4.41 and 85 with 11.02. All three are what the Guidelines would cost: as many of the biggest one that fits
   // (8 h 50, 2.5 h 20, 1 h 10), Beginner Guidelines (15 min, 5) for the rest, unless one Guideline alone covers it

@@ -27,13 +27,16 @@ module.exports = (game, H) => {
   };
   H['fortifications.accTroopProduce'] = (conn, d, cmd) => {
     const c = game.castleOr(conn, cmd, d.castleId); if (!c) return;
-    const p = conn.player, now = game.now(), item = F.queue(c)[0], left = item ? Math.max(0, item.endTime - now) : 0;
-    const s = d.itemId === 'player.fort.1.c' ? (game.items.ensure(p, d.itemId) && game.items.take(p, d.itemId) ? { reduce: r => r * 0.7, item: d.itemId, taken: true } : { err: "You don't have Archimedes' Note." })
-      : game.items.speedup(p, d.itemId, left, game.items.coinsFor(left));
+    const p = conn.player, now = game.now(), item = F.queue(c)[0];
+    // (Archimedes' Note only, once a batch, as it says: "Limit to one application for each construction in queue";
+    // items.fortSpeedup)
+    const s = game.items.fortSpeedup(p, d.itemId);
     if (s.err) return game.fail(conn, cmd, -44, s.err);
+    if (item && item.queueId === d.queueId && item.sped) return game.fail(conn, cmd, -44, "Archimedes' Note has already sped up this batch.");
     const err = F.speedUp(c, d.queueId, s.reduce, now);
     if (err) return game.fail(conn, cmd, err[0], err[1]);
-    if (s.item && !s.taken) game.items.take(p, s.item);
+    item.sped = true;
+    if (s.item) game.items.take(p, s.item);
     if (s.coins) p.coins -= s.coins;
     game.store.touch(); game.reply(conn, cmd, {});
     if (s.item) game.pushItems(p, [s.item]);

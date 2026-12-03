@@ -21,11 +21,13 @@ module.exports = (game, H) => {
   H['troop.accTroopProduce'] = (conn, d, cmd) => {
     const c = game.castleOr(conn, cmd, d.castleId); if (!c) return;
     const p = conn.player, now = game.now(), q = troops.queues(c)[d.positionId], item = q && q[0];
-    const left = item ? Math.max(0, item.endTime - now) : 0;
-    const s = game.items.troopSpeedup(p, d.itemId, left, game.items.coinsFor(left));
+    const s = game.items.troopSpeedup(p, d.itemId);
     if (s.err) return game.fail(conn, cmd, -44, s.err);
+    // (once a batch, as the Diary says: "Can be only applied one to a training group")
+    if (item && item.queueId === d.queueId && item.sped) return game.fail(conn, cmd, -44, "Napoleon's Diary has already sped up this batch.");
     const err = troops.speedUp(c, d.positionId, d.queueId, s.reduce, now);
     if (err) return game.fail(conn, cmd, err[0], err[1]);
+    item.sped = true;
     if (s.item) game.items.take(p, s.item);
     if (s.coins) p.coins -= s.coins;
     game.store.touch(); game.reply(conn, cmd, {});

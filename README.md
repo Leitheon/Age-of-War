@@ -186,12 +186,13 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   army; Beacon Tower what it shows of enemy marches; Town Hall outside plots and highest field level; Walls wall
   space and the defenders' range bonus; the Warehouse window its protected capacity at the next level (it said "max
   level" for every Warehouse). The Barracks only while `rules.trainingSpeedPerBarracksLevel` is set.
-- **No free finish for wall defenses** (`rules.freeSpeedupOff`, `['fort']`; 1.7.4, Fox, Dec 3 2026: "players should not
-  be able to speed up wall defences under 5 minutes for free"): the free speed-up under 5 minutes is refused for them,
-  and the speed-up window shows no Free row; Pay with Gold is there under 5 minutes too, priced for all the time left
-  (a Beginner Guideline's 5 coins for the last 15 minutes). Buildings and research still finish free.
-- **No Pay with Gold for troops in training** (`rules.webShop.goldFinishOff`, `['troop']`): buildings, research and
-  wall defenses still finish with gold; troops only with speed-up items, and the speed-up window offers no gold row.
+- **Wall defenses and troops in training are sped up only by their own item** (1.7.5, Fox, Dec 3 2026: "Walls should
+  only be able to be sped up by the Archimedes note, and should not be able to be instantly finished. Similar to how
+  troop ques can only be sped up by Napolian's Diary and can't be instantly finished."): Archimedes' Note and
+  Napoleon's Diary, 30% of the time left, once a batch as the items say (`items.troopSpeedup`, `fortSpeedup`). No free
+  finish under 5 minutes (`rules.freeSpeedupOff`), no Pay with Gold (`rules.webShop.goldFinishOff`), no coins Instant
+  Finish and no Guidelines; the speed-up window offers only the item. (1.7.4 had taken only wall defenses' free
+  finish away; troops had kept theirs and the Flash client's coins finish.) Buildings and research are as before.
 - **Hero stats to 2 decimal places** (web client): base plus gear stars shows as 115.54, not 115.5399999999.
 - **Gear keeps its stars when researched** (`rules.gear.keepStars`): the next gear level no longer takes a star off
   (live did); the Stars window's help says so.
