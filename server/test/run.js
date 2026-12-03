@@ -5515,13 +5515,14 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         ok(gone.ok === 0 && !G.reports.find(id), 'a deleted battle report\'s link says it is not available'); }
     }
     {
-      // Age of War: the sign-in screen's reference pages (DoA's /heroes, /npcs and /droptable), on this server's data.
+      // Age of War: the sign-in screen's reference pages (DoA's /heroes and /droptable), on this server's data. (DoA's
+      // /npcs went: Fox, Dec 3 2026, "we can remove the NPCs webpage, it serves no function".)
       const [hp, hj, hs, np, dp] = await Promise.all(['/heroes', '/heroes.json', '/heroes-status.json', '/npcs', '/droptable'].map(get));
       const heroes = JSON.parse(hj.body), status = JSON.parse(hs.body), html = hp.body.toString(), drops = dp.body.toString();
       const states = Object.values(status).map(x => x.k);
-      ok([hp, hj, hs, np, dp].every(r => r.status === 200) && heroes.length > 600 && heroes.every(h => h.id && h.name && Number.isFinite(h.attack))
+      ok([hp, hj, hs, dp].every(r => r.status === 200) && np.status === 404 && heroes.length > 600 && heroes.every(h => h.id && h.name && Number.isFinite(h.attack))
         // (historic heroes only: Fox, Dec 3 2026, its Experience & XP tab gone)
-        && /<title>Age of War · Historic Heroes<\/title>/.test(html) && !/Experience|Mayor XP|panel-xp|<table/.test(html) && !/\{\{|Dominion/.test(html + np.body + drops)
+        && /<title>Age of War · Historic Heroes<\/title>/.test(html) && !/Experience|Mayor XP|panel-xp|<table/.test(html) && !/\{\{|Dominion/.test(html + drops)
         && states.includes('barb') && Object.values(status).every(x => !/\(\d+,\d+\)|\d+\s*,\s*\d+/.test(x.t))
         // (a barbarian city's level, not where it is: Fox, Dec 3 2026)
         && Object.values(status).filter(x => x.k === 'barb').every(x => /^In a level ([4-9]|10) barbarian city$/.test(x.t)) && /Barbarian cities/.test(drops) && /Cross Medal/.test(drops) && /<td>10%<\/td>/.test(drops)
@@ -5543,12 +5544,12 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         const pub = path.join(__dirname, '..', 'public'), js = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
         const page = cp.body.toString();
         // (each page's top bar links the others, itself marked: Fox, Dec 3 2026)
-        const navs = await Promise.all(['/heroes', '/npcs', '/droptable', '/calculator', '/report'].map(async u => [u, (await get(u)).body.toString()]));
-        const navOk = navs.every(([u, b]) => ['/heroes', '/npcs', '/droptable', '/calculator'].every(h => b.includes(`<a href="${h}"${h === u ? ' class="on" aria-current="page"' : ''}>`)) && /<nav class="sitenav"/.test(b));
+        const navs = await Promise.all(['/heroes', '/droptable', '/calculator', '/report'].map(async u => [u, (await get(u)).body.toString()]));
+        const navOk = navs.every(([u, b]) => !b.includes('href="/npcs"') && ['/heroes', '/droptable', '/calculator'].every(h => b.includes(`<a href="${h}"${h === u ? ' class="on" aria-current="page"' : ''}>`)) && /<nav class="sitenav"/.test(b));
         ok(cp.status === 200 && /<title>Age of War · Battle Calculator<\/title>/.test(page) && /"field":"ballista"/.test(page) && /"id":14,"field":"trap"/.test(page) && !/\{\{/.test(page)
           && fw.ok === 1 && (fw.result === 0 || fw.result === 1) && fw.round > 0 && fw.attackLostTroop && empty.ok === 0 && /Add some attacker troops/.test(empty.msg) && bad.ok === 0 && viaGet.status === 405
           && /window\.AOW_LINKS=\[\{"label":"Heroes","href":"\/heroes"\},\{"label":"Drop Table","href":"\/droptable"\},\{"label":"Battle Calculator","href":"\/calculator"\}\]/.test(welcome)
-          && navOk && js.includes('aowBannerLinks().flatMap(') && js.includes('b.scrollTo({top:Math.max(0,z.offsetTop-8),behavior:"smooth"})') && js.includes('href:`${We}/calculator`'),
+          && navOk && js.includes('aowBannerLinks().flatMap(') && js.includes('b.scrollTo({top:Math.max(0,z.offsetTop-8),behavior:"smooth"})') && js.includes('href:`${We}/calculator`') && !js.includes('/npcs`'),
           `the Battle Calculator page works battles out with the game's own calculator (${fw.round} rounds), and the game's banner links the Heroes, Drop Table and Battle Calculator pages`);
       }
       // Portraits: DoA's own (art/heroes/N.png) for the heroes Evony's art doesn't have; "portrait unknown" for one nobody has.

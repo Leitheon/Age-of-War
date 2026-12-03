@@ -518,8 +518,8 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
 - **A sign-in page of its own** (`server/tools/login-page/`): the page where players sign in and register shows the
   game's own map round Atlantis (`art/login-map.jpg`, a screenshot from the client, 1920 x 1200), Atlantis left of
   the panel on any screen and below it on a phone, with the free fonts Cinzel and Alegreya Sans; none of DoA's art
-  (its battle painting and Trajan Pro lettering) or its smoke and embers. The website's Heroes, NPCs and Drop Table
-  links sit in a row at the top left. The "Entering the realm" screen after it shows the same map. The picture is
+  (its battle painting and Trajan Pro lettering) or its smoke and embers. The website's Heroes, Drop Table and Battle
+  Calculator links sit in a row at the top left. The "Entering the realm" screen after it shows the same map. The picture is
   found under a download's name too ("login-map (1).jpg", a .png) or beside the server's files; the server log and the
   admin page's overview say which file it shows, or where to put one, and the overview uploads a new one (saved as
   `art/login-map.jpg`, so no one has to find the folder).
@@ -617,9 +617,9 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   shown on signing in. **Flags** take up to 4 characters (`rules.flagLength`).
 - **The sign-in screen's pages**: `/heroes` (every historic hero, with DoA's stats from the hero sheet and where each is:
   serving or held by a lord, in a barbarian city of which level (since 1.7.3; never where), or no rumors; only the
-  historic heroes since 1.7.2, Fox, Dec 3 2026: its Experience & XP tab is gone), `/npcs` and
-  `/droptable` (the battle drop chances, from `rules.battleDrops`) and `/calculator` (since 1.7.8, below). The pages
-  are in `server/pages/`.
+  historic heroes since 1.7.2, Fox, Dec 3 2026: its Experience & XP tab is gone), `/droptable` (the battle drop
+  chances, from `rules.battleDrops`) and `/calculator` (since 1.7.8, below). The pages are in `server/pages/`. (DoA's
+  `/npcs` page went in 1.7.10: Fox, Dec 3 2026, "we can remove the NPCs webpage, it serves no function".)
 - **The Battle Calculator page** (`/calculator`; 1.7.8, Fox, Dec 3 2026): the game's own calculator for anyone, without
   signing in. Its battles go to POST `/calc.json` (`game.calcBattle`, which the Rally Spot's army.calcBattle uses too;
   60 a minute from one address); it loads the same presets and scout report links, and keeps the attacker's setup in
@@ -633,7 +633,7 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   report in the Reports window's Other tab (no places, heroes or loot). A lord keeps his last 20 of them, so they
   don't push his real reports out. The Battle Calculator page makes none.
 - **The web pages link each other** (1.7.9, Fox, Dec 3 2026: "at the top of each of the webpages, there should be
-  links to each of the other webpages"): Heroes, NPCs, Drop Table and Battle Calculator in the top bar of each, and of
+  links to each of the other webpages"): Heroes, Drop Table and Battle Calculator in the top bar of each, and of
   the shared report page, the page itself underlined (`pages.js` NAV).
 - **The Rally Spot's Calculate Battle shows its results** (1.7.8, Fox, Dec 3 2026: "The calculate battle button is
   not working"): they came out below the window's fold (since 1.7.1 its sides are taller), so it seemed to do

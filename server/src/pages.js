@@ -1,11 +1,10 @@
 'use strict';
-// The sign-in screen's reference pages (DoA's /heroes, /npcs and /droptable), from the templates in pages/, with
+// The sign-in screen's reference pages (DoA's /heroes and /droptable, and our /calculator), from the templates in pages/, with
 // their numbers from this server's own rules and data:
 //   /heroes              Historic Heroes (its list from /heroes.json and /heroes-status.json)
 //   /heroes.json         every historic hero: id, name, leadership, attack, politics, intelligence, bio
 //   /heroes-status.json  { id: { k, t } }: owned (hired or held), barb (in a barbarian city: its level, not where),
 //                        hc (rules a Historic City), or no rumors
-//   /npcs                the NPC page (what's in a place is learned by scouting it)
 //   /droptable           rules.battleDrops, as tables
 //   /calculator          the Battle Calculator (Fox, Dec 3 2026), working battles out with POST /calc.json
 //   /report              the battle report viewer: ?id= from a report's link, else a box to paste one into
@@ -22,7 +21,8 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 const template = name => fs.readFileSync(path.join(DIR, name), 'utf8');
 // Each page's top bar links the others (Fox, Dec 3 2026: "at the top of each of the webpages, there should be links to
 // each of the other webpages"), the page itself marked; one list here, put in after the page's brand.
-const NAV = [['/heroes', 'Heroes'], ['/npcs', 'NPCs'], ['/droptable', 'Drop Table'], ['/calculator', 'Battle Calculator']];
+// (DoA's /npcs page is gone: Fox, Dec 3 2026, "we can remove the NPCs webpage, it serves no function".)
+const NAV = [['/heroes', 'Heroes'], ['/droptable', 'Drop Table'], ['/calculator', 'Battle Calculator']];
 const NAV_CSS = `<style>
   .sitenav{display:flex; align-items:center; gap:20px; margin-left:10px; overflow-x:auto; scrollbar-width:none}
   .sitenav::-webkit-scrollbar{display:none}
@@ -175,7 +175,7 @@ module.exports = game => {
     const out = game.calcBattle ? game.calcBattle(d) : { err: 'The calculator is off.' };
     return out.err ? { ok: 0, msg: out.err } : { ok: 1, ...out };
   };
-  const routes = { '/calculator': calcPage, '/calc.json': calcJson, '/gift': giftPage, '/gift/claim': giftClaim, '/report': () => ({ body: template('report.html'), type: HTML }), '/report.json': reportJson, '/calc-presets.json': () => ({ body: JSON.stringify({ presets: battleCalc.presets(game) }), type: JSON_T }), '/heroes': heroesPage, '/heroes.json': heroesJson, '/heroes-status.json': heroesStatus, '/npcs': () => ({ body: template('npcs.html'), type: HTML }), '/droptable': dropPage };
+  const routes = { '/calculator': calcPage, '/calc.json': calcJson, '/gift': giftPage, '/gift/claim': giftClaim, '/report': () => ({ body: template('report.html'), type: HTML }), '/report.json': reportJson, '/calc-presets.json': () => ({ body: JSON.stringify({ presets: battleCalc.presets(game) }), type: JSON_T }), '/heroes': heroesPage, '/heroes.json': heroesJson, '/heroes-status.json': heroesStatus, '/droptable': dropPage };
   for (const p of [...NAV.map(([href]) => href), '/report']) if (routes[p]) routes[p] = withNav(routes[p], p);
   return routes;
 };
