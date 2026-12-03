@@ -172,11 +172,11 @@ class Items {
   }
   // The most efficient Guidelines to finish remainingMs (Fox, Nov 24 2026: Pay with Gold costs their shop price,
   // whatever the lord owns): the cheapest set of Beginner (15 min), Primary (1 h), Intermediate (2.5 h), Senior (8 h)
-  // and Master (counted as its least, 10 h) Guidelines that covers the time but the free last 5 minutes, fewest
-  // items on a tie. The web client's speed-up window works it out the same way (its ab(), on unlimited Guidelines).
-  // { used: {itemId: n}, coins }.
-  finishPlan(remainingMs){
-    const UNIT = 900, SLACK = 40, FREE = this.rules.freeSpeedupSeconds ?? 300;
+  // and Master (counted as its least, 10 h) Guidelines that covers the time but the free last 5 minutes (free: 0 for
+  // work without one, rules.freeSpeedupOff), fewest items on a tie. The web client's speed-up window works it out the
+  // same way (its ab(), on unlimited Guidelines). { used: {itemId: n}, coins }.
+  finishPlan(remainingMs, free = this.rules.freeSpeedupSeconds ?? 300){
+    const UNIT = 900, SLACK = 40, FREE = free;
     const units = { 'consume.2.a': 1, 'consume.2.b': 4, 'consume.2.b.1': 10, 'consume.2.c': 32, 'consume.2.c.1': 40 }, ids = Object.keys(units);
     const price = id => this.data.items?.[id]?.price || { 'consume.2.a': 5, 'consume.2.b': 10, 'consume.2.b.1': 20, 'consume.2.c': 50, 'consume.2.c.1': 80 }[id] || 1;
     const sec = Math.ceil(Math.max(0, remainingMs) / 1000) - FREE;

@@ -6,7 +6,8 @@
 // shop: the account-bound gold first, then the city doing the work, then the others, richest first.
 // rules.webShop.goldFinish: false turns it off (the client then shows no Pay with Gold row: /welcome.js), and
 // rules.webShop.goldFinishOff for some kinds of work only (troops: Fox, Dec 1 2026: "Troop que's should not be able to
-// be finished with gold like buildings can").
+// be finished with gold like buildings can"). The free finish under 5 minutes (free.speed) is refused here too for
+// the kinds in rules.freeSpeedupOff (wall defenses: Fox, Dec 3 2026), whose Pay with Gold then prices all the time left.
 const GOLD = 'gold.speed';
 const KIND = { 'castle.speedUpBuildCommand': 'build', 'castle.speedupBuildingQueue': 'queue', 'tech.speedUpResearch': 'tech', 'troop.accTroopProduce': 'troop', 'fortifications.accTroopProduce': 'fort' };
 const CMDS = Object.keys(KIND);
@@ -22,10 +23,12 @@ module.exports = (game, H) => {
     H[cmd] = (conn, d, c) => { here = game.db.castles[d?.castleId] || null; kind = KIND[cmd]; try { return orig(conn, d, c); } finally { here = null; kind = null; } };
   }
   game.goldFinishOff = () => (Array.isArray(game.rules.webShop?.goldFinishOff) ? game.rules.webShop.goldFinishOff : []).filter(k => WORDS[k]);
-  // What finishing remainingMs costs in gold (0: off): see the top.
-  game.goldToFinish = remainingMs => {
+  game.freeSpeedupOff = () => (Array.isArray(game.rules.freeSpeedupOff) ? game.rules.freeSpeedupOff : []).filter(k => WORDS[k]);
+  // What finishing remainingMs costs in gold (0: off): see the top. (of = the kind of work: one without the free last
+  // 5 minutes pays for those too)
+  game.goldToFinish = (remainingMs, of = null) => {
     const rate = game.goldFinishRate(); if (!rate || !(remainingMs > 0)) return 0;
-    return Math.max(1, game.items.finishPlan(remainingMs).coins) * rate;
+    return Math.max(1, game.items.finishPlan(remainingMs, of && game.freeSpeedupOff().includes(of) ? 0 : undefined).coins) * rate;
   };
   // (also game.goldPool / game.payGold for anything else priced in gold: nocents.js)
   const pooled = p => {
@@ -56,12 +59,13 @@ module.exports = (game, H) => {
   // command applies it (reduce), so a command that then refuses costs nothing.
   const speedup = game.items.speedup.bind(game.items);
   game.items.speedup = (p, itemId, left, coins, table) => {
+    if (itemId === 'free.speed' && kind && game.freeSpeedupOff().includes(kind)) return { err: `${WORDS[kind]} can't be finished for free. Use a speed-up item or gold.` };
     if (itemId !== GOLD) return speedup(p, itemId, left, coins, table);
     const rate = game.goldFinishRate();
     if (!rate) return { err: 'Finishing with gold is turned off on this server.' };
     if (kind && game.goldFinishOff().includes(kind)) return { err: `${WORDS[kind]} can't be finished with gold. Use speed-up items.` };
     if (!(left > 0)) return { err: 'There is nothing left to finish.' };
-    const gold = game.goldToFinish(left), have = pooled(p), from = here;
+    const gold = game.goldToFinish(left, kind), have = pooled(p), from = here;
     if (have < gold) return { err: `Finishing now costs ${gold.toLocaleString('en-US')} gold; your cities have ${have.toLocaleString('en-US')}.` };
     let paid = false;
     return { reduce: () => { if (!paid){ paid = true; pay(p, gold, from); } return 0; } };

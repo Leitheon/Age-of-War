@@ -116,6 +116,10 @@ const DEFAULTS = {
   goldPerPopulationAtFullTax: 1,// gold/hour = population * taxRate/100 * this
   coinsPerMinuteOfSpeedup: 0,   // 0: Instant Finish costs what the Guidelines would (items.coinsFor; live); a number: coins a minute
   freeSpeedupSeconds: 300,      // the client offers a free finish under 5 minutes (CommonConstants.FREE_SPEED_TIME_LIMIT)
+  // Work the free finish under 5 minutes isn't for (build, queue, tech, troop, fort; handlers/webspeed.js): wall
+  // defenses (Fox, Dec 3 2026: "players should not be able to speed up wall defences under 5 minutes for free"). Their
+  // Pay with Gold then prices the whole time left, the last 5 minutes too.
+  freeSpeedupOff: ['fort'],
 
   // Coins (shown in the client as your coin wallet). The local "Get More Coins" page can add more.
   startCoins: 1000,

@@ -186,6 +186,10 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   army; Beacon Tower what it shows of enemy marches; Town Hall outside plots and highest field level; Walls wall
   space and the defenders' range bonus; the Warehouse window its protected capacity at the next level (it said "max
   level" for every Warehouse). The Barracks only while `rules.trainingSpeedPerBarracksLevel` is set.
+- **No free finish for wall defenses** (`rules.freeSpeedupOff`, `['fort']`; 1.7.4, Fox, Dec 3 2026: "players should not
+  be able to speed up wall defences under 5 minutes for free"): the free speed-up under 5 minutes is refused for them,
+  and the speed-up window shows no Free row; Pay with Gold is there under 5 minutes too, priced for all the time left
+  (a Beginner Guideline's 5 coins for the last 15 minutes). Buildings and research still finish free.
 - **No Pay with Gold for troops in training** (`rules.webShop.goldFinishOff`, `['troop']`): buildings, research and
   wall defenses still finish with gold; troops only with speed-up items, and the speed-up window offers no gold row.
 - **Hero stats to 2 decimal places** (web client): base plus gear stars shows as 115.54, not 115.5399999999.

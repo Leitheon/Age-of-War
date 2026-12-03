@@ -5236,9 +5236,26 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         const welcome = String((await get('/welcome')).body);
         const pub = path.join(__dirname, '..', 'public'), js = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
         ok(!made && item && tr?.ok < 0 && /Troops in training can't be finished with gold/.test(tr.errorMsg) && Math.floor(city.res.gold) === 2e6 && item.endTime > G.now() + 3600e3
-          && /window\.AOW_GOLD_FINISH_OFF=\["troop"\]/.test(welcome) && js.includes('aowG=$>cl&&!(Array.isArray(window.AOW_GOLD_FINISH_OFF)&&window.AOW_GOLD_FINISH_OFF.includes(e))?aowGoldFor($):0'),
+          && /window\.AOW_GOLD_FINISH_OFF=\["troop"\]/.test(welcome) && js.includes('!(Array.isArray(window.AOW_GOLD_FINISH_OFF)&&window.AOW_GOLD_FINISH_OFF.includes(e))?aowGoldFor($,aowNF):0'),
           `troops in training can't be finished with gold ("${tr?.errorMsg}"), nothing is spent, and the speed-up window offers no Pay with Gold for them`);
         G.troops.queues(city)[pos] = []; delete city.buildings[pos];
+      }
+      { // Wall defenses get no free finish under 5 minutes (Fox, Dec 3 2026: "players should not be able to speed up wall
+        // defences under 5 minutes for free"; rules.freeSpeedupOff): free.speed is refused, Pay with Gold prices the whole
+        // 3 minutes left (a Beginner Guideline: 5 coins), and the web client shows no Free row for them. A building
+        // under 5 minutes still finishes free (above).
+        for (const x of cities) x.res.gold = 0; city.res.gold = 2e6;
+        city.fortSeq = (city.fortSeq || 0) + 1;
+        const fq = G.forts.queue(city), now = G.now(), it = { queueId: city.fortSeq, type: 14, num: 10, total: 10, costTime: 600, began: now - 420e3, startTime: now - 420e3, endTime: now + 180e3, cost: { food: 0, wood: 0, stone: 0, iron: 0 } };
+        fq.unshift(it);
+        const free = ask('fortifications.accTroopProduce', { queueId: it.queueId, itemId: 'free.speed' }), stillOn = it.endTime > G.now() + 120e3;
+        const paid = ask('fortifications.accTroopProduce', { queueId: it.queueId, itemId: 'gold.speed' }), spent = 2e6 - Math.floor(city.res.gold);
+        const welcome = String((await get('/welcome')).body);
+        const pub = path.join(__dirname, '..', 'public'), js = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
+        ok(free?.ok < 0 && /Wall defenses can't be finished for free/.test(free.errorMsg) && stillOn && paid?.ok === 1 && spent === 5 * G.rules.webShop.goldPerCoin && !fq.includes(it)
+          && G.goldToFinish(180e3, 'build') === G.rules.webShop.goldPerCoin && /window\.AOW_FREE_SPEED_OFF=\["fort"\]/.test(welcome) && js.includes('B=$>0&&$<=cl&&!aowNF,'),
+          `wall defenses with 3 minutes left aren't finished free ("${free?.errorMsg}"); Pay with Gold finishes them for ${spent.toLocaleString('en-US')} gold, and the speed-up window shows no Free row for them`);
+        fq.splice(0, fq.length);
       }
       // Historic Cities carry the client's own introduction for the field window.
       // (A few, Victoria, Anman, Mesa..., have an empty introduction in the client's list too; the window then says
