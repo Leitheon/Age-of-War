@@ -902,14 +902,30 @@ const DEFAULTS = {
   // Teleporting abandons the city's valleys, as on the live game; armies must be home first.
   teleport: { keepValleys: false, needArmiesHome: true },
   maxCities: 10,                   // most cities a lord can hold; each title allows one more (Civilian 1 ... Prinzessin 10)
-  // Valleys (Fox, Nov 30 2026: "A player should be able to own a maximum of 1000 valleys at one time (100 per title
-  // level)"): a lord holds up to perTitle for each title level, Civilian 100 ... Prinzessin 1,000, at most max, in
-  // all his cities together (no longer one a Town Hall level in each city). Their production bonus goes to every one
-  // of his cities ("production bonus from valleys should apply to all cities").
-  valleys: { perTitle: 100, max: 1000 },
+  // Valleys (Fox, Dec 3 2026: "Players can have a max of 10 valleys per title, and those valleys share bonuses with
+  // all of that players cities. And the bonus for valleys will be 2.5% per level"; Nov 30 2026: 100 a title level,
+  // 1,000 at most): a lord holds up to perTitle for each title level, Civilian 10 ... Prinzessin 100, at most max, in
+  // all his cities together. Their production bonus goes to every one of his cities ("production bonus from valleys
+  // should apply to all cities").
+  // bonus: each kind's production bonus, in % a valley level, by resource: a level 1 Forest +2.5% lumber, a level 10
+  // +25%; the hybrids, Grassland and Swamp, 1.25% a level to each of two ("Grassland - 12.5% Food and 12.5% Stone
+  // bonus at level 10"; "Swamp - 12.5% Lumber and 12.5% Iron"). A Lake gives food (Fox's list said stone; he chose
+  // food, as the original game's). Before: Forest, Desert, Hill and Swamp 3% and 2% a level, Grassland 2% and 1%,
+  // Lake 5% and 3%, all food but Forest (lumber), Desert (stone) and Hill (iron).
+  // releaseOverCap: a lord holding more than his cap when the server starts gives up the extras, the newest first,
+  // and is sent a report naming them (Fox, Dec 3 2026, when the cap came down from 100 a title level to 10).
+  valleys: { perTitle: 10, max: 100, releaseOverCap: true,
+    bonus: { forest: { wood: 2.5 }, hill: { iron: 2.5 }, desert: { stone: 2.5 }, lake: { food: 2.5 }, grassland: { food: 1.25, stone: 1.25 }, swamp: { wood: 1.25, iron: 1.25 } } },
   // Flats can be conquered like valleys (they hold no troops and produce nothing), as the City Expansion
-  // quest "Conquering" asks. Each one uses a valley slot.
+  // quest "Conquering" asks. They don't count toward the valley cap (rules.valleys; Fox, Dec 3 2026): a lord holds as
+  // many as he likes (before 1.8.0 each one used a valley slot).
   flatsConquerable: true,
+  // Build NPC: a lord raises a barbarian city of his chosen level on a flat he holds, giving the flat up. After
+  // revertDays it turns back into a flat, held by the city that raised it again (else his first city), so he can raise
+  // another (Fox, Dec 3 2026: "after 7 days the npc city will revert to a flat and the player will own it so they can
+  // use the button again"). A wild historic hero waiting there moves to another NPC city; a barbarian city taken as a
+  // lord's city in the meantime stays his. 0: it stays a barbarian city.
+  buildNpc: { enabled: true, revertDays: 7 },
   // Building a new city on a flat you've conquered (FieldInfoWin's Build City, or a Build City march): the workers
   // and materials it takes from the sending city. The materials are used up and the workers stay on as the new
   // city's workers; any other troops come home (or stay, if the march window says so). Each title allows one more
@@ -1065,12 +1081,18 @@ const DEFAULTS = {
     'player.more.castle.1.c': { pvp: 5 },                                                                      // War Teleporter
     'player.box.present.money.300': { pvp: 1 },                                                                // Stygandr's Tools of the Destroyer
     // The amulets with their own prizes (rules.amulets; Fox, Nov 29 2026). valleyTypes: only valleys of these kinds
-    // (forest, desert, hill, swamp, grassland, lake, flat); without it, any valley (a flat too).
+    // (forest, desert, hill, swamp, grassland, lake, flat); without it, any valley (a flat too). oneOf: of the items
+    // sharing a name here, a battle finds one at most: each is rolled on its own, and when more than one turns up,
+    // one of them, at random, is kept.
+    // Each valley drops the amulets of the resources it gives (rules.valleys.bonus): a Grassland Virgo (food) and Leo
+    // (stone), a Swamp Cancer (lumber) and Gemini (iron), one of the two at a time; Aquarius (any resource) alongside
+    // (Fox, Dec 3 2026: "Adjust the amulets that grassland and swamp give to their appropriate resources, but limit them
+    // to only drop 1 at a time"). Before: Virgo at lakes, grasslands and swamps.
     'player.box.gambling.1': { valley: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100] },                            // Aquarius Amulet: any valley
-    'player.box.gambling.8': { valley: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100], valleyTypes: ['lake', 'grassland', 'swamp'] },   // Virgo Amulet
-    'player.box.gambling.6': { valley: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100], valleyTypes: ['forest'] },  // Cancer Amulet
-    'player.box.gambling.7': { valley: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100], valleyTypes: ['desert'] },  // Leo Amulet
-    'player.box.gambling.5': { valley: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100], valleyTypes: ['hill'] },    // Gemini Amulet
+    'player.box.gambling.8': { valley: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100], valleyTypes: ['lake', 'grassland'], oneOf: 'valleyAmulet' },   // Virgo Amulet
+    'player.box.gambling.6': { valley: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100], valleyTypes: ['forest', 'swamp'], oneOf: 'valleyAmulet' },    // Cancer Amulet
+    'player.box.gambling.7': { valley: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100], valleyTypes: ['desert', 'grassland'], oneOf: 'valleyAmulet' }, // Leo Amulet
+    'player.box.gambling.5': { valley: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100], valleyTypes: ['hill', 'swamp'], oneOf: 'valleyAmulet' },      // Gemini Amulet
     'player.box.gambling.4': { npc: [0, 0, 0, 0, 5, 10, 15, 20, 25, 30] },                                     // Taurus Amulet: NPC cities 5+
     'player.box.gambling.2': { npc: [0, 0, 0, 0, 5, 10, 15, 20, 25, 30] },                                     // Pisces Amulet: NPC cities 5+
   } },

@@ -78,7 +78,9 @@ module.exports = (game, H) => {
   H['rank.getWorldBossRank'] = (conn, d, cmd) => game.reply(conn, cmd, { beans: [], ranks: [], list: [], pageNo: 1, totalPage: 1, total: 0 });
 
   // ---------- barbarian cities on a held flat ----------
-  // The lord gives up a flat one of his cities holds, and a barbarian city of the chosen level (1-10) rises there.
+  // The lord gives up a flat one of his cities holds, and a barbarian city of the chosen level (1-10) rises there. After
+  // rules.buildNpc.revertDays it is his flat again (armies.revertRaised).
+  const DAY_MS = 86400000;
   H['city.buildNpc'] = (conn, d, cmd) => {
     const c = game.castleOr(conn, cmd, d.castleId); if (!c) return;
     if (game.rules.buildNpc?.enabled === false) return game.fail(conn, cmd, -1, 'Raising barbarian cities is turned off on this server.');
@@ -89,11 +91,18 @@ module.exports = (game, H) => {
     if (Object.values(game.armies.list()).some(a => a.target === id)) return game.fail(conn, cmd, -1, 'An army is on its way there.');
     const r = game.armies.giveUp(c, id);
     if (Array.isArray(r)) return game.fail(conn, cmd, r[0], r[1]);
+    const now = game.now(), days = Math.max(0, Number(game.rules.buildNpc?.revertDays) || 0);
     game.db.tiles[id] = { type: world.T.NPC, level };
+    if (days > 0){
+      const until = now + days * DAY_MS;
+      game.db.tiles[id].raised = { playerId: conn.player.id, castleId: c.id, flatLevel: t.level || 1, at: now, until };
+      (game.db.raisedNpc = game.db.raisedNpc || {})[id] = until;
+    }
     game.store.touch();
     game.push(c.playerId, 'server.CastleFieldUpdate', { castleId: c.id, updateType: 1, bean: r.bean });
     game.pushResources(c);
     game.log.info(`${conn.player.name} raised a level ${level} barbarian city at (${world.xy(id).x},${world.xy(id).y})`);
-    game.reply(conn, cmd, { fieldId: id, level });
+    const note = `Barbarian Lv.${level} raised on this flat.${days > 0 ? ` In ${days} day${days === 1 ? '' : 's'} it turns back into your flat.` : ''}`;
+    game.reply(conn, cmd, { fieldId: id, level, note, ...(days > 0 ? { revertAt: game.db.tiles[id].raised.until } : {}) });
   };
 };

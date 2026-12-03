@@ -133,7 +133,10 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   Armor Script at NPC 7-10 doubled (30%, 40%, 50%, 60%). Historic Cities are as before.
 - **Zodiac amulets** (`rules.amulets`, `rules.battleDrops`): the Virgo, Cancer, Leo and Gemini Amulets spin the
   Wheel of Fortune for 20,000-100,000 food, lumber, stone or iron (by 20,000; 4 times what they gave before 1.1.2),
-  found at lakes, grasslands and swamps, forests, deserts and hills; the Aquarius Amulet for 20,000-100,000 of any of
+  found at the valleys that give that resource (since 1.8.0): Virgo at lakes and grasslands, Cancer at forests and
+  swamps, Leo at deserts and grasslands, Gemini at hills and swamps, a Grassland's or Swamp's two one at a time
+  (`oneOf`: both are rolled, one is kept); before, Virgo at lakes, grasslands and swamps, Cancer at forests, Leo at
+  deserts, Gemini at hills. The Aquarius Amulet for 20,000-100,000 of any of
   the four or gold, at any valley (10% at level
   1 to 100% at 10); the Taurus Amulet for 100,000-250,000 of any of the four or gold and the Pisces Amulet for Beginner to
   Ultimate Guidelines, at NPC cities 5-10 (5% to 30%). Each prize is as likely as the others, except the Pisces
@@ -312,12 +315,20 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   Reports list keeps subjects on one line. An army reaching a place that's already yours turns home without a report.
 - **Siege engines** need Metal Casting, as live: Ballista Barracks 9, Metal Casting 5, Archery 6; Battering Ram
   Barracks 9, Metal Casting 7; Catapult Barracks 10, Metal Casting 10, Archery 10 (they needed Machinery).
-- **Valley tooltips** on the web map show what retail's does: the valley's production bonus (a level 10 Lake
-  "+35% Food"), with its coordinates and the distance to a tenth of a mile (every tile's distance is to a tenth now).
-- **Valleys** count for the lord, not the city: a lord holds up to 100 valleys (and flats) for each title level,
-  Civilian 100 up to 1,000 at Prinzessin, across all his cities (rules.valleys; no longer one a Town Hall level in
-  each city), and every valley's production bonus goes to all his cities. A won attack at the limit takes no valley,
-  and its report says so.
+- **Valley tooltips** on the web map show what retail's does: the valley's production bonus, the server's own
+  (`window.AOW_VALLEY_BONUS` in /welcome.js since 1.8.0: a level 10 Forest "+25% Lumber", a level 3 Grassland
+  "+3.75% Food, +3.75% Stone"), with its coordinates and the distance to a tenth of a mile (every tile's distance is
+  to a tenth now). The Town Hall's Production tab shows bonuses to two decimals.
+- **Valleys** count for the lord, not the city: a lord holds up to 10 valleys for each title level, Civilian 10 up
+  to 100 at Prinzessin, across all his cities (rules.valleys; 100 a title level before 1.8.0, and before that one a
+  Town Hall level in each city), and every valley's production bonus goes to all his cities. Flats don't count: they
+  give no bonus, and a lord holds as many as he likes (Fox, Dec 3 2026; before 1.8.0 each used a valley slot). A won
+  attack at the limit takes no valley, and its report says so. A lord holding more than his cap when the server
+  starts gives up the newest extras and gets a report naming them (`releaseOverCap`).
+- **Valley bonuses** (`rules.valleys.bonus`; 1.8.0, Fox, Dec 3 2026: "the bonus for valleys will be 2.5% per level"):
+  Forest lumber, Hill iron, Desert stone and Lake food, 2.5% a level (25% at level 10); the hybrids, Grassland food
+  and stone and Swamp lumber and iron, 1.25% a level to each (12.5% each at level 10). Before: 3% and 2% a level
+  (Lake 5% and 3%, Grassland 2% and 1%), and Swamp and Grassland gave food.
 - **Daily & Weekly quests**: Routine Quests has a Daily & Weekly category with a Daily Amulet and a Weekly Amulet
   quest, each an Aries Amulet. The daily one renews at the daily reset, the weekly one on Monday at the daily reset
   (rules.quests.weekStart). The Daily Amulet is the same one a day as the Flash client's daily event: a lord gets one
@@ -668,6 +679,11 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   stores grow back over an hour, since 1.7.13). An NPC city's loyalty still falls; at 0 it isn't taken, its hero (a
   historic hero with the portrait in hand) is a prisoner in the attacking city's Feasting Hall, and the city starts
   afresh but for its stores.
+- **Build NPC** on a held flat (`rules.buildNpc`): the lord gives up the flat and a barbarian city of his chosen
+  level rises there. Since 1.8.0 it turns back into his flat after 7 days (`revertDays`; Fox, Dec 3 2026: "after 7
+  days the npc city will revert to a flat and the player will own it so they can use the button again"), held by the
+  city that raised it (else his first city), and he gets a report; a wild historic hero waiting there moves to
+  another NPC city. One taken as a lord's city in the meantime stays his.
 - **The Battle Calculator**, **Build NPC** on a held flat (`rules.buildNpc.enabled`), **castle skins**, **mail
   attachments**, **alliance banner colours**, **Abandon Loyalty**, and the Reports window's filters and flags.
 - **The Battle Calculator fights as the server does** (1.7.1, Fox, Dec 2 2026: "scout reports don't load into the

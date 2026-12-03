@@ -1390,14 +1390,55 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         }
         const caps = [0, 1, 4, 9, 12].map(t => { vl.title = t; return A.valleyCap(vl); });
         vl.title = 0;
-        const took1 = A.capture(v1, free[0], Date.now()), b2 = A.valleyBonuses(v2), k = VALLEY_RES[free[0].type];
+        const took1 = A.capture(v1, free[0], Date.now()), b2 = A.valleyBonuses(v2), k = Object.keys(valleyBonus(free[0], G.rules.valleys.bonus))[0];
         const r2 = G.logic.rates(v2, vl, Date.now()).detail[k];
-        // 100 held across both cities (Civilian): no more; Knight: one more
-        v1.valleys.push(...Array.from({ length: 60 }, (_, i) => i + 1)); v2.valleys.push(...Array.from({ length: 39 }, (_, i) => i + 100));
-        const held100 = A.valleysHeld(vl), full = A.capture(v2, free[1], Date.now()), heldAfter = A.valleysHeld(vl);
+        // 10 held across both cities (Civilian): no more; Knight: one more (Fox, Dec 3 2026: "a max of 10 valleys per title").
+        // Flats don't count: one more is taken at the cap (Fox, Dec 3 2026: "Since flats don't give a bonus. They won't
+        // count against a players valley ownership cap").
+        const fakes = [...Array.from({ length: 6 }, (_, i) => i + 1), ...Array.from({ length: 3 }, (_, i) => i + 100)];
+        for (const id of fakes) db.tiles[id] = { type: 1, level: 1, ownerCastle: id < 100 ? v1.id : v2.id };
+        v1.valleys.push(...fakes.filter(id => id < 100)); v2.valleys.push(...fakes.filter(id => id >= 100));
+        const held10 = A.valleysHeld(vl), full = A.capture(v2, free[1], Date.now()), heldAfter = A.valleysHeld(vl);
+        let flatT = null;
+        for (let d = 1; d < 30 && !flatT; d++) for (let dx = -d; dx <= d && !flatT; dx++){ const id = world.idOf(vx + dx, vy + d), tt = world.tileAt(srv.store, id); if (tt.type === world.T.FLAT && !db.tiles[id]) flatT = tt; }
+        const flatTaken = !!flatT && A.capture(v1, flatT, Date.now()), heldWithFlat = A.valleysHeld(vl);
+        if (flatTaken) A.giveUp(v1, flatT.id);
         vl.title = 1; const knight = A.capture(v2, free[1], Date.now());
-        ok(JSON.stringify(caps) === '[100,200,500,1000,1000]' && took1 && b2[k] === valleyBonus(free[0]) && b2[k] > 0 && r2.field === b2[k] && held100 === 100 && !full && heldAfter === 100 && knight && A.valleysHeld(vl) === 101,
-          `a lord holds 100 valleys a title level (${caps.join(', ')}) in all his cities together, and a valley's bonus counts in every city (+${b2[k]}% ${k} in the second city from the first one's ${world.xy(free[0].id).x},${world.xy(free[0].id).y})`);
+        ok(JSON.stringify(caps) === '[10,20,50,100,100]' && took1 && b2[k] === valleyBonus(free[0], G.rules.valleys.bonus)[k] && b2[k] > 0 && r2.field === b2[k] && held10 === 10 && !full && heldAfter === 10 && knight && A.valleysHeld(vl) === 11
+          && db.tiles[free[0].id]?.takenAt > 0 && flatTaken && heldWithFlat === 10,
+          `a lord holds 10 valleys a title level (${caps.join(', ')}) in all his cities together, flats as many as he likes (one taken at the cap), and a valley's bonus counts in every city (+${b2[k]}% ${k} in the second city from the first one's ${world.xy(free[0].id).x},${world.xy(free[0].id).y})`);
+        for (const id of fakes) delete db.tiles[id];
+        // The bonus is 2.5% a level, Grassland and Swamp 1.25% to each of two (Fox, Dec 3 2026), and a lord's valleys
+        // add up.
+        { const bt = G.rules.valleys.bonus, at = (type, level) => JSON.stringify(valleyBonus({ type, level }, bt));
+          const all = { forest: at(1, 10), desert: at(2, 10), hill: at(3, 10), swamp: at(4, 10), grassland: at(5, 10), lake: at(6, 10), forest1: at(1, 1), grass3: at(5, 3), flat: at(10, 5) };
+          const bon = (() => { const save = [v1.valleys, v2.valleys]; v1.valleys = []; v2.valleys = [];
+            const ids = [];
+            for (const [type, level] of [[1, 10], [4, 4], [5, 2]]){ const id = 1000000 + type; db.tiles[id] = { type, level, ownerCastle: v1.id }; ids.push(id); }
+            v1.valleys = ids; const b = A.valleyBonuses(v2);
+            for (const id of ids) delete db.tiles[id];
+            [v1.valleys, v2.valleys] = save; return b; })();
+          ok(all.forest === '{"wood":25}' && all.desert === '{"stone":25}' && all.hill === '{"iron":25}' && all.lake === '{"food":25}' && all.grassland === '{"food":12.5,"stone":12.5}'
+            && all.swamp === '{"wood":12.5,"iron":12.5}' && all.forest1 === '{"wood":2.5}' && all.grass3 === '{"food":3.75,"stone":3.75}' && all.flat === '{}'
+            && JSON.stringify(bon) === '{"food":2.5,"wood":30,"stone":2.5,"iron":5}',
+            `valleys give 2.5% a level (a level 10 Forest ${all.forest}, Lake ${all.lake}), Grassland and Swamp 1.25% to each of two (${all.grassland}, ${all.swamp}); a Forest 10, Swamp 4 and Grassland 2 together give ${JSON.stringify(bon)}`); }
+        // A lord holding more than his cap when the server starts gives up the extras, the newest first (when taken, else
+        // last in his city's list), and is told which (Fox, Dec 3 2026: the cap came down from 100 a title level to 10).
+        { const ol = G.createPlayer({ name: 'Overcap' }, { userName: 'Overcap' }), o1 = G.castlesOf(ol)[0], o2 = G.createCastle(ol, { name: 'Overflow' });
+          const { x: ox, y: oy } = world.xy(o1.fieldId), spots = [];
+          for (let d = 30; d < 80 && spots.length < 14; d++) for (let dy = -d; dy <= d && spots.length < 14; dy++) for (let dx = -d; dx <= d && spots.length < 14; dx++){
+            const id = world.idOf(ox + dx, oy + dy), tt = world.tileAt(srv.store, id);
+            if (VALLEY_RES[tt.type] && !db.tiles[id] && !spots.includes(id)) spots.push(id);
+          }
+          const own = (c, id, takenAt) => { const tt = world.tileAt(srv.store, id); db.tiles[id] = { type: tt.type, level: tt.level, ownerCastle: c.id, ...(takenAt ? { takenAt } : {}) }; c.valleys.push(id); };
+          spots.slice(0, 9).forEach(id => own(o1, id)); spots.slice(9, 14).forEach((id, i) => own(o2, id, i === 0 ? Date.now() : 0));
+          const n = G.armies.releaseOverCap(), rep = G.reports.list(ol).find(r => /valleys given up/.test(r.title));
+          const goneIds = [spots[9], spots[8], spots[7], spots[6]], kept = [...spots.slice(0, 6), ...spots.slice(10, 14)];
+          ok(spots.length === 14 && n === 4 && G.armies.valleysHeld(ol) === 10 && goneIds.every(id => !o1.valleys.includes(id) && !o2.valleys.includes(id) && !db.tiles[id]?.ownerCastle)
+            && kept.every(id => o1.valleys.includes(id) || o2.valleys.includes(id)) && rep?.title === '4 valleys given up' && /10 for your title\. You held 14, so the newest 4 were given up/.test(rep?.content || '')
+            && G.armies.releaseOverCap() === 0,
+            `a lord holding 14 valleys at the start, over his cap of 10, gives up the newest 4 and is told ("${rep?.title}")`);
+          for (const c of [o1, o2]) for (const id of [...c.valleys]) G.armies.giveUp(c, id); }
         v1.valleys = v1.valleys.filter(v => v > 1000); v2.valleys = v2.valleys.filter(v => v > 1000);
         for (const t of [free[0], free[1]]) A.giveUp(v1.valleys.includes(t.id) ? v1 : v2, t.id); }
       // At the cap, a won attack takes no valley and its report says why.
@@ -1786,7 +1827,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           && a.r.ok === 1 && ab.length === 24 && ab.every(t => /^player\.box\.gambling\.(food|wood|stone|iron|gold)$/.test(t.id) && t.count <= 100000) && new Set(ab.map(t => t.id)).size === 5
           && p2.r.ok === 1 && pb.every(t => GUIDE.includes(t.id) && t.count === 1) && GUIDE.includes(pw2?.id) && (me.items[pw2.id] || 0) === (p2.i0[pw2.id] || 0) + 1
           && tb.every(t => [100000, 150000, 200000, 250000].includes(t.count)) && key === 0
-          && /20,000, 40,000, 60,000, 80,000 or 100,000 food\. Found in battles won at lakes, grasslands and swamps/.test(G.data.items['player.box.gambling.8'].desc),
+          && /20,000, 40,000, 60,000, 80,000 or 100,000 food\. Found in battles won at lakes and grasslands\./.test(G.data.items['player.box.gambling.8'].desc),
           `the Virgo, Aquarius, Taurus and Pisces Amulets spin their own prizes (Virgo: ${vw?.count} food; Pisces: ${pw2 && G.data.items[pw2.id]?.name}); the shared wheel never offers a Bronze Key`);
         // Aquarius and Taurus, the amulets of any resource, give gold too (Fox, Nov 29 2026), paid to the city as the
         // wheel's gold is. Aquarius has 25 prizes for 24 tiles: the board shows the one won and 23 of the others.
@@ -2417,10 +2458,23 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           `the drop table: NPC 1 ${n1}; NPC 10 ${n10}; valley 1 ${v1}; valley 10 ${v10}; Historic 14 ${h14}; lords ${pvp}`);
         // The chances themselves: at NPC 10 a roll of 0.55 finds only what has more than 55% (Delicate gem and, since
         // Fox doubled it on Dec 3 2026, The Lost Armor Script, 60%); the achievements' treasure bonus raises them.
-        // Amulets only from their own kinds of valley (Fox, Nov 29 2026): Virgo lakes, grasslands and swamps, Cancer forests,
-        // Leo deserts, Gemini hills; Aquarius any valley; Taurus and Pisces NPC cities 5 and up.
-        const AMU = id => /Amulet/.test(G.items.name(id)), at = (v, lv = 10) => A.treasure('valley', lv, () => 0, 0, v).filter(f => AMU(f.id)).map(f => G.items.name(f.id)).sort().join(', ');
-        ok(at('lake') === 'Aquarius Amulet, Virgo Amulet' && at('swamp') === 'Aquarius Amulet, Virgo Amulet' && at('grassland') === 'Aquarius Amulet, Virgo Amulet' && at('forest') === 'Aquarius Amulet, Cancer Amulet'
+        // Amulets only from their own kinds of valley (Fox, Nov 29 2026), those of the resources it gives (Dec 3 2026):
+        // Virgo (food) lakes and grasslands, Cancer (lumber) forests and swamps, Leo (stone) deserts and grasslands,
+        // Gemini (iron) hills and swamps, a Grassland's or Swamp's two one at a time; Aquarius any valley, alongside;
+        // Taurus and Pisces NPC cities 5 and up.
+        const AMU = id => /Amulet/.test(G.items.name(id));
+        // (every roll 0, so all that can turn up does; the pick among a oneOf's finds, the last roll, x)
+        const at = (v, lv = 10, x = 0) => { let calls = 0; A.treasure('valley', lv, () => (calls++, 0), 0, v); let i = 0;
+          return A.treasure('valley', lv, () => (++i < calls ? 0 : x), 0, v).filter(f => AMU(f.id)).map(f => G.items.name(f.id)).sort().join(', '); };
+        // (a Grassland or Swamp: both roll, one is kept, the last roll picking which)
+        const pickLow = v => at(v, 10, 0), pickHigh = v => at(v, 10, 0.99), seen = { grassland: new Set(), swamp: new Set() };
+        for (const v of ['grassland', 'swamp']) for (let n = 0; n < 200; n++) seen[v].add(A.treasure('valley', 10, Math.random, 0, v).filter(f => AMU(f.id) && f.id !== 'player.box.gambling.1').map(f => G.items.name(f.id)).join('+'));
+        ok(at('lake') === 'Aquarius Amulet, Virgo Amulet' && at('forest') === 'Aquarius Amulet, Cancer Amulet' && at('desert') === 'Aquarius Amulet, Leo Amulet' && at('hill') === 'Aquarius Amulet, Gemini Amulet' && at('flat') === 'Aquarius Amulet'
+          && [pickLow('grassland'), pickHigh('grassland')].sort().join(' / ') === 'Aquarius Amulet, Leo Amulet / Aquarius Amulet, Virgo Amulet'
+          && [pickLow('swamp'), pickHigh('swamp')].sort().join(' / ') === 'Aquarius Amulet, Cancer Amulet / Aquarius Amulet, Gemini Amulet'
+          && [...seen.grassland].sort().join(',') === 'Leo Amulet,Virgo Amulet' && [...seen.swamp].sort().join(',') === 'Cancer Amulet,Gemini Amulet',
+          `a Grassland drops a Virgo (food) or a Leo (stone) Amulet and a Swamp a Cancer (lumber) or a Gemini (iron), one at a time, with an Aquarius alongside; a Lake drops Virgo (Fox, Dec 3 2026)`);
+        ok(at('lake') === 'Aquarius Amulet, Virgo Amulet' && at('forest') === 'Aquarius Amulet, Cancer Amulet'
           && at('desert') === 'Aquarius Amulet, Leo Amulet' && at('hill') === 'Aquarius Amulet, Gemini Amulet' && at('flat') === 'Aquarius Amulet'
           && A.treasure('valley', 1, () => 0.099, 0, 'hill').filter(f => AMU(f.id)).length === 2 && A.treasure('valley', 1, () => 0.1, 0, 'hill').filter(f => AMU(f.id)).length === 0
           && !A.treasure('npc', 4, () => 0).some(f => AMU(f.id)) && A.treasure('npc', 5, () => 0.049).filter(f => AMU(f.id)).length === 2 && A.treasure('npc', 5, () => 0.05).filter(f => AMU(f.id)).length === 0,
@@ -5504,13 +5558,17 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           && /<troopUnit typeId="3" count="100" lose="5"\/>/.test(d.xml) && b2.ok === 0 && /not available/.test(b2.error),
           'the report viewer (/report) and its data (/report.json?id=): the shared report, and "not available" for an id that names none'); }
       { // Fox (Nov 30 2026): the map's valley tooltip shows the bonus the valley gives, as retail's ("Increase Food
-        // production by 35%"), with its coordinates and the distance to a tenth of a mile.
+        // production by 35%"), with its coordinates and the distance to a tenth of a mile. The bonuses are the server's
+        // (welcome.js AOW_VALLEY_BONUS, from rules.valleys.bonus; Fox, Dec 3 2026: 2.5% a level, Grassland and Swamp
+        // 1.25% to each of two), so the tooltip says what the valley really gives.
         const pub = path.join(__dirname, '..', 'public'), js = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
-        const vb = /aowVB=(\{[^}]*\})/.exec(js)?.[1], table = vb ? Function(`return ${vb}`)() : {};
-        const { VALLEY_RES, valleyBonus } = require('../src/game/armies'), NAME = { wood: 'Lumber', stone: 'Stone', iron: 'Iron', food: 'Food' };
-        const same = Object.keys(VALLEY_RES).every(t => [1, 5, 10].every(L => table[t] && table[t][0] + table[t][1] * L === valleyBonus({ type: Number(t), level: L }) && table[t][2] === NAME[VALLEY_RES[t]]));
-        ok(same && js.includes('r.push(["Production",`+${aowB[0]+aowB[1]*Number(e.level)}% ${aowB[2]}`])') && js.includes('?aowMi(n,s,e.rx,e.ry):null'),
-          'the map\'s valley tooltip shows the production bonus the server gives (a level 10 Lake +35% Food), its coordinates and the distance to a tenth of a mile'); }
+        const win = {}; new Function('window', (await get('/welcome.js')).body.toString())(win);
+        const vbFn = /(aowVBonus=\(e,L\)=>\{.*?\.join\(", "\)\}),/.exec(js)?.[1];
+        const tip = vbFn ? (() => { const window = win; return Function('window', `let aowVBonus; ${vbFn}; return aowVBonus;`)(window); })() : null;
+        const lines = tip ? { forest10: tip(1, 10), lake10: tip(6, 10), grass3: tip(5, 3), swamp10: tip(4, 10), flat: tip(10, 4) } : {};
+        ok(lines.forest10 === '+25% Lumber' && lines.lake10 === '+25% Food' && lines.grass3 === '+3.75% Food, +3.75% Stone' && lines.swamp10 === '+12.5% Lumber, +12.5% Iron' && lines.flat === ''
+          && js.includes('aowB&&r.push(["Production",aowB])') && js.includes('?aowMi(n,s,e.rx,e.ry):null') && js.includes('(${Math.round(x*100)/100}%)'),
+          `the map's valley tooltip shows the production bonus the server gives (a level 10 Forest "${lines.forest10}", a level 3 Grassland "${lines.grass3}"), its coordinates and the distance to a tenth of a mile; the Town Hall shows bonuses to two decimals`); }
       { // Fox (Nov 30 2026): "scout reports should generate a link the same as battle reports". A valley scouted with too
         // little Informatics: an empty scoutInfo and battleInfo, which the web client shows as a win that saw nothing.
         const { scoutXml } = require('../src/game/reports');
@@ -5764,6 +5822,23 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       city.valleys = [...(city.valleys || []), flat.id]; G.db.tiles[flat.id] = { type: world.T.FLAT, level: flat.t.level, ownerCastle: city.id };
       const raised = ask('city.buildNpc', { fieldId: flat.id, level: 3 }), nt = world.tileAt(G.store, flat.id);
       ok(notHeld.ok < 0 && raised.ok === 1 && nt.type === world.T.NPC && nt.level === 3 && !city.valleys.includes(flat.id), 'a lord can raise a barbarian city of his chosen level on a flat he holds');
+      // After 7 days it's his flat again, so he can raise another (Fox, Dec 3 2026: "after 7 days the npc city will revert
+      // to a flat and the player will own it so they can use the button again"); a wild historic hero there moves on,
+      // keeping his points.
+      { const D = 86400000, t0 = Date.now(), hid = [...G.hh.byField.values()][0], hs = G.db.hh[hid], was = hs.fieldId, alloc0 = JSON.stringify(hs.alloc);
+        G.hh.byField.delete(was); hs.fieldId = flat.id; G.hh.byField.set(flat.id, hid);
+        const early = G.armies.revertRaised(t0 + 6 * D), stillNpc = world.tileAt(G.store, flat.id).type === world.T.NPC;
+        const back = G.armies.revertRaised(t0 + 7 * D + 60000), bt = world.tileAt(G.store, flat.id), rep = G.reports.list(pa).find(r => /is yours again/.test(r.title));
+        const again = ask('city.buildNpc', { fieldId: flat.id, level: 5 }), at = world.tileAt(G.store, flat.id);
+        // (one changed since, here as the admin page would, stays as it is)
+        G.db.tiles[flat.id] = { type: world.T.NPC, level: 5 };
+        const kept = G.armies.revertRaised(t0 + 30 * D), stays = world.tileAt(G.store, flat.id).type === world.T.NPC && !G.db.raisedNpc?.[flat.id];
+        ok(/In 7 days it turns back into your flat\./.test(raised.note || '') && raised.revertAt >= t0 + 7 * D - 5000 && early === 0 && stillNpc
+          && back === 1 && bt.type === world.T.FLAT && bt.level === flat.t.level && bt.ownerCastle === city.id && city.valleys.includes(flat.id) && rep && !G.db.raisedNpc?.[flat.id]
+          && G.db.hh[hid].fieldId != null && G.db.hh[hid].fieldId !== flat.id && JSON.stringify(G.db.hh[hid].alloc) === alloc0 && !G.hh.byField.has(flat.id)
+          && again.ok === 1 && at.type === world.T.NPC && at.level === 5 && kept === 0 && stays,
+          `a raised barbarian city turns back into its lord's flat after 7 days (not after 6), with a report ("${rep?.title}"), and can be raised again; its wild hero moves on`);
+        G.restoreTile(flat.id); }
       const locked = ask('city.setCastleSkin', { skin: 'halloween', historic: false });
       G.items.add(pa, 'player.castle.skin.halloween', 1);
       const unlock = ask('shop.useGoods', { itemId: 'player.castle.skin.halloween' });

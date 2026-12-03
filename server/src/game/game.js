@@ -304,6 +304,8 @@ class Game {
     }
     // ... and wild ones still waiting in NPC cities.
     for (const st of Object.values(this.db.hh || {})) if (st?.alloc && this.hh.topUp(st.alloc)) this.store.touch?.();
+    // 1.8.0: a lord holding more valleys than his title allows now (10 a title level, from 100) gives up the extras.
+    { const n = this.armies.releaseOverCap(); if (n){ this.store.touch?.(); this.log.info(`Gave up ${n} valley${n === 1 ? '' : 's'} held over their lords' caps (rules.valleys)`); } }
     this.db.armies = this.db.armies || {}; this.db.npc = this.db.npc || {};
     // 0.1.68: a Historic City a teleporter had moved goes back to its spot.
     this.returnMovedHistoric();
@@ -788,6 +790,8 @@ class Game {
     this.market.tick(now);
     this.webTick?.(now);   // Troop Goals and Coordinated Attacks (handlers/webauto.js)
     try { this.hh.dailyMove(now); } catch (e){ this.log.error(`historic heroes' daily move: ${e.stack || e.message}`); }
+    // (raised barbarian cities due to turn back into their lords' flats: rules.buildNpc.revertDays)
+    if (now - (this.lastRaisedScan || 0) > 30000){ this.lastRaisedScan = now; try { this.armies.revertRaised(now); } catch (e){ this.log.error(`raised barbarian cities: ${e.stack || e.message}`); } }
     // Population, production and prestige grow on their own: look for newly finished quests now and then.
     if (now - (this.lastQuestScan || 0) > 20000){
       this.lastQuestScan = now;
@@ -923,6 +927,8 @@ class Game {
     // (and the sign-up form's Turnstile check, when it's on: turnstile.js)
     // (and what refreshing the Inn costs without a Hero Hunting, for its dialog: handlers/heroes.js)
     // (and the amulets that can't be fast opened, for the Wheel of Fortune: rules.amulets watchSeconds)
+    // (and each kind of valley's production bonus, for the map's valley tooltip: rules.valleys.bonus, by tile type,
+    // [[resource name, % a level], ...])
     // (and what each amulet with its own prizes gives, for the Wheel of Fortune's amulet picker's tooltips: itemUse.js
     // amuletText, from rules.amulets as they are now; Fox, Dec 3 2026: "Tooltips should function in the wheel of
     // fortune menu so players can know which amulets give which resources")
@@ -930,9 +936,16 @@ class Game {
       + `window.AOW_FREE_SPEED_OFF=${JSON.stringify(this.freeSpeedupOff?.() || [])};`
       + `window.AOW_LINKS=${JSON.stringify((Array.isArray(this.rules.bannerLinks) ? this.rules.bannerLinks : []).filter(l => l && l.label && l.href).map(l => ({ label: String(l.label), href: String(l.href) }))).replace(/</g, '\\u003c')};`
       + `window.AOW_WATCH_AMULETS=${JSON.stringify(Object.keys(this.rules.amulets || {}).filter(id => Number(this.rules.amulets[id]?.watchSeconds) > 0))};`
+      + `window.AOW_VALLEY_BONUS=${JSON.stringify(this.valleyBonusTable())};`
       + `window.AOW_AMULET_TIPS=${JSON.stringify(this.amuletTips()).replace(/</g, '\\u003c')};`
       + `window.AOW_INN_GOLD=${Number(this.innRefreshGold?.()) || 0};`
       + (this.turnstile?.clientJs() || 'window.aowTurnstile=null;');
+  }
+  // { tile type: [[resource name, % a level], ...] } for every kind of valley (rules.valleys.bonus).
+  valleyBonusTable(){
+    const { VALLEY_KIND, VALLEY_RES } = require('./armies'), NAME = { food: 'Food', wood: 'Lumber', stone: 'Stone', iron: 'Iron', gold: 'Gold' }, table = this.rules.valleys?.bonus || {}, out = {};
+    for (const type of Object.keys(VALLEY_RES)) out[type] = Object.entries(table[VALLEY_KIND[type]] || {}).filter(([, v]) => Number(v) > 0).map(([k, v]) => [NAME[k] || k, Number(v)]);
+    return out;
   }
   // { amulet id: what it gives } for every amulet with its own prizes (rules.amulets; the text itemUse.js gave it).
   amuletTips(){
