@@ -1170,7 +1170,9 @@ class ArmyLogic {
     if (oldLord !== owner0) this.valleysChanged(oldLord, tile);
     c.valleys = c.valleys || []; c.valleys.push(tile.id);
     const owner = this.db.players[c.playerId];
-    if (owner){ if (tile.type === world.T.FLAT) g.quests.flag(owner, 'flat'); else { g.quests.record(owner, 'valley', tile.level || 0); g.effort.valley(owner, tile.level || 0); } }
+    // (a flat counts for the "Conquer a level N valley" quests too, at its level: Fox, Dec 3 2026: "The quests that
+    // require the player to capture a level X valley do not complete when the player conquers a flat")
+    if (owner){ g.quests.record(owner, 'valley', tile.level || 0); if (tile.type === world.T.FLAT) g.quests.flag(owner, 'flat'); else g.effort.valley(owner, tile.level || 0); }
     this.db.tiles[tile.id] = { type: tile.type, level: tile.level, ownerCastle: c.id, takenAt: now };   // (takenAt: releaseOverCap)
     g.push(c.playerId, 'server.CastleFieldUpdate', { castleId: c.id, updateType: 0, bean: this.fieldBean({ ...tile, ownerCastle: c.id }) });
     g.pushResources(c); this.valleysChanged(owner0, tile);

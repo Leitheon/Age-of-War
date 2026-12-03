@@ -405,7 +405,8 @@ class QuestLogic {
       case 'troops': return { cur: maxOver(x => x.troops?.[t.field] || 0), need: t.n };
       case 'forts': return { cur: maxOver(x => x.forts?.[t.field] || 0), need: t.n };
       case 'flag': return { cur: s.flags[t.key] ? 1 : 0, need: 1 };
-      case 'valley': return { cur: Math.max(s.max.valley || 0, maxOver(x => (x.valleys || []).reduce((m, v) => { const tl = world.tileAt(g.store, v); return tl.type === world.T.FLAT ? m : Math.max(m, tl.level || 0); }, 0))), need: t.level };
+      // a valley conquered, a flat too (Fox, Dec 3 2026): the best level recorded when one was taken, or one held now
+      case 'valley': return { cur: Math.max(s.max.valley || 0, maxOver(x => (x.valleys || []).reduce((m, v) => Math.max(m, world.tileAt(g.store, v).level || 0), 0))), need: t.level };
       case 'flat': return { cur: s.flags.flat || castles.some(x => (x.valleys || []).some(v => world.tileAt(g.store, v).type === world.T.FLAT)) ? 1 : 0, need: 1 };
       // an NPC city conquered: the best level recorded when it was taken, or one held now (a city stands on an NPC
       // city's spot only when it was taken from the NPCs; a Historic City taken counts as level 10, as the map shows it)

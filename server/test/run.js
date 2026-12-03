@@ -1408,6 +1408,18 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           && db.tiles[free[0].id]?.takenAt > 0 && flatTaken && heldWithFlat === 10,
           `a lord holds 10 valleys a title level (${caps.join(', ')}) in all his cities together, flats as many as he likes (one taken at the cap), and a valley's bonus counts in every city (+${b2[k]}% ${k} in the second city from the first one's ${world.xy(free[0].id).x},${world.xy(free[0].id).y})`);
         for (const id of fakes) delete db.tiles[id];
+        // A flat counts for the "Conquer a level N valley" quests, at its level (Fox, Dec 3 2026: "The quests that
+        // require the player to capture a level X valley do not complete when the player conquers a flat").
+        { const fp = G.createPlayer({ name: 'Flatter' }, { userName: 'Flatter' }), fc = G.castlesOf(fp)[0], { x: fx, y: fy } = world.xy(fc.fieldId);
+          let ft = null;
+          for (let d = 1; d < 40 && !ft; d++) for (let dx = -d; dx <= d && !ft; dx++){ const tt = world.tileAt(srv.store, world.idOf(fx + dx, fy + d)); if (tt.type === world.T.FLAT && !db.tiles[tt.id] && (tt.level || 0) >= 1) ft = tt; }
+          const took = !!ft && A.capture(fc, ft, Date.now()), qs = G.quests.state(fp), rec = qs.max.valley;
+          const done = G.quests.check(fp, fc, { kind: 'valley', level: ft.level }, Date.now());
+          delete qs.max.valley; const held = G.quests.check(fp, fc, { kind: 'valley', level: ft.level }, Date.now()); qs.max.valley = rec;
+          const flatQ = G.quests.check(fp, fc, { kind: 'flat' }, Date.now());
+          ok(took && rec === ft.level && done.cur >= done.need && held.cur === ft.level && flatQ.cur === 1,
+            `conquering a level ${ft?.level} flat counts for "Conquer a level ${ft?.level} valley" (recorded ${rec}; held, ${held.cur}) as well as "Conquer a flat"`);
+          if (took) A.giveUp(fc, ft.id); }
         // The bonus is 2.5% a level, Grassland and Swamp 1.25% to each of two (Fox, Dec 3 2026), and a lord's valleys
         // add up.
         { const bt = G.rules.valleys.bonus, at = (type, level) => JSON.stringify(valleyBonus({ type, level }, bt));
