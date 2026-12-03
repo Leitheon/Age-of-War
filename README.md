@@ -646,6 +646,10 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Automation on phones** (1.8.1; a player, via Fox, Dec 3 2026: "they can't open the automation tab on a mobile
+  browser"): the phone dock's Friends button, always disabled, is now Automation, opening the automation picker for
+  the city in view (patch-phone-automation.py). The City panel's own Automation button was covered by the lord's
+  panel on small phones (iPhone SE size) and below the screen in landscape.
 - **The Wheel of Fortune's amulets have tooltips** (1.7.14, Fox, Dec 3 2026: "Tooltips should function in the wheel of
   fortune menu so players can know which amulets give which resources"): hovering an amulet in the picker shows its
   name, what it gives and where it's found, as the server's rules say now (`window.AOW_AMULET_TIPS` in /welcome.js;

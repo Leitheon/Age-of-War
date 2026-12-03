@@ -5577,6 +5577,12 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         ok(lines.forest10 === '+25% Lumber' && lines.lake10 === '+25% Food' && lines.grass3 === '+3.75% Food, +3.75% Stone' && lines.swamp10 === '+12.5% Lumber, +12.5% Iron' && lines.flat === ''
           && js.includes('aowB&&r.push(["Production",aowB])') && js.includes('?aowMi(n,s,e.rx,e.ry):null') && js.includes('(${Math.round(x*100)/100}%)'),
           `the map's valley tooltip shows the production bonus the server gives (a level 10 Forest "${lines.forest10}", a level 3 Grassland "${lines.grass3}"), its coordinates and the distance to a tenth of a mile; the Town Hall shows bonuses to two decimals`); }
+      { // Phones reach Automation from the dock (a player, via Fox, Dec 3 2026: "they can't open the automation tab on a
+        // mobile browser"): its button in the City panel is covered on small phones and off screen in landscape.
+        const pub = path.join(__dirname, '..', 'public'), js = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
+        ok(js.includes('className:"lab-auto-btn",disabled:!h') && js.includes('onClick:()=>h&&j(t.jsx(h2,{castleId:h}),"automation"),children:"Automation"}') && js.includes('className:"rs-btn cif-auto-btn no-drag"')
+          && /function h2\(\{castleId:e\}\)/.test(js) && !js.includes('disabled:!0,children:"Friends"'),
+          'the phone dock has an Automation button (where the always-disabled Friends was) that opens the automation picker for the city in view; the City panel keeps its own'); }
       { // Fox (Nov 30 2026): "scout reports should generate a link the same as battle reports". A valley scouted with too
         // little Informatics: an empty scoutInfo and battleInfo, which the web client shows as a win that saw nothing.
         const { scoutXml } = require('../src/game/reports');
