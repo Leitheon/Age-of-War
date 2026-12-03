@@ -628,6 +628,13 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **The Rally Spot's calculator leaves a "Simulated Battle" report** (1.7.9, Fox, Dec 3 2026: "also have it generate a
+  battle report titled "simulated battle" that goes into the other tab of reports"): each calculation, as a battle
+  report in the Reports window's Other tab (no places, heroes or loot). A lord keeps his last 20 of them, so they
+  don't push his real reports out. The Battle Calculator page makes none.
+- **The web pages link each other** (1.7.9, Fox, Dec 3 2026: "at the top of each of the webpages, there should be
+  links to each of the other webpages"): Heroes, NPCs, Drop Table and Battle Calculator in the top bar of each, and of
+  the shared report page, the page itself underlined (`pages.js` NAV).
 - **The Rally Spot's Calculate Battle shows its results** (1.7.8, Fox, Dec 3 2026: "The calculate battle button is
   not working"): they came out below the window's fold (since 1.7.1 its sides are taller), so it seemed to do
   nothing; the window now scrolls down to them.

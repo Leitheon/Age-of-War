@@ -20,6 +20,28 @@ const DIR = path.join(__dirname, '..', 'pages');
 const HTML = 'text/html; charset=utf-8', JSON_T = 'application/json; charset=utf-8';
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const template = name => fs.readFileSync(path.join(DIR, name), 'utf8');
+// Each page's top bar links the others (Fox, Dec 3 2026: "at the top of each of the webpages, there should be links to
+// each of the other webpages"), the page itself marked; one list here, put in after the page's brand.
+const NAV = [['/heroes', 'Heroes'], ['/npcs', 'NPCs'], ['/droptable', 'Drop Table'], ['/calculator', 'Battle Calculator']];
+const NAV_CSS = `<style>
+  .sitenav{display:flex; align-items:center; gap:20px; margin-left:10px; overflow-x:auto; scrollbar-width:none}
+  .sitenav::-webkit-scrollbar{display:none}
+  .sitenav a{color:var(--muted,#9db8cf); font-family:"Cinzel",serif; font-size:.84rem; letter-spacing:.04em; white-space:nowrap;
+    padding:6px 0 4px; border-bottom:2px solid transparent; text-decoration:none}
+  .sitenav a:hover{color:var(--gold-bright,#ffe3a0); text-decoration:none}
+  .sitenav a.on{color:var(--gold-bright,#ffe3a0); border-bottom-color:var(--gold,#e8c66a)}
+  .sitenav a:focus-visible{outline:2px solid var(--gold,#e8c66a); outline-offset:2px}
+  @media (max-width:640px){
+    .topbar .wrap{height:auto; flex-wrap:wrap; gap:0 16px; padding-top:8px; padding-bottom:4px}
+    .sitenav{margin-left:0; width:100%; gap:16px}
+  }
+</style>`;
+const withNav = (page, here) => (...args) => {
+  const r = page(...args); if (!r || typeof r.body !== 'string') return r;
+  const nav = `<nav class="sitenav" aria-label="Age of War pages">${NAV.map(([href, label]) => `<a href="${href}"${href === here ? ' class="on" aria-current="page"' : ''}>${label}</a>`).join('')}</nav>`;
+  const body = r.body.replace(/(<div class="brand">[\s\S]*?<\/div>)/, `$1\n  ${nav}`).replace('</head>', `${NAV_CSS}\n</head>`);
+  return { ...r, body };
+};
 const fill = (html, vals) => html.replace(/\{\{(\w+)\}\}/g, (m, k) => (k in vals ? vals[k] : m));
 
 module.exports = game => {
@@ -153,5 +175,7 @@ module.exports = game => {
     const out = game.calcBattle ? game.calcBattle(d) : { err: 'The calculator is off.' };
     return out.err ? { ok: 0, msg: out.err } : { ok: 1, ...out };
   };
-  return { '/calculator': calcPage, '/calc.json': calcJson, '/gift': giftPage, '/gift/claim': giftClaim, '/report': () => ({ body: template('report.html'), type: HTML }), '/report.json': reportJson, '/calc-presets.json': () => ({ body: JSON.stringify({ presets: battleCalc.presets(game) }), type: JSON_T }), '/heroes': heroesPage, '/heroes.json': heroesJson, '/heroes-status.json': heroesStatus, '/npcs': () => ({ body: template('npcs.html'), type: HTML }), '/droptable': dropPage };
+  const routes = { '/calculator': calcPage, '/calc.json': calcJson, '/gift': giftPage, '/gift/claim': giftClaim, '/report': () => ({ body: template('report.html'), type: HTML }), '/report.json': reportJson, '/calc-presets.json': () => ({ body: JSON.stringify({ presets: battleCalc.presets(game) }), type: JSON_T }), '/heroes': heroesPage, '/heroes.json': heroesJson, '/heroes-status.json': heroesStatus, '/npcs': () => ({ body: template('npcs.html'), type: HTML }), '/droptable': dropPage };
+  for (const p of [...NAV.map(([href]) => href), '/report']) if (routes[p]) routes[p] = withNav(routes[p], p);
+  return routes;
 };

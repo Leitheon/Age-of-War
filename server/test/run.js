@@ -5542,10 +5542,13 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         const welcome = String((await get('/welcome')).body);
         const pub = path.join(__dirname, '..', 'public'), js = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
         const page = cp.body.toString();
+        // (each page's top bar links the others, itself marked: Fox, Dec 3 2026)
+        const navs = await Promise.all(['/heroes', '/npcs', '/droptable', '/calculator', '/report'].map(async u => [u, (await get(u)).body.toString()]));
+        const navOk = navs.every(([u, b]) => ['/heroes', '/npcs', '/droptable', '/calculator'].every(h => b.includes(`<a href="${h}"${h === u ? ' class="on" aria-current="page"' : ''}>`)) && /<nav class="sitenav"/.test(b));
         ok(cp.status === 200 && /<title>Age of War · Battle Calculator<\/title>/.test(page) && /"field":"ballista"/.test(page) && /"id":14,"field":"trap"/.test(page) && !/\{\{/.test(page)
           && fw.ok === 1 && (fw.result === 0 || fw.result === 1) && fw.round > 0 && fw.attackLostTroop && empty.ok === 0 && /Add some attacker troops/.test(empty.msg) && bad.ok === 0 && viaGet.status === 405
           && /window\.AOW_LINKS=\[\{"label":"Heroes","href":"\/heroes"\},\{"label":"Drop Table","href":"\/droptable"\},\{"label":"Battle Calculator","href":"\/calculator"\}\]/.test(welcome)
-          && js.includes('aowBannerLinks().flatMap(') && js.includes('b.scrollTo({top:Math.max(0,z.offsetTop-8),behavior:"smooth"})') && js.includes('href:`${We}/calculator`'),
+          && navOk && js.includes('aowBannerLinks().flatMap(') && js.includes('b.scrollTo({top:Math.max(0,z.offsetTop-8),behavior:"smooth"})') && js.includes('href:`${We}/calculator`'),
           `the Battle Calculator page works battles out with the game's own calculator (${fw.round} rounds), and the game's banner links the Heroes, Drop Table and Battle Calculator pages`);
       }
       // Portraits: DoA's own (art/heroes/N.png) for the heroes Evony's art doesn't have; "portrait unknown" for one nobody has.
@@ -5664,11 +5667,23 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         ok(js.includes('children:"Waves per valley"') && js.includes('H("automation.saveConfig",{castleId:e,valleyWaves:aowV})') && js.includes('aowWs(Number(L.valleyWaves)||1),aowWms(Number(L.maxValleyWaves)||1)'),
           'the Coordinated Attacks window has a Waves per valley selector, 1 to the city\'s Rally Spot armies, saved when it changes'); }
       // The Battle Calculator, raising a barbarian city on a held flat, castle skins, mail attachments, the banner.
+      const simsBefore = G.reports.list(pa).filter(r => r.sim).length, reportsBefore = G.reports.list(pa).length;
       const calc = ask('army.calcBattle', { attacker: { troops: { archer: 3000 }, mt: 10, heroAtt: 80, heroLdr: 60 }, defender: { troops: { militia: 200 }, walls: 3, forts: { trap: 50 } } });
       const none = ask('army.calcBattle', { attacker: { troops: {} }, defender: {} });
       const troopsBefore = city.troops.archer || 0;
       ok(calc.ok === 1 && calc.result === 1 && calc.round >= 1 && calc.defendLostTroop.militia === 200 && none.ok < 0 && (city.troops.archer || 0) === troopsBefore,
         'the Battle Calculator works a battle out with the server\'s engine and changes nothing');
+      { // ... and leaves a battle report, "Simulated Battle", in the Reports window's Other tab (Fox, Dec 3 2026); a lord keeps
+        // his last 20 of them, so his real reports stay.
+        const sim = G.reports.list(pa)[0], other = ask('report.receiveReportList', { reportType: 2, pageNo: 1, pageSize: 10 });
+        for (let i = 0; i < 25; i++) ask('army.calcBattle', { attacker: { troops: { archer: 10 } }, defender: { troops: { militia: 5 } } });
+        const sims = G.reports.list(pa).filter(r => r.sim).length, real = G.reports.list(pa).filter(r => !r.sim).length;
+        ok(sim?.title === 'Simulated Battle' && sim.type === 2 && sim.sim && /<battleReport isAttack="true" isAttackSuccess="true" round="\d+"/.test(sim.content) && /<troopUnit typeId="7" count="3000" lose="\d+"\/>/.test(sim.content)
+          && /<troopUnit typeId="3" count="200" lose="200"\/>/.test(sim.content) && /<troopUnit typeId="14" count="50"/.test(sim.content) && simsBefore === 0
+          && JSON.stringify(other || {}).includes('Simulated Battle') && sims === 20 && real === reportsBefore,
+          `the Rally Spot's calculator leaves a "Simulated Battle" battle report in the Other tab, keeping the last 20 (${sims}), and the lord's other reports stay (${real})`);
+        G.reports.list(pa).splice(0, G.reports.list(pa).length, ...G.reports.list(pa).filter(r => !r.sim));
+      }
       {
         // Fox, Dec 2 2026: "scout reports don't load into the calculator in the rally point. Does the calculator in the
         // rally point function properly using our war calculator?" A scout report's link loads (/report.json's calc, as

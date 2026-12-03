@@ -14,6 +14,7 @@
 //   - the attacker's star set adds life against NPC and Historic Cities only, not a lord's city (vs: 'lord');
 //   - the defenses lost come back by their typeId (14-18), as the client reads them.
 // battlecalc.js fills the defender in from a scout report or the presets as the server fights.
+const { REPORT_TYPE, battleXml } = require('../reports');
 const TECH = { mt: 9, iw: 10, compass: 12, hbr: 13, archery: 14, medicine: 16, engineering: 18 };
 const MAX_WALLS = 10;
 const FORTS = ['trap', 'abatis', 'arrowTower', 'rollingLogs', 'rockfall'];
@@ -51,8 +52,8 @@ module.exports = (game, H) => {
   };
 
   // A battle worked out, for the game's calculator (army.calcBattle) and the public Battle Calculator page
-  // (/calculator, POST /calc.json: pages.js): { err } or the result.
-  game.calcBattle = d => {
+  // (/calculator, POST /calc.json: pages.js): { err } or { out, r } (out: what the calculators show, r: combat's own).
+  const work = d => {
     d = d && typeof d === 'object' ? d : {};
     const def = side(d.defender, true), a = side(d.attacker, false, d.defender?.vs === 'lord');
     if (!a.count) return { err: 'Add some attacker troops.' };
@@ -60,15 +61,29 @@ module.exports = (game, H) => {
     const lost = rows => Object.fromEntries(rows.filter(x => x.lose > 0).map(x => [x.field, x.lose]));
     const fortId = Object.fromEntries(Object.values(game.data.forts || {}).map(f => [f.field, f.id]));
     const fortsLost = rows => Object.fromEntries(rows.filter(x => x.lose > 0).map(x => [fortId[x.field] ?? x.field, x.lose]));
-    return {
+    return { r, out: {
       result: r.attackerWon ? 1 : 0, round: r.round,
       attackLostTroop: lost(r.att), defendLostTroop: lost(r.def.filter(x => !x.fort && x.field !== 'arrowTower')), fortLostTroop: fortsLost(r.def.filter(x => x.fort || x.field === 'arrowTower')),
       appliedHeroAtt: def.hero.atk, appliedHeroInt: def.hero.int, appliedHeroLdr: def.hero.ldr,
-    };
+    } };
+  };
+  game.calcBattle = d => { const w = work(d); return w.err ? w : w.out; };
+  // The Rally Spot's calculator also leaves a battle report in the Reports window's Other tab, titled "Simulated
+  // Battle" (Fox, Dec 3 2026: "also have it generate a battle report titled "simulated battle" that goes into the
+  // other tab of reports"): the battle as a real report shows it, without places, heroes, loot or wounded. A lord
+  // keeps his last 20 of them, so they don't push his real reports out (reports keeps 300 in all).
+  const SIM_KEEP = 20;
+  const simReport = (p, r) => {
+    const units = list => list.map(u => ({ typeId: u.typeId, count: u.count, lose: u.lose }));
+    game.reports.add(p, { type: REPORT_TYPE.OTHER, title: 'Simulated Battle', content: battleXml({ isAttack: true, won: r.attackerWon, round: r.round,
+      attacker: { king: p.name, units: units(r.att) }, defender: { king: 'Simulated defender', units: units(r.def) } }) }).sim = true;
+    const list = game.reports.list(p);
+    for (let i = 0, n = 0; i < list.length; i++) if (list[i].sim && ++n > SIM_KEEP) list.splice(i--, 1);
   };
   H['army.calcBattle'] = (conn, d, cmd) => {
-    const out = game.calcBattle(d);
-    if (out.err) return game.fail(conn, cmd, -1, out.err);
-    game.reply(conn, cmd, out);
+    const w = work(d);
+    if (w.err) return game.fail(conn, cmd, -1, w.err);
+    game.reply(conn, cmd, w.out);
+    if (conn.player) simReport(conn.player, w.r);
   };
 };
