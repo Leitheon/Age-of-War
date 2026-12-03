@@ -925,6 +925,7 @@ class Game {
     // (and the amulets that can't be fast opened, for the Wheel of Fortune: rules.amulets watchSeconds)
     return `window.AOW_WELCOME=${JSON.stringify(b.text)};window.AOW_LINK=${JSON.stringify(b.link)};window.AOW_GOLD_PER_COIN=${Number(this.goldFinishRate?.()) || 0};window.AOW_GOLD_FINISH_OFF=${JSON.stringify(this.goldFinishOff?.() || [])};`
       + `window.AOW_FREE_SPEED_OFF=${JSON.stringify(this.freeSpeedupOff?.() || [])};`
+      + `window.AOW_LINKS=${JSON.stringify((Array.isArray(this.rules.bannerLinks) ? this.rules.bannerLinks : []).filter(l => l && l.label && l.href).map(l => ({ label: String(l.label), href: String(l.href) }))).replace(/</g, '\\u003c')};`
       + `window.AOW_WATCH_AMULETS=${JSON.stringify(Object.keys(this.rules.amulets || {}).filter(id => Number(this.rules.amulets[id]?.watchSeconds) > 0))};`
       + `window.AOW_INN_GOLD=${Number(this.innRefreshGold?.()) || 0};`
       + (this.turnstile?.clientJs() || 'window.aowTurnstile=null;');

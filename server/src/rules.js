@@ -116,6 +116,9 @@ const DEFAULTS = {
   goldPerPopulationAtFullTax: 1,// gold/hour = population * taxRate/100 * this
   coinsPerMinuteOfSpeedup: 0,   // 0: Instant Finish costs what the Guidelines would (items.coinsFor; live); a number: coins a minute
   freeSpeedupSeconds: 300,      // the client offers a free finish under 5 minutes (CommonConstants.FREE_SPEED_TIME_LIMIT)
+  // Links after the Discord invite in the line scrolling across the top of the game (Fox, Dec 3 2026: "a hyperlink to
+  // the heroes webpage, the droptable webpage, and the calculator webpage"; welcome.js, the web client's banner).
+  bannerLinks: [{ label: 'Heroes', href: '/heroes' }, { label: 'Drop Table', href: '/droptable' }, { label: 'Battle Calculator', href: '/calculator' }],
   // Work the free finish under 5 minutes isn't for (build, queue, tech, troop, fort; handlers/webspeed.js): wall
   // defenses (Fox, Dec 3 2026: "players should not be able to speed up wall defences under 5 minutes for free") and
   // troops in training. Their Pay with Gold, where it is on, prices the whole time left. (Troops and wall defenses
@@ -1040,8 +1043,10 @@ const DEFAULTS = {
     'hero.loyalty.5': { valley: [0, 0, 0, 5, 10, 15, 20, 25, 30, 30], npc: [0, 0, 0, 10, 20, 30, 40, 50, 50, 50] },   // Courage Medal
     'hero.loyalty.6': { valley: [0, 0, 0, 0, 5, 10, 15, 20, 25, 30], npc: [0, 0, 0, 0, 10, 20, 30, 40, 50, 50] },     // Wisdom Medal
     'hero.loyalty.7': { valley: [0, 0, 0, 0, 0, 5, 10, 15, 20, 25], npc: [0, 0, 0, 0, 0, 10, 20, 30, 40, 50] },       // Freedom Medal
-    'hero.loyalty.8': { npc: [0, 0, 0, 0, 0, 0, 0, 0, 5, 10], historic: { 12: 15, 14: 20, 16: 25, 18: 30 } },         // Justice Medal
-    'hero.loyalty.9': { npc: [0, 0, 0, 0, 0, 0, 0, 0, 5, 10], historic: { 12: 15, 14: 20, 16: 25, 18: 30 } },         // Nation Medal
+    // (Fox, Dec 3 2026: Justice Medals from NPC 7 at 5%, 10%, 15%, 20% (were 5% and 10% at 9 and 10 only), Nation
+    // Medals at NPC 9 and 10 doubled, The Lost Armor Script at NPC 7-10 doubled)
+    'hero.loyalty.8': { npc: [0, 0, 0, 0, 0, 0, 5, 10, 15, 20], historic: { 12: 15, 14: 20, 16: 25, 18: 30 } },       // Justice Medal
+    'hero.loyalty.9': { npc: [0, 0, 0, 0, 0, 0, 0, 0, 10, 20], historic: { 12: 15, 14: 20, 16: 25, 18: 30 } },        // Nation Medal
     'equipment.tech.upgrade.1': { valley: [2, 4, 6, 8, 10, 12, 14, 16, 18, 20] },                              // Iron Ore
     'equipment.tech.upgrade.2': { valley: [2, 4, 6, 8, 10, 12, 14, 16, 18, 20] },                              // Wood
     'equipment.tech.upgrade.3': { valley: [2, 4, 6, 8, 10, 12, 14, 16, 18, 20] },                              // Crude Gemstone
@@ -1049,7 +1054,7 @@ const DEFAULTS = {
     'equipment.tech.upgrade.4': { valley: [2, 4, 6, 8, 10, 12, 14, 16, 18, 20] },                              // Thoroughbred
     'enhanced.star.1': { valley: [2, 4, 6, 8, 10, 12, 14, 16, 18, 20], npc: [6, 12, 18, 24, 30, 36, 42, 48, 54, 60] },   // Delicate gem
     'enhanced.star.2': { npc: [3, 6, 9, 12, 15, 18, 21, 24, 27, 30] },                                         // Flawless gem
-    'equipment.tech.upgrade.book1': { npc: [0, 0, 0, 0, 0, 10, 15, 20, 25, 30], historic: { 12: 35, 14: 40, 16: 45, 18: 50 } },   // The Lost Armor Script
+    'equipment.tech.upgrade.book1': { npc: [0, 0, 0, 0, 0, 10, 30, 40, 50, 60], historic: { 12: 35, 14: 40, 16: 45, 18: 50 } },   // The Lost Armor Script
     'consume.blueprint.1': { npc: [0, 0, 0, 0, 0, 0, 0, 0, 0, 20], historic: { 12: 25, 14: 30, 16: 35, 18: 40 } },               // Michelangelo's Script
     'player.box.gambling.3': { pvp: 10 },                                                                      // Aries Amulet
     'player.more.castle.1.a': { pvp: 5 },                                                                      // Adv City Teleporter

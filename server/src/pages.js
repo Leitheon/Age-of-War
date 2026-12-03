@@ -7,6 +7,7 @@
 //                        hc (rules a Historic City), or no rumors
 //   /npcs                the NPC page (what's in a place is learned by scouting it)
 //   /droptable           rules.battleDrops, as tables
+//   /calculator          the Battle Calculator (Fox, Dec 3 2026), working battles out with POST /calc.json
 //   /report              the battle report viewer: ?id= from a report's link, else a box to paste one into
 //   /report.json         ?id=: that report (its XML as the game keeps it, the names of the items it turned up)
 //   /gift                ?id=: a gift link (giftlinks.js), with Discord's preview tags; /gift/claim collects it
@@ -131,5 +132,26 @@ module.exports = game => {
     return G.claim(me.p, id, who);
   };
 
-  return { '/gift': giftPage, '/gift/claim': giftClaim, '/report': () => ({ body: template('report.html'), type: HTML }), '/report.json': reportJson, '/calc-presets.json': () => ({ body: JSON.stringify({ presets: battleCalc.presets(game) }), type: JSON_T }), '/heroes': heroesPage, '/heroes.json': heroesJson, '/heroes-status.json': heroesStatus, '/npcs': () => ({ body: template('npcs.html'), type: HTML }), '/droptable': dropPage };
+  // The Battle Calculator page (Fox, Dec 3 2026: a link to "the calculator webpage" in the game's banner): the game's
+  // own calculator (handlers/webcalc.js, game.calcBattle) for anyone, with the presets (/calc-presets.json) and scout
+  // reports (/report.json's calc) the game's Rally Spot calculator loads. Its troops, defenses and names are this
+  // server's.
+  const calcPage = () => {
+    const troops = Object.values(game.data.troops || {}).sort((a, b) => a.id - b.id).map(x => ({ field: x.field, name: String(x.name || x.field).trim() }));
+    const forts = Object.values(game.data.forts || {}).sort((a, b) => a.id - b.id).map(x => ({ id: x.id, field: x.field, name: String(x.name || x.field).trim() }));
+    const data = JSON.stringify({ troops, forts }).replace(/</g, '\\u003c');
+    return { body: fill(template('calculator.html'), { DATA: data }), type: HTML };
+  };
+  // POST /calc.json: one battle, { attacker, defender } as the page sends them; 60 a minute from one address.
+  const calcHits = new Map();
+  const calcJson = (q, body, who = {}) => {
+    const now = Date.now(), ip = who.ip || '?', h = (calcHits.get(ip) || []).filter(at => now - at < 60000);
+    if (h.length >= 60) return { ok: 0, msg: 'Too many battles at once. Wait a minute and try again.' };
+    h.push(now); calcHits.set(ip, h);
+    if (calcHits.size > 5000) for (const [k, v] of calcHits) if (!v.some(at => now - at < 60000)) calcHits.delete(k);
+    let d; try { d = JSON.parse(body || '{}'); } catch (e){ return { ok: 0, msg: "That isn't a battle." }; }
+    const out = game.calcBattle ? game.calcBattle(d) : { err: 'The calculator is off.' };
+    return out.err ? { ok: 0, msg: out.err } : { ok: 1, ...out };
+  };
+  return { '/calculator': calcPage, '/calc.json': calcJson, '/gift': giftPage, '/gift/claim': giftClaim, '/report': () => ({ body: template('report.html'), type: HTML }), '/report.json': reportJson, '/calc-presets.json': () => ({ body: JSON.stringify({ presets: battleCalc.presets(game) }), type: JSON_T }), '/heroes': heroesPage, '/heroes.json': heroesJson, '/heroes-status.json': heroesStatus, '/npcs': () => ({ body: template('npcs.html'), type: HTML }), '/droptable': dropPage };
 };

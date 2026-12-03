@@ -128,6 +128,9 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   Package and the Package for Lords.
 - **E-mail domains**: Grok Bot's addresses (grokbot.com) can't sign up, and banning every account at a domain on the
   Bans tab also refuses new sign-ups from it (and its subdomains) until the tab lets them in again.
+- **Barbarian city drops, Dec 3 2026** (`rules.battleDrops`; 1.7.8, Fox): Justice Medals from NPC 7 up, at 5%, 10%,
+  15% and 20% (were 5% and 10% at NPC 9 and 10 only); Nation Medals at NPC 9 and 10 doubled (10% and 20%); The Lost
+  Armor Script at NPC 7-10 doubled (30%, 40%, 50%, 60%). Historic Cities are as before.
 - **Zodiac amulets** (`rules.amulets`, `rules.battleDrops`): the Virgo, Cancer, Leo and Gemini Amulets spin the
   Wheel of Fortune for 20,000-100,000 food, lumber, stone or iron (by 20,000; 4 times what they gave before 1.1.2),
   found at lakes, grasslands and swamps, forests, deserts and hills; the Aquarius Amulet for 20,000-100,000 of any of
@@ -615,7 +618,19 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
 - **The sign-in screen's pages**: `/heroes` (every historic hero, with DoA's stats from the hero sheet and where each is:
   serving or held by a lord, in a barbarian city of which level (since 1.7.3; never where), or no rumors; only the
   historic heroes since 1.7.2, Fox, Dec 3 2026: its Experience & XP tab is gone), `/npcs` and
-  `/droptable` (the battle drop chances, from `rules.battleDrops`). The pages are in `server/pages/`.
+  `/droptable` (the battle drop chances, from `rules.battleDrops`) and `/calculator` (since 1.7.8, below). The pages
+  are in `server/pages/`.
+- **The Battle Calculator page** (`/calculator`; 1.7.8, Fox, Dec 3 2026): the game's own calculator for anyone, without
+  signing in. Its battles go to POST `/calc.json` (`game.calcBattle`, which the Rally Spot's army.calcBattle uses too;
+  60 a minute from one address); it loads the same presets and scout report links, and keeps the attacker's setup in
+  the browser. Linked from the sign-in screen and from the game's banner.
+- **The banner links the reference pages** (`rules.bannerLinks`; 1.7.8, Fox, Dec 3 2026: "in the scrolling banner at
+  the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
+  the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
+  line scrolling as fast as before.
+- **The Rally Spot's Calculate Battle shows its results** (1.7.8, Fox, Dec 3 2026: "The calculate battle button is
+  not working"): they came out below the window's fold (since 1.7.1 its sides are taller), so it seemed to do
+  nothing; the window now scrolls down to them.
 - **Mayor XP** (`rules.mayorExp`): a city's mayor gains 0.1622 x (food + wood + stone + iron + build seconds) for
   every building level, troop and wall defence the city finishes.
 - **The speed-up window**: **Instant Complete** finishes the work with the cheapest set of the lord's Guidelines (by

@@ -309,6 +309,16 @@ function startHttp(cfg, root, log, pages = {}, faces = null, art = null, perf = 
       try { const r = pages[p](query, body); return send(res, r.ok ? 200 : 400, JSON.stringify(r), 'application/json; charset=utf-8'); }
       catch (e){ log.error(`${p}: ${e.message}`); return send(res, 500, JSON.stringify({ ok: false, msg: 'Server error: ' + e.message }), 'application/json; charset=utf-8'); }
     }
+    // The Battle Calculator page's battles (pages.js calcJson): POST /calc.json, a few KB of JSON, from anyone (it
+    // works a battle out and changes nothing); pages.js keeps an address to 60 a minute.
+    if (p === '/calc.json' && pages[p]){
+      const J = 'application/json; charset=utf-8';
+      if (req.method !== 'POST'){ req.resume(); return send(res, 405, JSON.stringify({ ok: 0, msg: 'Use the Battle Calculator page.' }), J); }
+      const body = await new Promise(done => { let b = ''; req.setEncoding('utf8'); req.on('data', d => { if (b == null) return; b += d; if (b.length > 16000){ b = null; req.destroy(); done(null); } }); req.on('end', () => done(b)); req.on('error', () => done(null)); });
+      if (body == null) return send(res, 413, JSON.stringify({ ok: 0, msg: 'Too much.' }), J);
+      try { return send(res, 200, JSON.stringify(pages[p](query, body, clientOf(req, req.socket?.remoteAddress))), J); }
+      catch (e){ log.error(`${p}: ${e.message}`); return send(res, 500, JSON.stringify({ ok: 0, msg: 'Server error.' }), J); }
+    }
     // Gift links (giftlinks.js): /gift?id= (the page, with Discord's preview tags, and what this browser's lord can do
     // with it) and POST /gift/claim (its Collect button). Both read who is asking: the address, the browser id and the
     // aow_session sign-in cookie. A claim must come from the site's own page (Sec-Fetch-Site / Origin), and the

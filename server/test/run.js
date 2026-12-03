@@ -2401,8 +2401,8 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           && h14 === want(['Justice Medal', 'Nation Medal', 'The Lost Armor Script', "Michelangelo's Script"]) && h13 === names('historic', 12)
           && pvp === want(['Aries Amulet', 'Adv City Teleporter', 'War Teleporter', 'Stygandr’s Tools of the Destroyer']),
           `the drop table: NPC 1 ${n1}; NPC 10 ${n10}; valley 1 ${v1}; valley 10 ${v10}; Historic 14 ${h14}; lords ${pvp}`);
-        // The chances themselves: at NPC 10 a roll of 0.55 finds only what has more than 55% (Delicate gem, 60%);
-        // the achievements' treasure bonus raises them.
+        // The chances themselves: at NPC 10 a roll of 0.55 finds only what has more than 55% (Delicate gem and, since
+        // Fox doubled it on Dec 3 2026, The Lost Armor Script, 60%); the achievements' treasure bonus raises them.
         // Amulets only from their own kinds of valley (Fox, Nov 29 2026): Virgo lakes, grasslands and swamps, Cancer forests,
         // Leo deserts, Gemini hills; Aquarius any valley; Taurus and Pisces NPC cities 5 and up.
         const AMU = id => /Amulet/.test(G.items.name(id)), at = (v, lv = 10) => A.treasure('valley', lv, () => 0, 0, v).filter(f => AMU(f.id)).map(f => G.items.name(f.id)).sort().join(', ');
@@ -2414,8 +2414,9 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         // Coordinated Attacks (automation) find half as much: each thing found is kept half the time (Fox, Nov 29 2026).
         { const many = Array.from({ length: 4000 }, () => ({ id: 'player.box.gambling.1', n: 1 })), kept = A.autoShare({ auto: {} }, many).length, own = A.autoShare({}, many).length;
           ok(kept > 1800 && kept < 2200 && own === 4000, `a Coordinated Attack keeps about half of what it finds (${kept} of 4,000), a lord's own attack all of it`); }
-        ok(names('npc', 10, 0.55) === 'Delicate gem' && names('npc', 10, 0.999) === '' && names('pvp', 0, 0.099) === 'Aries Amulet' && names('pvp', 0, 0.1) === ''
-          && A.treasure('npc', 10, () => 0.59, 10).length === 1 && A.treasure('npc', 10, () => 0.65, 10).length === 1 && A.treasure('npc', 10, () => 0.67, 10).length === 0,
+        ok(names('npc', 10, 0.55) === 'Delicate gem, The Lost Armor Script' && names('npc', 10, 0.999) === '' && names('pvp', 0, 0.099) === 'Aries Amulet' && names('pvp', 0, 0.1) === ''
+          && A.treasure('npc', 10, () => 0.59, 10).length === 2 && A.treasure('npc', 10, () => 0.65, 10).length === 2 && A.treasure('npc', 10, () => 0.67, 10).length === 0
+          && names('npc', 7, 0.04) === names('npc', 7, 0) && /Justice Medal/.test(names('npc', 7, 0.049)) && !/Justice Medal/.test(names('npc', 7, 0.05)) && !/Justice Medal|Nation Medal/.test(names('npc', 6, 0)),
           'each item drops at its own chance from the table, raised by the treasure bonus');
         // Only a won battle that killed at least a tenth of the place's full troops: the waves that wear down a city
         // already emptied find nothing (Fox).
@@ -5524,9 +5525,29 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         && states.includes('barb') && Object.values(status).every(x => !/\(\d+,\d+\)|\d+\s*,\s*\d+/.test(x.t))
         // (a barbarian city's level, not where it is: Fox, Dec 3 2026)
         && Object.values(status).filter(x => x.k === 'barb').every(x => /^In a level ([4-9]|10) barbarian city$/.test(x.t)) && /Barbarian cities/.test(drops) && /Cross Medal/.test(drops) && /<td>10%<\/td>/.test(drops)
+        // (Fox, Dec 3 2026: Justice Medals from NPC 7 at 5-20%, Nation Medals and The Lost Armor Script doubled at the top)
+        && (() => { const npc = drops.slice(drops.indexOf('Barbarian cities'), drops.indexOf('Historic Cities')), row = n => (npc.match(new RegExp(`<tr><td>${n}</td>(.*?)</tr>`)) || [])[1] || '';
+          const cells = n => [...row(n).matchAll(/<td>([^<]*)<\/td>/g)].map(m => m[1]).join(' ');
+          return cells('Justice Medal') === '— — — — — — 5% 10% 15% 20%' && cells('Nation Medal') === '— — — — — — — — 10% 20%' && cells('The Lost Armor Script') === '— — — — — 10% 30% 40% 50% 60%'; })()
         // (sorted by ID too, each card showing it: Fox, Dec 2 2026)
         && html.includes('data-sort="id">ID</button>') && html.includes("sortKey==='id' ? a.id-b.id") && html.includes('class="hid">#'),
         `the Heroes page (sorts by name, ID or a stat; ${heroes.length} heroes, ${states.filter(k => k === 'barb').length} in barbarian cities, none placed), the NPCs page and the Drop Table from this server's data`);
+      {
+        // The Battle Calculator page (Fox, Dec 3 2026: "the calculator webpage", linked in the game's banner with the
+        // Heroes and Drop Table pages): the game's own calculator for anyone, POST /calc.json; and the game window's
+        // Calculate Battle scrolls down to its results (they were below the window's fold).
+        const cp = await get('/calculator'), post = body => new Promise(done => { const rq = http.request({ host: '127.0.0.1', port: PORTS.httpPort, path: '/calc.json', method: 'POST', headers: { 'Content-Type': 'application/json' } }, r => { let b = ''; r.on('data', d => b += d); r.on('end', () => done({ status: r.statusCode, body: b })); }); rq.end(body); });
+        const fightW = await post(JSON.stringify({ attacker: { troops: { ballista: 500 }, archery: 8 }, defender: { troops: { militia: 750, pikemen: 1000 }, forts: { trap: 3750 }, walls: 5, iw: 5, archery: 5, engineering: 5, heroAtt: 44, heroInt: 44, heroLdr: 9999, vs: 'npc' } }));
+        const fw = JSON.parse(fightW.body), empty = JSON.parse((await post('{}')).body), bad = JSON.parse((await post('not json')).body), viaGet = await get('/calc.json');
+        const welcome = String((await get('/welcome')).body);
+        const pub = path.join(__dirname, '..', 'public'), js = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
+        const page = cp.body.toString();
+        ok(cp.status === 200 && /<title>Age of War · Battle Calculator<\/title>/.test(page) && /"field":"ballista"/.test(page) && /"id":14,"field":"trap"/.test(page) && !/\{\{/.test(page)
+          && fw.ok === 1 && (fw.result === 0 || fw.result === 1) && fw.round > 0 && fw.attackLostTroop && empty.ok === 0 && /Add some attacker troops/.test(empty.msg) && bad.ok === 0 && viaGet.status === 405
+          && /window\.AOW_LINKS=\[\{"label":"Heroes","href":"\/heroes"\},\{"label":"Drop Table","href":"\/droptable"\},\{"label":"Battle Calculator","href":"\/calculator"\}\]/.test(welcome)
+          && js.includes('aowBannerLinks().flatMap(') && js.includes('b.scrollTo({top:Math.max(0,z.offsetTop-8),behavior:"smooth"})') && js.includes('href:`${We}/calculator`'),
+          `the Battle Calculator page works battles out with the game's own calculator (${fw.round} rounds), and the game's banner links the Heroes, Drop Table and Battle Calculator pages`);
+      }
       // Portraits: DoA's own (art/heroes/N.png) for the heroes Evony's art doesn't have; "portrait unknown" for one nobody has.
       const unknown = fs.readFileSync(path.join(__dirname, '..', 'public', 'images', 'hero-unknown.png'));
       const [f709, f704, f1] = await Promise.all(['/flash/images/icon/hero/709.png', '/flash/images/icon/hero/704.png', '/flash/images/icon/hero/1.png'].map(get));

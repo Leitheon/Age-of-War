@@ -50,17 +50,25 @@ module.exports = (game, H) => {
     return { troops, forts, mods, hero, count };
   };
 
-  H['army.calcBattle'] = (conn, d, cmd) => {
+  // A battle worked out, for the game's calculator (army.calcBattle) and the public Battle Calculator page
+  // (/calculator, POST /calc.json: pages.js): { err } or the result.
+  game.calcBattle = d => {
+    d = d && typeof d === 'object' ? d : {};
     const def = side(d.defender, true), a = side(d.attacker, false, d.defender?.vs === 'lord');
-    if (!a.count) return game.fail(conn, cmd, -1, 'Add some attacker troops.');
+    if (!a.count) return { err: 'Add some attacker troops.' };
     const r = game.combat.fight({ troops: a.troops, mods: a.mods }, { troops: def.troops, forts: def.forts, mods: def.mods });
     const lost = rows => Object.fromEntries(rows.filter(x => x.lose > 0).map(x => [x.field, x.lose]));
     const fortId = Object.fromEntries(Object.values(game.data.forts || {}).map(f => [f.field, f.id]));
     const fortsLost = rows => Object.fromEntries(rows.filter(x => x.lose > 0).map(x => [fortId[x.field] ?? x.field, x.lose]));
-    game.reply(conn, cmd, {
+    return {
       result: r.attackerWon ? 1 : 0, round: r.round,
       attackLostTroop: lost(r.att), defendLostTroop: lost(r.def.filter(x => !x.fort && x.field !== 'arrowTower')), fortLostTroop: fortsLost(r.def.filter(x => x.fort || x.field === 'arrowTower')),
       appliedHeroAtt: def.hero.atk, appliedHeroInt: def.hero.int, appliedHeroLdr: def.hero.ldr,
-    });
+    };
+  };
+  H['army.calcBattle'] = (conn, d, cmd) => {
+    const out = game.calcBattle(d);
+    if (out.err) return game.fail(conn, cmd, -1, out.err);
+    game.reply(conn, cmd, out);
   };
 };
