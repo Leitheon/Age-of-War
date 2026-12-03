@@ -5549,7 +5549,9 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         ok(cp.status === 200 && /<title>Age of War · Battle Calculator<\/title>/.test(page) && /"field":"ballista"/.test(page) && /"id":14,"field":"trap"/.test(page) && !/\{\{/.test(page)
           && fw.ok === 1 && (fw.result === 0 || fw.result === 1) && fw.round > 0 && fw.attackLostTroop && empty.ok === 0 && /Add some attacker troops/.test(empty.msg) && bad.ok === 0 && viaGet.status === 405
           && /window\.AOW_LINKS=\[\{"label":"Heroes","href":"\/heroes"\},\{"label":"Drop Table","href":"\/droptable"\},\{"label":"Battle Calculator","href":"\/calculator"\}\]/.test(welcome)
-          && navOk && js.includes('aowBannerLinks().flatMap(') && js.includes('b.scrollTo({top:Math.max(0,z.offsetTop-8),behavior:"smooth"})') && js.includes('href:`${We}/calculator`') && !js.includes('/npcs`'),
+          && navOk && js.includes('aowBannerLinks().flatMap(') && js.includes('b.scrollTo({top:Math.max(0,z.offsetTop-8),behavior:"smooth"})') && js.includes('href:`${We}/calculator`') && !js.includes('/npcs`')
+          // (the Town Hall's Production tab has an Overall rate setting all four: Fox, Dec 3 2026)
+          && js.includes('t.jsx("th",{className:"n",children:"Overall"},"aowAll")') && js.includes('l(f=>({...f,food:q,wood:q,stone:q,iron:q}))') && js.includes('aowAllCell(v)]'),
           `the Battle Calculator page works battles out with the game's own calculator (${fw.round} rounds), and the game's banner links the Heroes, Drop Table and Battle Calculator pages`);
       }
       // Portraits: DoA's own (art/heroes/N.png) for the heroes Evony's art doesn't have; "portrait unknown" for one nobody has.

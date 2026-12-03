@@ -628,6 +628,10 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **An Overall production rate in the Town Hall** (1.7.11, Fox, Dec 3 2026: "I want to add the Overall production
+  rate field to make it easier to assign all the values at once", as retail CC2's Production tab has): an Overall
+  column on the Production tab, whose box after Modify Rates sets Food, Wood, Stone and Iron together; it shows the
+  rate they share, or "Mixed" (patch-overall-rate.py).
 - **The Rally Spot's calculator leaves a "Simulated Battle" report** (1.7.9, Fox, Dec 3 2026: "also have it generate a
   battle report titled "simulated battle" that goes into the other tab of reports"): each calculation, as a battle
   report in the Reports window's Other tab (no places, heroes or loot). A lord keeps his last 20 of them, so they
