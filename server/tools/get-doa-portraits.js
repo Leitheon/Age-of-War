@@ -3,7 +3,8 @@
 // art/flash/images/icon/hero/<ID>.png) from DoA's site, into art/heroes/<ID>.png. Nothing already there is
 // replaced. Run it from the server folder: get-doa-portraits.bat, or node tools/get-doa-portraits.js
 // [site ...] (default: https://dominionofages.com and https://dominionofages.com:9443).
-// DoA's site has a portrait at /flash/images/icon/hero/<ID>.png, or by name for a few (Poseidon: poseidon.png).
+// DoA's site has a portrait at /flash/images/icon/hero/<ID>.png. (Poseidon's is 720.png like every other hero's, Fox,
+// Dec 3 2026: DoA's poseidon.png is no longer fetched in its place.)
 const fs = require('fs');
 const path = require('path');
 
@@ -11,7 +12,6 @@ const ROOT = path.join(__dirname, '..');
 const SHEET = path.join(ROOT, 'src', 'data', 'historic-heroes.csv');
 const OUT = path.join(ROOT, 'art', 'heroes');
 const SITES = process.argv.slice(2).length ? process.argv.slice(2) : ['https://dominionofages.com', 'https://dominionofages.com:9443'];
-const BY_NAME = { 720: 'poseidon' };   // (portraits DoA's site has under a name instead of the number)
 const { parseCsv } = require(path.join(ROOT, 'src', 'game', 'historicHeroes.js'));
 
 const real = f => { try { const s = fs.statSync(f); return s.isFile() && s.size >= 100; } catch (e){ return false; } };
@@ -39,7 +39,7 @@ async function grab(url){
   fs.mkdirSync(OUT, { recursive: true });
   const got = [], missing = [];
   for (const h of want){
-    const files = [`${h.id}.png`, ...(BY_NAME[h.id] ? [`${BY_NAME[h.id]}.png`] : [])];
+    const files = [`${h.id}.png`];
     let b = null, from = '';
     for (const site of SITES) for (const f of files){
       if (b) break;

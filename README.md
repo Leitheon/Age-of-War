@@ -329,7 +329,7 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   `art/heroes/`); otherwise a "portrait unknown" picture. DoA's and the unknown one are never kept by browsers, so
   an Evony original shows as soon as the server has it. For a hero with no portrait at all, put `<ID>.png` in
   `art/heroes/`. `server/get-doa-portraits.bat` downloads DoA's portraits, from DoA's site, for every hero that has
-  none here (the heroes DoA added are at `/flash/images/icon/hero/<ID>.png` there, Poseidon at `poseidon.png`).
+  none here (the heroes DoA added are at `/flash/images/icon/hero/<ID>.png` there; Poseidon is `720.png` like the rest).
 - **The shop** leaves out the items in `rules.webShop.hidden` (76 of them: Speakers, Rituals of Pact, Truce
   Agreements, Publicity Ambassadors, keys and lockboxes, holiday chests...) and won't sell them; they still work
   wherever else they turn up.
