@@ -91,8 +91,6 @@ class NpcLogic {
     db.npc = db.npc || {};
     const full = { ...this.full(tile, now), loyalty: this.topLoyalty(tile) }, s = db.npc[tile.id];
     if (!s) return { ...full, fresh: true };
-    // Everything is full again after the daily reset (the wiki: NPCs refill after server maintenance).
-    if (this.day(s.hitAt) < this.day(now)){ delete db.npc[tile.id]; return { ...full, fresh: true }; }
     const secs = Math.max(0, (now - s.hitAt) / 1000 * this.speed), slow = Math.min(1, secs / (this.rules.npcRecoverHours * 3600));
     const grow = (cur, max, rate) => {
       const out = {};
@@ -107,6 +105,12 @@ class NpcLogic {
     const forts = grow(s.forts, full.forts, (c, m) => c + m * perHour * secs / 3600);
     const res = full.res ? grow(s.res, full.res, (c, m) => c + (m - c) * slow) : null;
     if (res) for (const k of Object.keys(full.res)) res[k] = Math.min(res[k], full.res[k]);   // (no more than it can hold now)
+    // Everything is full again after the daily reset (the wiki: NPCs refill after server maintenance), but its stores,
+    // which take rules.npcRecoverHours from the attack that emptied them all the same (Fox, Dec 3 2026).
+    if (this.day(s.hitAt) < this.day(now)){
+      if (!res || Object.keys(full.res).every(k => res[k] >= full.res[k])){ delete db.npc[tile.id]; return { ...full, fresh: true }; }
+      return { ...full, res };
+    }
     // Loyalty climbs back a point every rules.npcConquest.recoverSeconds.
     const loyalty = full.loyalty == null ? null : Math.min(full.loyalty, (s.loyalty ?? full.loyalty) + secs / (this.rules.npcConquest?.recoverSeconds || 180));
     const whole = obj => Object.entries(obj.max || {}).every(([k, m]) => (obj.cur[k] || 0) >= m);

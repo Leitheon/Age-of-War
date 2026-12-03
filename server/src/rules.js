@@ -446,7 +446,11 @@ const DEFAULTS = {
   // Evony's, 5,500 to 150,000). A Historic City's stores are NPC 10's (historicGarrison.storesFactor): 50,000. Stores
   // above it, from before, drop to it. npcGoldFactor (a share of npcLevels' gold) stands in for a level not listed.
   npcGold: { 1: 5000, 2: 10000, 3: 15000, 4: 20000, 5: 25000, 6: 30000, 7: 35000, 8: 40000, 9: 45000, 10: 50000 },
-  npcRecoverHours: 8,              // a beaten NPC city or valley regains its stores over this long (game time; the wiki: 8 hours).
+  // A beaten NPC city (or Historic City) regains its stores over this long, game time, whatever beat it: a lord's own
+  // attack, No Capture or a Coordinated Attack, and the daily reset doesn't hurry them (Fox, Dec 3 2026: "regardless
+  // of method, it should always take 1 hour for the resources in an npc city to fully regenerate"; the wiki: 8 hours).
+  // Troops come back within the hour and defenses as rules.npcFortRegen says.
+  npcRecoverHours: 1,
                                    // Troops and defenses come back within an hour, and everything is full again after the daily reset.
   // Garrisons.
   // NPC cities 1-10: Evony's real troops, defenses and stores (Fox's tables, Oct 2026; NPC 6 pikemen and NPC 9

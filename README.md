@@ -153,8 +153,8 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
 - **Coordinated Attacks** leave a valley or NPC city they beat with its troops and defenses full again for the next
   wave, as No Capture does; they still take valleys and, at 0 loyalty, NPC cities. Since 1.7.12 an NPC city's goods
   are left as looted, growing back over `rules.npcRecoverHours` as after any attack (Fox, Dec 3 2026: "when
-  autofarming NPC cities, the troops should respawn instantly, but the resources should not"). No Capture still
-  refills its goods too.
+  autofarming NPC cities, the troops should respawn instantly, but the resources should not"), and since 1.7.13 No
+  Capture's are too.
 - **Giving up a valley** (or a flat) leaves it at full strength at once, not with the garrison the battle that took it
   left.
 - **Research in every city**: each city's Academy researches on its own, so cities research different topics at the
@@ -279,6 +279,10 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   5,500 to 150,000): NPC 1 5,000 ... NPC 10 50,000, and a Historic City the same as an NPC 10 (its stores are NPC
   10's). The rest of their stores are Evony's (`rules.npcLevels`), and a city still holding more gold from before has
   only the new most.
+- **An NPC city's stores take an hour to grow back** (`rules.npcRecoverHours`; 1.7.13, Fox, Dec 3 2026: "regardless
+  of method, it should always take 1 hour for the resources in an npc city to fully regenerate"; 8 hours before):
+  evenly over an hour of game time from the attack that looted them, whether a lord's own attack, No Capture (at 0
+  loyalty too) or a Coordinated Attack. The daily reset fills its troops and defenses but leaves its stores growing.
 - **Historic heroes wait only in NPC cities of level 4 to 10** (`rules.historicHeroes.npcLevels`; 1 to 10 before
   1.2.1, 7 to 10 from 1.2.1 to 1.3.1); a free hero in a lower one moves when the server starts.
 - **Field workers** (`rules.fieldWorkersPerLevel`, 50): every resource field needs 50 workers a level whatever its kind
@@ -656,8 +660,10 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   has no empty spot to build them on. **Full Demolish** (Dynamite) takes a whole building down
   (`rules.dynamiteFullDemolish`).
 - **No Capture** (the march window's box), against the game only (no lord's city, valley or flat): a won attack takes
-  the loot but no valley, flat or city, and the target is full again for the next wave. An NPC city's loyalty still falls; at 0 it isn't taken, its hero (a historic hero
-  with the portrait in hand) is a prisoner in the attacking city's Feasting Hall, and the city starts afresh.
+  the loot but no valley, flat or city, and the target's troops and defenses are full again for the next wave (its
+  stores grow back over an hour, since 1.7.13). An NPC city's loyalty still falls; at 0 it isn't taken, its hero (a
+  historic hero with the portrait in hand) is a prisoner in the attacking city's Feasting Hall, and the city starts
+  afresh but for its stores.
 - **The Battle Calculator**, **Build NPC** on a held flat (`rules.buildNpc.enabled`), **castle skins**, **mail
   attachments**, **alliance banner colours**, **Abandon Loyalty**, and the Reports window's filters and flags.
 - **The Battle Calculator fights as the server does** (1.7.1, Fox, Dec 2 2026: "scout reports don't load into the

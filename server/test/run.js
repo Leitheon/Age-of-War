@@ -1352,8 +1352,8 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         // cities, the troops should respawn instantly, but the resources should not")
         const looted = Object.keys(full2.res).filter(k => (st2?.res?.[k] ?? full2.res[k]) < full2.res[k]);
         ok(ra.ok === 1 && !!arm && JSON.stringify(st2?.troops) === JSON.stringify(full2.troops) && JSON.stringify(st2?.forts) === JSON.stringify(full2.forts) && Math.floor(st2.loyalty) < loy0 && looted.length > 0
-          && JSON.stringify(st.res) === JSON.stringify(full.res),
-          `a Coordinated Attack leaves the NPC city it beat with its troops and defenses full again, as No Capture does (loyalty ${loy0} to ${Math.floor(st2?.loyalty)}), but its goods as looted (${looted.join(', ')}; No Capture still refills them)` + (ra.ok === 1 ? '' : ': ' + ra.errorMsg)); }
+          && Object.keys(full.res).some(k => (st.res?.[k] ?? full.res[k]) < full.res[k]),
+          `a Coordinated Attack leaves the NPC city it beat with its troops and defenses full again, as No Capture does (loyalty ${loy0} to ${Math.floor(st2?.loyalty)}), but its goods as looted (${looted.join(', ')}), as No Capture does too (Fox, Dec 3 2026)` + (ra.ok === 1 ? '' : ': ' + ra.errorMsg)); }
       // ...but not against a lord (PvP): a flat another lord holds is taken as usual.
       { const owner = G.createPlayer({ name: 'FlatOwner' }, { userName: 'FlatOwner' }), oc = G.castlesOf(owner)[0], ft = world.tileAt(srv.store, flat);
         db.tiles[flat] = { type: ft.type, level: ft.level, ownerCastle: oc.id }; oc.valleys = [...(oc.valleys || []), flat];
@@ -1417,9 +1417,13 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       city.buildings[fhPlot] = { typeId: 27, level: 10, status: 0, startTime: 0, endTime: 0 };
       const e3 = await hitNC(other), r3 = await lastReport();
       const pris = G.heroes.list(city).filter(h => h.status === 4);
-      ok(!e3 && me.castles.length === cities0 && world.tileAt(srv.store, other).type === world.T.NPC && !db.npc[other] && r3?.title === 'Attack Reports'
+      // (afresh but for its goods, which grow back over an hour as after any attack: Fox, Dec 3 2026)
+      const ot = world.tileAt(srv.store, other), s3 = db.npc[other], f3 = G.npc.full(ot, Date.now());
+      ok(!e3 && me.castles.length === cities0 && ot.type === world.T.NPC && r3?.title === 'Attack Reports'
+        && JSON.stringify(s3?.troops) === JSON.stringify(f3.troops) && JSON.stringify(s3?.forts) === JSON.stringify(f3.forts) && s3?.loyalty === G.npc.topLoyalty(ot)
+        && Object.keys(f3.res).some(k => (s3?.res?.[k] ?? f3.res[k]) < f3.res[k])
         && pris.length === pris0 + 1 && pris.some(h => h.name.startsWith(oh.name)) && (me.reports || []).some(x => x.title.startsWith(oh.name) && /captured/.test(x.title)),
-        `No Capture at loyalty 0: the city isn't taken, its hero (${oh?.name}) is a prisoner in the attacking city's Feasting Hall, and the city starts afresh` + (e3 ? ': ' + e3 : ''));
+        `No Capture at loyalty 0: the city isn't taken, its hero (${oh?.name}) is a prisoner in the attacking city's Feasting Hall, and the city starts afresh but for its goods (as looted)` + (e3 ? ': ' + e3 : ''));
       city.heroes = G.heroes.list(city).filter(h => !pris.includes(h) || pris.indexOf(h) < pris0); delete city.buildings[fhPlot]; if (fhWas) city.buildings[fhPlot] = fhWas;   // (as it was for the tests after)
     }
     // At 0, with Caesar's quest and portrait: the city is ours and Caesar is captured.
@@ -2445,6 +2449,20 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         const refilled = G.npc.state(db, tile, now).fresh === true;
         db.npc[tile.id] = { troops: { militia: 1 }, forts: {}, res: { food: 0, wood: 0, stone: 0, iron: 0, gold: 0 }, hitAt: now - 1000 };
         const notYet = !G.npc.state(db, tile, now).fresh;
+        // An NPC city's goods take an hour of game time to grow back, whatever emptied them, and the daily reset doesn't
+        // hurry them (Fox, Dec 3 2026: "regardless of method, it should always take 1 hour for the resources in an npc
+        // city to fully regenerate"); its troops and defenses are full again at the reset.
+        const sp = G.npc.speed; G.npc.speed = 1;
+        const t5 = { id: 987655, type: world.T.NPC, level: 5 }, f5 = G.npc.full(t5, now), empty = { food: 0, wood: 0, stone: 0, iron: 0, gold: 0 };
+        const at = (hitAt, when) => { db.npc[t5.id] = { troops: { militia: 1 }, forts: {}, res: { ...empty }, hitAt }; return G.npc.state(db, t5, when); };
+        const rst = (G.npc.day(now) + 1) * 86400000 + (G.rules.dailyResetHourUTC || 0) * 3600000;   // (the next daily reset)
+        const half = at(rst - 7200000, rst - 7200000 + 1800000), whole = at(rst - 7200000, rst - 7200000 + 3600000);
+        const overReset = at(rst - 600000, rst + 600000), afterReset = at(rst - 600000, rst - 600000 + 3600000);
+        G.npc.speed = sp; delete db.npc[t5.id];
+        const near = (a, b) => Math.abs(a - b) <= 1;
+        ok(G.rules.npcRecoverHours === 1 && near(half.res.food, f5.res.food / 2) && near(half.res.gold, f5.res.gold / 2) && !half.fresh && whole.fresh === true
+          && !overReset.fresh && JSON.stringify(overReset.troops) === JSON.stringify(f5.troops) && near(overReset.res.food, f5.res.food / 3) && afterReset.fresh === true,
+          `an NPC city's goods take an hour to grow back (half in 30 minutes: ${half.res.food.toLocaleString('en-US')} of ${f5.res.food.toLocaleString('en-US')} food), the daily reset fills its troops but not its goods (${overReset.res.food.toLocaleString('en-US')} food 10 minutes after it)`);
         ok(rs.techs.some(t => t.id === 13 && t.level === 2) && Math.round(prot10) === Math.round(10000 * Math.pow(1.1, 10)) && transporter === 6 && (refilled || G.npc.day(now - 86400000) === G.npc.day(now)) && notYet,
           'Relief Station 2 needs Horseback Riding 2; Stockpile 10 protects 1.1^10 times as much; Transporters need Barracks 6; NPC cities are full again after the daily reset');
       }

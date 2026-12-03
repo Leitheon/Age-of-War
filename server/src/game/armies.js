@@ -664,10 +664,11 @@ class ArmyLogic {
     // fought for as usual.
     const noCap = !!a.noCapture && !dc && !tile.ownerCastle;
     // Coordinated Attacks (automation) leave a valley or NPC city they beat as No Capture does: troops and defenses
-    // full again for the next wave (Fox, Nov 29 2026). Its goods are not (Fox, Dec 3 2026: "when autofarming NPC
-    // cities, the troops should respawn instantly, but the resources should not"): what was looted grows back as after
-    // any attack (rules.npcRecoverHours). They still take a valley (given up at once with Auto Abandon Valley) and an
-    // NPC city at 0 loyalty, as a lord's own attack does.
+    // full again for the next wave (Fox, Nov 29 2026). Its goods are not, either way (Fox, Dec 3 2026: "when
+    // autofarming NPC cities, the troops should respawn instantly, but the resources should not"; "regardless of
+    // method, it should always take 1 hour for the resources in an npc city to fully regenerate"): what was looted
+    // grows back over rules.npcRecoverHours, as after any attack. They still take a valley (given up at once with Auto
+    // Abandon Valley) and an NPC city at 0 loyalty, as a lord's own attack does.
     const refresh = (noCap || !!a.auto) && !dc && !tile.ownerCastle;
     // Loot and valley capture.
     let loot = null, captured = false, full = 0;
@@ -715,11 +716,12 @@ class ArmyLogic {
       }
     }
     if (dc){ dc.troops = cityLeft; dc.forts = fortsAfter; g.pushTroops(dc); g.pushResources(dc); g.push(dp.id, 'server.FortificationsUpdate', { castleId: dc.id, fortification: g.beans.forts(dc) }); }
-    // (No Capture: troops, defenses and goods full again for the next wave, its loyalty as the attack left it; at 0,
-    // all of it afresh)
+    // (No Capture: troops and defenses full again for the next wave, its loyalty as the attack left it; at 0, those and
+    // its loyalty afresh. Its goods as looted, growing back over rules.npcRecoverHours.)
     else if (refresh && r.attackerWon && !conquest?.city){
-      if (conquest?.freed){ if (this.db.npc) delete this.db.npc[tile.id]; }
-      else { const f = g.npc.full(tile, now); g.npc.save(this.db, tile, { ...npcState, troops: f.troops, forts: f.forts, res: a.auto && npcState.res ? npcState.res : f.res }, now); }
+      const f = g.npc.full(tile, now), kept = npcState.res || f.res;
+      if (conquest?.freed) g.npc.save(this.db, tile, { troops: f.troops, forts: f.forts, res: kept, ruler: f.ruler, loyalty: g.npc.topLoyalty(tile) }, now);
+      else g.npc.save(this.db, tile, { ...npcState, troops: f.troops, forts: f.forts, res: kept }, now);
     }
     else if (!conquest?.city){ npcState.troops = r.defLeft; npcState.forts = fortsAfter; g.npc.save(this.db, tile, npcState, now); }
     // A city a lord holds (Fox: his Historic City; since 1.7.0 any city, rules.npcConquest.lordsCities): won attacks
@@ -1038,7 +1040,7 @@ class ArmyLogic {
   }
   // An NPC city at loyalty 0 under a No Capture attack (Fox): not taken. Its hero, a historic hero (with the
   // portrait, as when it's taken) or its own, is a prisoner in the attacking city's Feasting Hall, if it has a seat;
-  // the city then starts afresh (the caller clears its state).
+  // the city then starts afresh but for its stores, which grow back as after any attack (the caller saves it).
   zeroNoCapture(p, c, tile, npcHero, now){
     const g = this.g;
     const seize = tmpl => { const h = c && g.heroes.seize(c, tmpl, () => g.store.id()); return h ? { hero: h, castle: c } : null; };
