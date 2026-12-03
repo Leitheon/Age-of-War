@@ -1441,14 +1441,22 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           for (const c of [o1, o2]) for (const id of [...c.valleys]) G.armies.giveUp(c, id); }
         v1.valleys = v1.valleys.filter(v => v > 1000); v2.valleys = v2.valleys.filter(v => v > 1000);
         for (const t of [free[0], free[1]]) A.giveUp(v1.valleys.includes(t.id) ? v1 : v2, t.id); }
-      // At the cap, a won attack takes no valley and its report says why.
-      { const keep = [...city.valleys], cap = G.armies.valleyCap(me);
-        city.valleys.push(...Array.from({ length: Math.max(0, cap - G.armies.valleysHeld(me)) }, (_, i) => i + 1));
-        city.troops.lightCavalry = 10000; if (db.npc) delete db.npc[flat];
-        const rc = await c.call('army.newArmy', { castleId: city.id, newArmyBean: { missionType: 5, heroId: hero.id, targetPoint: flat, troops: { lightCavalry: 10000 }, resource: {}, restTime: 0 } });
+      // At the cap, a won attack takes no valley and its report says why (a valley: flats don't count, since 1.8.0).
+      { const keep = [...city.valleys], cap = G.armies.valleyCap(me), { VALLEY_RES } = require('../src/game/armies');
+        let vt2 = null;
+        for (let d = 1; d < 30 && vt2 == null; d++) for (let dy = -d; dy <= d && vt2 == null; dy++) for (let dx = -d; dx <= d && vt2 == null; dx++){
+          const id = world.idOf(cx + dx, cy + dy), tt = world.tileAt(srv.store, id);
+          if (VALLEY_RES[tt.type] && !db.tiles[id] && tt.level <= 3) vt2 = id;   // (a level the test army is sure to beat)
+        }
+        const fakes = Array.from({ length: Math.max(0, cap - G.armies.valleysHeld(me)) }, (_, i) => i + 1);
+        for (const id of fakes) db.tiles[id] = { type: 1, level: 1, ownerCastle: city.id };
+        city.valleys.push(...fakes);
+        city.troops.lightCavalry = 10000; if (db.npc) delete db.npc[vt2];
+        const rc = await c.call('army.newArmy', { castleId: city.id, newArmyBean: { missionType: 5, heroId: hero.id, targetPoint: vt2, troops: { lightCavalry: 10000 }, resource: {}, restTime: 0 } });
         for (let i = 0; i < 200 && Object.values(db.armies).some(a => a.playerId === me.id); i++) await new Promise(res => setTimeout(res, 100));
-        const rp = await lastReport(), took = city.valleys.includes(flat);
-        city.valleys = keep;
+        const rp = await lastReport(), took = city.valleys.includes(vt2);
+        city.valleys = keep; for (const id of fakes) delete db.tiles[id];
+        if (took) G.armies.giveUp(city, vt2);
         ok(rc.ok === 1 && !took && /isAttackSuccess="true"/.test(rp?.content || '') && new RegExp(`seizeProblem="You already hold ${cap.toLocaleString('en-US')} valleys, the most your title allows`).test(rp?.content || ''),
           `a lord with all the valleys his title allows (${cap}) wins but takes none, and the report says so` + (rc.ok === 1 ? ` (${rp?.title}: ${/seizeProblem="[^"]*"/.exec(rp?.content || '')?.[0] || /isAttackSuccess="\w+"/.exec(rp?.content || '')?.[0]})` : ': ' + rc.errorMsg)); }
       // At loyalty 0 the city isn't taken: its hero is a prisoner in the attacking city, and the city starts afresh.
@@ -5828,13 +5836,13 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       { const D = 86400000, t0 = Date.now(), hid = [...G.hh.byField.values()][0], hs = G.db.hh[hid], was = hs.fieldId, alloc0 = JSON.stringify(hs.alloc);
         G.hh.byField.delete(was); hs.fieldId = flat.id; G.hh.byField.set(flat.id, hid);
         const early = G.armies.revertRaised(t0 + 6 * D), stillNpc = world.tileAt(G.store, flat.id).type === world.T.NPC;
-        const back = G.armies.revertRaised(t0 + 7 * D + 60000), bt = world.tileAt(G.store, flat.id), rep = G.reports.list(pa).find(r => /is yours again/.test(r.title));
+        const back = G.armies.revertRaised(t0 + 7 * D + 60000), bt = world.tileAt(G.store, flat.id), rep = G.reports.list(pa).find(r => /is yours again/.test(r.title)), heldAgain = city.valleys.includes(flat.id);
         const again = ask('city.buildNpc', { fieldId: flat.id, level: 5 }), at = world.tileAt(G.store, flat.id);
         // (one changed since, here as the admin page would, stays as it is)
         G.db.tiles[flat.id] = { type: world.T.NPC, level: 5 };
         const kept = G.armies.revertRaised(t0 + 30 * D), stays = world.tileAt(G.store, flat.id).type === world.T.NPC && !G.db.raisedNpc?.[flat.id];
         ok(/In 7 days it turns back into your flat\./.test(raised.note || '') && raised.revertAt >= t0 + 7 * D - 5000 && early === 0 && stillNpc
-          && back === 1 && bt.type === world.T.FLAT && bt.level === flat.t.level && bt.ownerCastle === city.id && city.valleys.includes(flat.id) && rep && !G.db.raisedNpc?.[flat.id]
+          && back === 1 && bt.type === world.T.FLAT && bt.level === flat.t.level && bt.ownerCastle === city.id && heldAgain && rep && !G.db.raisedNpc?.[flat.id]
           && G.db.hh[hid].fieldId != null && G.db.hh[hid].fieldId !== flat.id && JSON.stringify(G.db.hh[hid].alloc) === alloc0 && !G.hh.byField.has(flat.id)
           && again.ok === 1 && at.type === world.T.NPC && at.level === 5 && kept === 0 && stays,
           `a raised barbarian city turns back into its lord's flat after 7 days (not after 6), with a report ("${rep?.title}"), and can be raised again; its wild hero moves on`);
