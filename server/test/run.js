@@ -5490,7 +5490,9 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       ok([hp, hj, hs, np, dp].every(r => r.status === 200) && heroes.length > 600 && heroes.every(h => h.id && h.name && Number.isFinite(h.attack))
         // (historic heroes only: Fox, Dec 3 2026, its Experience & XP tab gone)
         && /<title>Age of War · Historic Heroes<\/title>/.test(html) && !/Experience|Mayor XP|panel-xp|<table/.test(html) && !/\{\{|Dominion/.test(html + np.body + drops)
-        && states.includes('barb') && Object.values(status).every(x => !/\(\d+,\d+\)/.test(x.t)) && /Barbarian cities/.test(drops) && /Cross Medal/.test(drops) && /<td>10%<\/td>/.test(drops)
+        && states.includes('barb') && Object.values(status).every(x => !/\(\d+,\d+\)|\d+\s*,\s*\d+/.test(x.t))
+        // (a barbarian city's level, not where it is: Fox, Dec 3 2026)
+        && Object.values(status).filter(x => x.k === 'barb').every(x => /^In a level ([4-9]|10) barbarian city$/.test(x.t)) && /Barbarian cities/.test(drops) && /Cross Medal/.test(drops) && /<td>10%<\/td>/.test(drops)
         // (sorted by ID too, each card showing it: Fox, Dec 2 2026)
         && html.includes('data-sort="id">ID</button>') && html.includes("sortKey==='id' ? a.id-b.id") && html.includes('class="hid">#'),
         `the Heroes page (sorts by name, ID or a stat; ${heroes.length} heroes, ${states.filter(k => k === 'barb').length} in barbarian cities, none placed), the NPCs page and the Drop Table from this server's data`);

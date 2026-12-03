@@ -3,8 +3,8 @@
 // their numbers from this server's own rules and data:
 //   /heroes              Historic Heroes (its list from /heroes.json and /heroes-status.json)
 //   /heroes.json         every historic hero: id, name, leadership, attack, politics, intelligence, bio
-//   /heroes-status.json  { id: { k, t } }: owned (hired or held), barb (in a barbarian city), hc (rules a Historic
-//                        City), or no rumors
+//   /heroes-status.json  { id: { k, t } }: owned (hired or held), barb (in a barbarian city: its level, not where),
+//                        hc (rules a Historic City), or no rumors
 //   /npcs                the NPC page (what's in a place is learned by scouting it)
 //   /droptable           rules.battleDrops, as tables
 //   /report              the battle report viewer: ?id= from a report's link, else a box to paste one into
@@ -43,7 +43,11 @@ module.exports = game => {
       if (s.status === 'hired' || s.status === 'seized'){
         const c = game.db.castles[s.castleId], p = c && game.db.players[c.playerId];
         out[h.id] = { k: 'owned', t: p ? `${s.status === 'hired' ? 'Serving' : 'Held by'} ${p.name}` : 'Owned' };
-      } else if (s.status === 'free' && s.fieldId != null) out[h.id] = { k: 'barb', t: 'In a barbarian city' };
+      } else if (s.status === 'free' && s.fieldId != null){
+        // (the barbarian city's level, never where it is: Fox, Dec 3 2026)
+        const lv = world.tileAt(game.store, s.fieldId)?.level;
+        out[h.id] = { k: 'barb', t: lv ? `In a level ${lv} barbarian city` : 'In a barbarian city' };
+      }
       // (a Historic City's ruler, rules.historic.rulers: while a lord holds the city, it waits to rule it again)
       else if (s.status === 'ruler'){ const hc = world.historicAt(s.fieldId); out[h.id] = { k: 'hc', t: `Rules ${hc?.name}` }; }
       else if (s.status === 'bound'){ const c = game.db.castles[s.castleId], p = c && game.db.players[c.playerId]; out[h.id] = { k: 'owned', t: `Rules ${c?.name || 'his city'}${p ? ` for ${p.name}` : ''}` }; }

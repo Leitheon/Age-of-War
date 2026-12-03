@@ -603,8 +603,8 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
 - **Chat**: World and Alliance chat of the last 48 hours (`rules.chat.historyHours`) is kept through restarts and
   shown on signing in. **Flags** take up to 4 characters (`rules.flagLength`).
 - **The sign-in screen's pages**: `/heroes` (every historic hero, with DoA's stats from the hero sheet and where each is:
-  serving or held by a lord, in a barbarian city, or no rumors; only the historic heroes since 1.7.2, Fox, Dec 3 2026:
-  its Experience & XP tab is gone), `/npcs` and
+  serving or held by a lord, in a barbarian city of which level (since 1.7.3; never where), or no rumors; only the
+  historic heroes since 1.7.2, Fox, Dec 3 2026: its Experience & XP tab is gone), `/npcs` and
   `/droptable` (the battle drop chances, from `rules.battleDrops`). The pages are in `server/pages/`.
 - **Mayor XP** (`rules.mayorExp`): a city's mayor gains 0.1622 x (food + wood + stone + iron + build seconds) for
   every building level, troop and wall defence the city finishes.
