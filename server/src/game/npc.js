@@ -65,18 +65,20 @@ class NpcLogic {
         troops[k] = (troops[k] || 0) + m;
       });
       const r = this.rules.npcLevels[10][2];
-      return { troops, forts, res: { food: r[0] * f, wood: r[1] * f, stone: r[2] * f, iron: r[3] * f, gold: r[4] * f }, ruler: this.ruler(tile) };
+      return { troops, forts, res: { food: r[0] * f, wood: r[1] * f, stone: r[2] * f, iron: r[3] * f, gold: this.gold(r[4] * f) }, ruler: this.ruler(tile) };
     }
     if (tile.type === world.T.NPC){
       const [t, f, r] = this.rules.npcLevels[Math.max(1, Math.min(10, tile.level))];
       const pick = (fields, v) => Object.fromEntries(fields.map((k, i) => [k, v[i] || 0]).filter(([, n]) => n > 0));
       return { troops: pick(['militia', 'pikemen', 'swordsmen', 'archer', 'lightCavalry'], t),
         forts: pick(['trap', 'abatis', 'arrowTower', 'rollingLogs', 'rockfall'], f),
-        res: { food: r[0], wood: r[1], stone: r[2], iron: r[3], gold: r[4] } };
+        res: { food: r[0], wood: r[1], stone: r[2], iron: r[3], gold: this.gold(r[4]) } };
     }
     // Valleys and flats (live, a level 2 flat held 51 warriors and 17 pikemen).
     return { troops: this.valley(tile.level || 1, tile.id || 0, this.day(now)), forts: {}, res: null };
   }
+  // An NPC city's gold: npcLevels' (Evony's) times rules.npcGoldFactor (Fox, Dec 3 2026: 90% less).
+  gold(n){ return Math.round(n * (this.rules.npcGoldFactor ?? 1)); }
   // Current state of a place. Troops and defenses grow back at 1/3600 of full strength per second of game time
   // (dxcalc; Fox's 27 live attacks on an NPC 8 agree to within a few percent), so a wiped-out NPC is whole again
   // within an hour; stores grow back evenly over rules.npcRecoverHours. A Historic City's defenses come back far
@@ -100,6 +102,7 @@ class NpcLogic {
     const fr = this.rules.npcFortRegen || {}, perHour = tile.historic ? fr.historicPerHour ?? 0.1 : fr.perHour ?? 1;
     const forts = grow(s.forts, full.forts, (c, m) => c + m * perHour * secs / 3600);
     const res = full.res ? grow(s.res, full.res, (c, m) => c + (m - c) * slow) : null;
+    if (res) for (const k of Object.keys(full.res)) res[k] = Math.min(res[k], full.res[k]);   // (no more than it can hold now)
     // Loyalty climbs back a point every rules.npcConquest.recoverSeconds.
     const loyalty = full.loyalty == null ? null : Math.min(full.loyalty, (s.loyalty ?? full.loyalty) + secs / (this.rules.npcConquest?.recoverSeconds || 180));
     const whole = obj => Object.entries(obj.max || {}).every(([k, m]) => (obj.cur[k] || 0) >= m);

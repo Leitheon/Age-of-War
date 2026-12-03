@@ -844,8 +844,11 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       ok(fixed && seen.size === 2, 'level 16 and 18 Historic Cities always have Cataphracts and Catapults; their swordsmen and pikemen still alternate');
     }
     const npc10 = srv.game.npc.full({ type: 12, level: 10 }), npc5 = srv.game.npc.full({ type: 12, level: 5 });
-    ok(npc10.troops.militia === 400000 && npc10.forts.arrowTower === 3666 && npc10.res.food === 19000000 && npc5.troops.pikemen === 1000 && npc5.res.gold === 450000,
-      'NPC cities use Evony\'s real garrisons and stores');
+    ok(npc10.troops.militia === 400000 && npc10.forts.arrowTower === 3666 && npc10.res.food === 19000000 && npc5.troops.pikemen === 1000 && npc5.res.gold === 45000 && npc10.res.gold === 150000 && srv.game.npc.full({ type: 12, level: 1 }).res.gold === 5500
+      // (gold 90% less: Fox, Dec 3 2026, rules.npcGoldFactor; a city still holding more from before has only the new most)
+      && (() => { const db = { npc: { 777: { troops: { militia: 1 }, forts: {}, res: { food: 1, wood: 1, stone: 1, iron: 1, gold: 1000000 }, hitAt: Date.now() - 1000 } } };
+        return srv.game.npc.state(db, { id: 777, type: 12, level: 5 }, Date.now()).res.gold === 45000; })(),
+      'NPC cities use Evony\'s real garrisons and stores, with a tenth of the gold (NPC 1 5,500 ... NPC 10 150,000)');
 
     // ---------- heroes ----------
     {
@@ -2491,7 +2494,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         const r10 = run(10, npc10, 100), r1 = run(10, npc1, 100), r14 = run(10, hc14, 100), rep10 = reports.find(x => x.pl === me).r;
         const farms = xml => (xml.match(/buildingType type="7" levels="([\d,]+)"/) || [])[1]?.split(',') || [];
         ok(/troopStrType typeId="3" count="400000"/.test(r10) && /population="78000"/.test(r10) && /support="90"/.test(r10) && farms(r10).length === 37 && farms(r10)[0] === '10'
-          && /buildingType type="1" levels="10(,10){19}"/.test(r10) && /heroName="\w+" heroLevel="\d+" heroUrl=""/.test(r10) && /gold="1500000"/.test(r10)
+          && /buildingType type="1" levels="10(,10){19}"/.test(r10) && /heroName="\w+" heroLevel="\d+" heroUrl=""/.test(r10) && /gold="150000"/.test(r10)
           && /<battleInfo isAttack="true" unNomal="No defending troops found."><backTroop><troops><troopInfo typeId="4" remain="100"\/>/.test(r10),
           'scouting an NPC 10 with Informatics 10 and 100 Scouts shows everything as on the live game: exact troops, 78,000 people, loyalty 90, 20 Cottages and 37 Farms at level 10, its hero, "No defending troops found."');
         ok(/population="1000"/.test(r1) && /support="80"/.test(r1) && farms(r1).length === 10 && /troopStrType typeId="9" count="8"/.test(r1)
@@ -2504,8 +2507,8 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         const noTroops = /troopStrType/, noForts = /fortificationsType/, noGold = /gold="/, noPop = /population="/, noHero = /heroName/, field = /buildingType type="[4-7]"/;
         ok(has(i7[7], /<resource /, /isFound="true" isSuccess="true"/, /remain="1"/) && lacks(i7[7], noGold, noPop, /<buildings>/, noTroops, noForts)
           && has(i7[6], /buildingType type="1" levels="6(,6){19}"/, /buildingType type="30" levels="6"/, /food="4000000"/) && lacks(i7[6], field, noGold, noPop, noTroops)
-          && has(i7[5], /gold="450000"/, /population="25000"/, /support="90"/) && lacks(i7[5], field, noForts)
-          && has(i7[4], /buildingType type="7" levels="4(,4){18}"/, /buildingType type="4" levels="4"/, /gold="300000"/) && lacks(i7[4], noForts, noTroops)
+          && has(i7[5], /gold="45000"/, /population="25000"/, /support="90"/) && lacks(i7[5], field, noForts)
+          && has(i7[4], /buildingType type="7" levels="4(,4){18}"/, /buildingType type="4" levels="4"/, /gold="30000"/) && lacks(i7[4], noForts, noTroops)
           && has(i7[3], /fortificationsType typeId="16" count="650"/, /fortificationsType typeId="14" count="2000"/) && lacks(i7[3], noTroops)
           && has(i7[2], /troopStrType typeId="3" count="50"/, /troopStrType typeId="9" count="25"/, /fortificationsType typeId="15" count="550"/) && lacks(i7[2], noHero)
           && has(i7[1], /troopStrType typeId="7" count="15"/) && lacks(i7[1], noHero)
@@ -2514,7 +2517,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         // Fox's live reports (Oct 23 2026), Informatics 10 and ONE Scout: everything at NPC 1, 2, 3 and 10.
         const one10 = run(10, npc10, 1), one3 = run(10, npcAt(3), 1), one14 = run(10, hc14, 1);
         ok(has(one10, /troopStrType typeId="3" count="400000"/, /fortificationsType typeId="17" count="2200"/, /fortificationsType typeId="18" count="1375"/, /heroName="\w+" heroLevel="\d+"/,
-              /gold="1500000"/, /population="78000"/, /buildingType type="7" levels="10(,10){36}"/, /remain="1"/)
+              /gold="150000"/, /population="78000"/, /buildingType type="7" levels="10(,10){36}"/, /remain="1"/)
           && has(one3, /troopStrType typeId="3" count="200"/, /troopStrType typeId="9" count="60"/, /fortificationsType typeId="16" count="650"/, /population="8000"/, /buildingType type="7" levels="3(,3){15}"/)
           && has(one14, /troopStrType typeId="3" count="2800000"/, /heroName="Seneca" heroLevel="150"/),
           'Informatics 10 and one Scout, as live: everything at NPC 10 (its hero too) and NPC 3, and at a level 14 Historic City');
@@ -5665,7 +5668,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         const lostOf = rows => JSON.stringify(Object.fromEntries(rows.filter(x => x.lose > 0 && !x.fort && x.field !== 'arrowTower').map(x => [x.field, x.lose])));
         const same = (calc, r) => calc && calc.result === (r.attackerWon ? 1 : 0) && calc.round === r.round && JSON.stringify(calc.attackLostTroop) === lostOf(r.att) && JSON.stringify(calc.defendLostTroop) === lostOf(r.def);
         const scouted = async target => { go(3, { scouter: 5000 }, target); const rep = lord.reports[0], id = G.reports.shareId(lord, rep); return { link: G.reports.link(id), j: JSON.parse((await get('/report.json?id=' + id)).body) }; };
-        let npc8 = null; for (let id = 1000; id < 640000 && !npc8; id += 211){ const tt = world.tileAt(G.store, id); if (tt.type === world.T.NPC && !tt.historic && tt.level === 8) npc8 = tt; }
+        let npc8 = null; for (let id = 1000; id < 640000 && !npc8; id += 211){ const tt = world.tileAt(G.store, id); if (tt.type === world.T.NPC && !tt.historic && tt.level === 8 && !G.hh.at(tt.id, now)) npc8 = tt; }   // (one with no historic hero waiting: they move daily)
         const s8 = await scouted(npc8.id), c8 = s8.j.calc, t8 = { archer: 40000, ballista: 3000 };
         const calc8 = calcOf(atk(t8), { ...c8, ...c8.tech }); go(5, t8, npc8.id, hero.id); const npcSame = same(calc8, last);
         const foe = G.createPlayer({ name: 'Calcfoe' }, { userName: 'Calcfoe' }), fc2 = G.castlesOf(foe)[0];
