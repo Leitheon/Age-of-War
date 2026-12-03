@@ -923,12 +923,22 @@ class Game {
     // (and the sign-up form's Turnstile check, when it's on: turnstile.js)
     // (and what refreshing the Inn costs without a Hero Hunting, for its dialog: handlers/heroes.js)
     // (and the amulets that can't be fast opened, for the Wheel of Fortune: rules.amulets watchSeconds)
+    // (and what each amulet with its own prizes gives, for the Wheel of Fortune's amulet picker's tooltips: itemUse.js
+    // amuletText, from rules.amulets as they are now; Fox, Dec 3 2026: "Tooltips should function in the wheel of
+    // fortune menu so players can know which amulets give which resources")
     return `window.AOW_WELCOME=${JSON.stringify(b.text)};window.AOW_LINK=${JSON.stringify(b.link)};window.AOW_GOLD_PER_COIN=${Number(this.goldFinishRate?.()) || 0};window.AOW_GOLD_FINISH_OFF=${JSON.stringify(this.goldFinishOff?.() || [])};`
       + `window.AOW_FREE_SPEED_OFF=${JSON.stringify(this.freeSpeedupOff?.() || [])};`
       + `window.AOW_LINKS=${JSON.stringify((Array.isArray(this.rules.bannerLinks) ? this.rules.bannerLinks : []).filter(l => l && l.label && l.href).map(l => ({ label: String(l.label), href: String(l.href) }))).replace(/</g, '\\u003c')};`
       + `window.AOW_WATCH_AMULETS=${JSON.stringify(Object.keys(this.rules.amulets || {}).filter(id => Number(this.rules.amulets[id]?.watchSeconds) > 0))};`
+      + `window.AOW_AMULET_TIPS=${JSON.stringify(this.amuletTips()).replace(/</g, '\\u003c')};`
       + `window.AOW_INN_GOLD=${Number(this.innRefreshGold?.()) || 0};`
       + (this.turnstile?.clientJs() || 'window.aowTurnstile=null;');
+  }
+  // { amulet id: what it gives } for every amulet with its own prizes (rules.amulets; the text itemUse.js gave it).
+  amuletTips(){
+    const items = this.data?.items || {}, out = {};
+    for (const id of Object.keys(this.rules.amulets || {})) if (items[id]?.desc) out[id] = String(items[id].desc);
+    return out;
   }
   tickerFile(){ return path.join(this.dataDir, 'movingText.txt'); }
   ticker(){ try { return fs.readFileSync(this.tickerFile(), 'utf8').replace(/[\r\n]+/g, '   ').trim(); } catch (e){ return String(this.rules.newsTicker || ''); } }

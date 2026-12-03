@@ -635,6 +635,10 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **The Wheel of Fortune's amulets have tooltips** (1.7.14, Fox, Dec 3 2026: "Tooltips should function in the wheel of
+  fortune menu so players can know which amulets give which resources"): hovering an amulet in the picker shows its
+  name, what it gives and where it's found, as the server's rules say now (`window.AOW_AMULET_TIPS` in /welcome.js;
+  patch-amulet-tips.py). It had only the name.
 - **An Overall production rate in the Town Hall** (1.7.11, Fox, Dec 3 2026: "I want to add the Overall production
   rate field to make it easier to assign all the values at once", as retail CC2's Production tab has): an Overall
   column on the Production tab, whose box after Modify Rates sets Food, Wood, Stone and Iron together; it shows the
