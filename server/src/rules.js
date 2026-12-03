@@ -438,10 +438,11 @@ const DEFAULTS = {
   // (x2: twice live's numbers; x1: 0.96 of them), while the pikemen's 1.8 shows. x1.3 is as little as keeps the
   // farming guide's 250 ballistae at an NPC 4 lossless (its 150 cavalry reached them below x1.25).
   counters: { 6: { 5: 1.1 }, 9: { 7: 1.2 }, 10: { 7: 1.2 }, 5: { 9: 1.8, 10: 1.8 }, 7: { 9: 1.3 }, 11: { 9: 1.3 }, 13: { 9: 1.3 } },
-  // NPC cities hold this share of npcLevels' gold (Fox, Dec 3 2026: "Reduce the gold in NPC cities of all levels by
-  // 90%"): NPC 1 5,500 ... NPC 10 150,000, and a Historic City, whose stores are NPC 10's (historicGarrison.storesFactor),
-  // the same. Stores above it, from before, drop to it.
-  npcGoldFactor: 0.1,
+  // The gold an NPC city holds, by level, in place of npcLevels' (Fox, Dec 3 2026: "reduce the gold in levels
+  // increments of 5000 from levels 1-10, where level 1 has 5000 and level 10 has 50000"; earlier that day a tenth of
+  // Evony's, 5,500 to 150,000). A Historic City's stores are NPC 10's (historicGarrison.storesFactor): 50,000. Stores
+  // above it, from before, drop to it. npcGoldFactor (a share of npcLevels' gold) stands in for a level not listed.
+  npcGold: { 1: 5000, 2: 10000, 3: 15000, 4: 20000, 5: 25000, 6: 30000, 7: 35000, 8: 40000, 9: 45000, 10: 50000 },
   npcRecoverHours: 8,              // a beaten NPC city or valley regains its stores over this long (game time; the wiki: 8 hours).
                                    // Troops and defenses come back within an hour, and everything is full again after the daily reset.
   // Garrisons.

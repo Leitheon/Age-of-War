@@ -65,20 +65,24 @@ class NpcLogic {
         troops[k] = (troops[k] || 0) + m;
       });
       const r = this.rules.npcLevels[10][2];
-      return { troops, forts, res: { food: r[0] * f, wood: r[1] * f, stone: r[2] * f, iron: r[3] * f, gold: this.gold(r[4] * f) }, ruler: this.ruler(tile) };
+      return { troops, forts, res: { food: r[0] * f, wood: r[1] * f, stone: r[2] * f, iron: r[3] * f, gold: this.gold(10, f) }, ruler: this.ruler(tile) };
     }
     if (tile.type === world.T.NPC){
       const [t, f, r] = this.rules.npcLevels[Math.max(1, Math.min(10, tile.level))];
       const pick = (fields, v) => Object.fromEntries(fields.map((k, i) => [k, v[i] || 0]).filter(([, n]) => n > 0));
       return { troops: pick(['militia', 'pikemen', 'swordsmen', 'archer', 'lightCavalry'], t),
         forts: pick(['trap', 'abatis', 'arrowTower', 'rollingLogs', 'rockfall'], f),
-        res: { food: r[0], wood: r[1], stone: r[2], iron: r[3], gold: this.gold(r[4]) } };
+        res: { food: r[0], wood: r[1], stone: r[2], iron: r[3], gold: this.gold(Math.max(1, Math.min(10, tile.level))) } };
     }
     // Valleys and flats (live, a level 2 flat held 51 warriors and 17 pikemen).
     return { troops: this.valley(tile.level || 1, tile.id || 0, this.day(now)), forts: {}, res: null };
   }
-  // An NPC city's gold: npcLevels' (Evony's) times rules.npcGoldFactor (Fox, Dec 3 2026: 90% less).
-  gold(n){ return Math.round(n * (this.rules.npcGoldFactor ?? 1)); }
+  // An NPC city's gold at level L (times f, a Historic City's storesFactor): rules.npcGold (Fox, Dec 3 2026: 5,000 a
+  // level), else npcLevels' (Evony's) times rules.npcGoldFactor.
+  gold(L, f = 1){
+    const g = this.rules.npcGold?.[L];
+    return Math.round((g != null ? g : this.rules.npcLevels[L][2][4] * (this.rules.npcGoldFactor ?? 1)) * f);
+  }
   // Current state of a place. Troops and defenses grow back at 1/3600 of full strength per second of game time
   // (dxcalc; Fox's 27 live attacks on an NPC 8 agree to within a few percent), so a wiped-out NPC is whole again
   // within an hour; stores grow back evenly over rules.npcRecoverHours. A Historic City's defenses come back far

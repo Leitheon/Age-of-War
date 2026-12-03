@@ -268,10 +268,11 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the search finds a hero by ID (12 or #12) as well as by name.
 - **No coordinates in gift links** (`GiftLinks.noCoords`): the stories say what happened without map coordinates, and
   an older story's "(x,y)" is taken out of its page, link preview and pop-up.
-- **NPC cities hold a tenth of their gold** (`rules.npcGoldFactor`, 0.1; 1.7.6, Fox, Dec 3 2026: "Reduce the gold in
-  NPC cities of all levels by 90%"): NPC 1 5,500 ... NPC 10 150,000, and a Historic City the same as an NPC 10 (its
-  stores are NPC 10's). The rest of their stores are Evony's (`rules.npcLevels`), and a city still holding more gold
-  from before has only the new most.
+- **NPC cities hold 5,000 gold a level** (`rules.npcGold`; 1.7.7, Fox, Dec 3 2026: "reduce the gold in levels
+  increments of 5000 from levels 1-10, where level 1 has 5000 and level 10 has 50000"; 1.7.6 had a tenth of Evony's,
+  5,500 to 150,000): NPC 1 5,000 ... NPC 10 50,000, and a Historic City the same as an NPC 10 (its stores are NPC
+  10's). The rest of their stores are Evony's (`rules.npcLevels`), and a city still holding more gold from before has
+  only the new most.
 - **Historic heroes wait only in NPC cities of level 4 to 10** (`rules.historicHeroes.npcLevels`; 1 to 10 before
   1.2.1, 7 to 10 from 1.2.1 to 1.3.1); a free hero in a lower one moves when the server starts.
 - **Field workers** (`rules.fieldWorkersPerLevel`, 50): every resource field needs 50 workers a level whatever its kind
