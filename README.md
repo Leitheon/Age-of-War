@@ -316,8 +316,9 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   City has flats on all sides, except where another Historic City is (`rules.historic.flatRing`).
 - **Historic heroes** need no quest (`rules.historicHeroes.questFree`): Enquire Details at the Inn gives the hero's
   place and portrait, and taking that NPC city with the portrait in hand captures the hero, using the portrait up.
-- **The hero list is DoA's, up to the American Civil War**: 709 historic heroes since 1.6.0 (655 in 1.5.0, 684
-  before), 607 of the client's 639, 47 of the 59 DoA added (700 to 758) and 55 new (759 to 830), with the roster overhaul's stats, names and biographies (DoA's
+- **The hero list is DoA's, up to the American Civil War**: 708 historic heroes since 1.7.2 (709 in 1.6.0, 655
+  in 1.5.0, 684 before), 607 of the client's 639, 47 of the 59 DoA added (700 to 758) and 54 new (759 to 830; Sacagawea,
+  782, left in 1.7.2), with the roster overhaul's stats, names and biographies (DoA's
   stats before 1.5.0) in `server/src/data/historic-heroes.csv`. Heroes from the Civil War on
   are left out (Lincoln, Macdonald, Griffin, Yaa Asantewaa, Churchill, Hitler, Stalin, Escobar, Napoleon Dynamite),
   and Quasimodo (702), Judas Iscariot (706) since 1.3.1 and Lakshmibai (742) since 1.3.3. The client lists Ibn Khaldun
@@ -602,7 +603,8 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
 - **Chat**: World and Alliance chat of the last 48 hours (`rules.chat.historyHours`) is kept through restarts and
   shown on signing in. **Flags** take up to 4 characters (`rules.flagLength`).
 - **The sign-in screen's pages**: `/heroes` (every historic hero, with DoA's stats from the hero sheet and where each is:
-  serving or held by a lord, in a barbarian city, or no rumors; and the experience tables), `/npcs` and
+  serving or held by a lord, in a barbarian city, or no rumors; only the historic heroes since 1.7.2, Fox, Dec 3 2026:
+  its Experience & XP tab is gone), `/npcs` and
   `/droptable` (the battle drop chances, from `rules.battleDrops`). The pages are in `server/pages/`.
 - **Mayor XP** (`rules.mayorExp`): a city's mayor gains 0.1622 x (food + wood + stone + iron + build seconds) for
   every building level, troop and wall defence the city finishes.

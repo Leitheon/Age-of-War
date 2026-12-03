@@ -1,7 +1,7 @@
 'use strict';
 // The sign-in screen's reference pages (DoA's /heroes, /npcs and /droptable), from the templates in pages/, with
 // their numbers from this server's own rules and data:
-//   /heroes              Historic Heroes (its list from /heroes.json and /heroes-status.json) and Experience & XP
+//   /heroes              Historic Heroes (its list from /heroes.json and /heroes-status.json)
 //   /heroes.json         every historic hero: id, name, leadership, attack, politics, intelligence, bio
 //   /heroes-status.json  { id: { k, t } }: owned (hired or held), barb (in a barbarian city), hc (rules a Historic
 //                        City), or no rumors
@@ -18,27 +18,15 @@ const battleCalc = require('./game/battlecalc');
 const DIR = path.join(__dirname, '..', 'pages');
 const HTML = 'text/html; charset=utf-8', JSON_T = 'application/json; charset=utf-8';
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const n0 = v => Math.round(v).toLocaleString('en-US');
-const n2 = v => v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const template = name => fs.readFileSync(path.join(DIR, name), 'utf8');
 const fill = (html, vals) => html.replace(/\{\{(\w+)\}\}/g, (m, k) => (k in vals ? vals[k] : m));
-const TROOP_ORDER = [3, 2, 4, 5, 6, 7, 9, 8, 10, 11, 12, 13];   // as DoA's table
 
 module.exports = game => {
   const R = () => game.rules;
 
-  // Experience & XP: the level caps and the mayor's XP for each troop, from the rules and the client's troop table.
-  const heroesPage = () => {
-    const base = R().heroExpBase || 150, total = cap => { let t = 0; for (let L = 1; L < cap; L++) t += base * L * L; return t; };
-    const capOrd = R().heroMaxLevel ?? 100, capHist = R().historicHeroes?.maxLevel ?? 150, rate = Number(R().mayorExp) || 0;
-    const levelRows = [['Ordinary', capOrd], ['Historic', capHist]].map(([k, cap]) => `<tr><td>${k}</td><td>${cap}</td><td>${n0(total(cap))}</td></tr>`).join('');
-    const max = total(capHist);
-    const xpRows = TROOP_ORDER.map(id => game.data.troops[id]).filter(Boolean).map(t => {
-      const res = t.food + t.wood + t.stone + t.iron, per = rate * (res + t.time);
-      return `<tr><td>${esc(t.name)}</td><td>${n0(res)}</td><td>${n0(t.time)}</td><td>${per ? n2(per) : '—'}</td><td>${per ? n0(Math.ceil(max / per)) : '—'}</td></tr>`;
-    }).join('');
-    return { body: fill(template('heroes.html'), { EXP_BASE: String(base), LEVEL_ROWS: levelRows, XP_ROWS: xpRows, MAYOR_RATE: rate ? rate.toFixed(5) : '0' }), type: HTML };
-  };
+  // The Historic Heroes page (Fox, Dec 3 2026: "The page only needs to show the historic heroes"; its Experience & XP
+  // tab is gone): its list comes from /heroes.json and /heroes-status.json.
+  const heroesPage = () => ({ body: template('heroes.html'), type: HTML });
 
   const heroesJson = () => {
     // (a Historic City's ruler with his ruler's stats, rules.historic.rulerStats)

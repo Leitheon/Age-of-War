@@ -8,9 +8,9 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
-<title>Age of War · Hero Experience</title>
+<title>Age of War · Historic Heroes</title>
 
-<meta name="description" content="Every historic hero in Age of War, and how mayors earn experience.">
+<meta name="description" content="Every historic hero in Age of War, and where to find them.">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 
@@ -53,7 +53,6 @@
   .wrap{max-width:1160px; margin:0 auto; padding:0 16px}
 
 
-
   .topbar{position:sticky; top:0; z-index:20; background:rgba(18,14,9,.92); backdrop-filter:blur(6px); border-bottom:1px solid var(--line);}
 
   .topbar .wrap{display:flex; align-items:center; gap:18px; height:58px}
@@ -63,13 +62,6 @@
   .brand span{color:var(--gold-bright)}
 
   .brand a{color:var(--gold); text-decoration:none} .brand a:hover{color:var(--gold-bright)}
-
-  .nav{display:flex; gap:16px; margin-left:auto; padding:4px 0}
-
-  .nav a{color:var(--muted); font-size:.82rem; letter-spacing:.05em; text-transform:uppercase; white-space:nowrap}
-
-  .nav a:hover,.nav a.on{color:var(--gold-bright); text-decoration:none}
-
 
 
   header.hero{padding:40px 0 16px; text-align:center}
@@ -83,35 +75,15 @@
   .rule{height:2px; width:min(560px,90%); margin:20px auto 0; background:linear-gradient(90deg,transparent,var(--bronze),var(--gold),var(--bronze),transparent)}
 
 
-
   /* tabs */
-
-  .tabs{display:flex; justify-content:center; gap:0; margin:26px 0 8px}
-
-  .tab{appearance:none; border:1px solid var(--line); background:var(--bg2); color:var(--muted); font-family:"Cinzel",serif;
-
-    font-size:.92rem; letter-spacing:.03em; padding:11px 22px; cursor:pointer; transition:background .15s,color .15s}
-
-  .tab:first-child{border-radius:9px 0 0 9px} .tab:last-child{border-radius:0 9px 9px 0} .tab+.tab{border-left:0}
-
-  .tab:hover{color:var(--gold-bright)}
-
-  .tab.on{background:linear-gradient(180deg,var(--panel-hi),var(--panel)); color:var(--gold-bright)}
-
-  .panel{display:none} .panel.on{display:block}
-
 
 
   section{padding:24px 0 4px}
 
-  .sec-head{display:flex; align-items:center; gap:14px; margin:26px 0 6px}
 
-  .sec-head h2{font-family:"Cinzel",serif; font-weight:600; font-size:1.4rem; color:var(--gold-bright); margin:0; letter-spacing:.03em}
 
-  .sec-head .bar{flex:1; height:1px; background:linear-gradient(90deg,var(--line),transparent)}
 
   .sec-sub{color:var(--muted); margin:0 0 16px; font-size:.98rem; max-width:80ch}
-
 
 
   /* hero controls */
@@ -135,7 +107,6 @@
   .sortbtn:hover{color:var(--gold-bright)} .sortbtn.on{background:var(--panel); color:var(--gold-bright); border-color:var(--bronze)}
 
   .count{color:var(--muted); font-size:.85rem; margin-left:auto}
-
 
 
   /* hero grid */
@@ -184,49 +155,18 @@
 
 
 
-  /* xp tab */
-
-  .callout{background:linear-gradient(180deg,#164468,#102f4b); border:1px solid var(--bronze); border-left:4px solid var(--gold);
-
-    border-radius:10px; padding:16px 18px; margin:0 0 18px; color:var(--ink)}
-
-  .callout b{color:var(--gold-bright)}
-
-  .formula{display:block; font-family:"Cinzel",serif; color:var(--gold-bright); font-size:1.05rem; text-align:center;
-
-    background:var(--field); border:1px solid var(--line); border-radius:9px; padding:14px; margin:12px 0; letter-spacing:.02em}
-
-  .tblwrap{overflow-x:auto}
-
-  table{border-collapse:collapse; width:100%; font-size:.9rem; margin:6px 0 8px; min-width:460px}
-
-  th,td{padding:8px 11px; text-align:right; border-bottom:1px solid var(--line-soft); font-variant-numeric:tabular-nums}
-
-  th{color:var(--gold); font-family:"Cinzel",serif; font-weight:500; font-size:.8rem; letter-spacing:.02em}
-
-  td:first-child,th:first-child{text-align:left; color:var(--ink)}
-
-  tbody tr:hover{background:#123a5a}
-
-  tr.hi td{color:var(--gold-bright); font-weight:600}
-
-  .muted{color:var(--muted)}
-
-
 
   footer{margin:44px 0 30px; padding-top:20px; border-top:1px solid var(--line); text-align:center; color:var(--muted); font-size:.85rem}
 
   @media (max-width:560px){
 
-    .tab{padding:10px 14px; font-size:.82rem} header.hero{padding:28px 0 12px}
+    header.hero{padding:28px 0 12px}
 
-    /* Topbar: let the brand sit on its own line and the nav become a scrollable row below it. */
 
     .topbar .wrap{height:auto; flex-wrap:wrap; gap:4px 14px; padding-top:8px; padding-bottom:8px}
 
     .brand{font-size:clamp(0.68rem, 3.4vw, 0.92rem)}
 
-    .nav{margin-left:0; width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; gap:14px; padding-bottom:2px}
 
     .hportrait{width:54px; height:54px}
 
@@ -239,50 +179,30 @@
 <body>
 
 
-
 <div class="topbar"><div class="wrap">
 
-  <div class="brand"><a href="/">Age of War</a> · <span>Hero Experience</span></div>
+  <div class="brand"><a href="/">Age of War</a> · <span>Historic Heroes</span></div>
 
-  <nav class="nav">
-
-    <a href="#" class="navtab on" data-tab="heroes">Historic Heroes</a>
-
-    <a href="#" class="navtab" data-tab="xp">Experience &amp; XP</a>
-
-  </nav>
 
 </div></div>
-
 
 
 <main class="wrap">
 
   <header class="hero">
 
-    <h1>Hero Experience</h1>
+    <h1>Historic Heroes</h1>
 
-    <p>Every historic hero you can hunt down and recruit, and how a city's mayor earns experience.</p>
+    <p>Every historic hero you can hunt down and recruit.</p>
 
     <div class="rule"></div>
 
   </header>
 
 
-
-  <div class="tabs">
-
-    <button type="button" class="tab on" data-tab="heroes">Historic Heroes</button>
-
-    <button type="button" class="tab" data-tab="xp">Experience &amp; XP</button>
-
-  </div>
-
-
-
   <!-- ============ HISTORIC HEROES ============ -->
 
-  <section class="panel on" id="panel-heroes">
+  <section id="panel-heroes">
 
     <p class="sec-sub">These famous generals hide out in barbarian camps across the map, and move to a new one every day at the daily reset. Hear of them at the Inn (Folk Hearsay), get a hero's portrait with Enquire Details, then bring that camp's loyalty to 0 with the portrait in hand: the hero is captured into your Feasting Hall to be persuaded. The attributes below are each hero's own, before the points it gains by level.</p>
 
@@ -313,77 +233,14 @@
   </section>
 
 
-
-  <!-- ============ EXPERIENCE & XP ============ -->
-
-  <section class="panel" id="panel-xp">
-
-    <div class="sec-head"><h2>Leveling</h2><span class="bar"></span></div>
-
-    <p class="sec-sub">Heroes level up by spending experience. Leaving level <b>L</b> costs <b>{{EXP_BASE}} × L²</b> XP. Total XP to raise a hero from level 1 to each cap:</p>
-
-    <div class="tblwrap"><table style="max-width:440px">
-
-      <thead><tr><th>Hero type</th><th>Level cap</th><th>Total XP to reach it</th></tr></thead>
-
-      <tbody>{{LEVEL_ROWS}}</tbody>
-
-    </table></div>
-
-
-
-    <div class="sec-head"><h2>Mayor XP — building your city</h2><span class="bar"></span></div>
-
-    <p class="sec-sub">The hero you appoint as a city's <b>Mayor</b> (Chief) earns experience every time the city finishes something — a <b>building upgrade</b>, a <b>trained troop</b>, or a <b>wall defence</b>. The XP is drawn from both what it cost and how long it takes to make:</p>
-
-    <span class="formula">Mayor XP = {{MAYOR_RATE}} × ( food + wood + stone + iron + build&nbsp;seconds )</span>
-
-    <p class="sec-sub"><b class="muted">XP per unit</b> for each troop, and how many it takes to fully max a mayor:</p>
-
-    <div class="tblwrap"><table>
-
-      <thead><tr><th>Troop</th><th>Resources</th><th>Build&nbsp;time&nbsp;(s)</th><th>XP&nbsp;per&nbsp;unit</th><th>Units to max a mayor</th></tr></thead>
-
-      <tbody>{{XP_ROWS}}</tbody>
-
-    </table></div>
-
-
-
-  </section>
-
-
-
   <footer><p>Age of War · Hero reference.</p></footer>
 
 </main>
 
 
-
 <script>
 
 (function(){
-
-  // Tabs
-
-  var tabs = document.querySelectorAll('.tab'), navtabs = document.querySelectorAll('.navtab'),
-
-      panels = {heroes:document.getElementById('panel-heroes'), xp:document.getElementById('panel-xp')};
-
-  function activate(target){
-
-    tabs.forEach(function(x){ x.classList.toggle('on', x.dataset.tab===target); });
-
-    navtabs.forEach(function(x){ x.classList.toggle('on', x.dataset.tab===target); });
-
-    Object.keys(panels).forEach(function(k){ panels[k].classList.toggle('on', k===target); });
-
-  }
-
-  tabs.forEach(function(t){ t.addEventListener('click', function(){ activate(t.dataset.tab); }); });
-
-  navtabs.forEach(function(n){ n.addEventListener('click', function(e){ e.preventDefault(); activate(n.dataset.tab); window.scrollTo({top:0, behavior:'smooth'}); }); });
-
 
 
   // Historic heroes

@@ -1186,14 +1186,14 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
 
     // ---------- historic heroes ----------
     const hhLogic = srv.game.hh, me = srv.store.db.players[castle.playerId] || Object.values(srv.store.db.players)[0];
-    ok(hhLogic.roster.size === 709 && Object.values(srv.store.db.hh).filter(s => s.status === 'free' && s.fieldId != null).length === 564
+    ok(hhLogic.roster.size === 708 && Object.values(srv.store.db.hh).filter(s => s.status === 'free' && s.fieldId != null).length === 563
       // (the client's second Ibn Khaldun and Meister Eckhart, 306 and 403, left out: Fox, Dec 2 2026; 15 and 24 stay)
       && !hhLogic.roster.has(306) && !hhLogic.roster.has(403) && !hhLogic.roster.has(186) && hhLogic.roster.get(15)?.name === 'Ibn Khaldun' && hhLogic.roster.get(24)?.name === 'Meister Eckhart'
       && Object.values(srv.store.db.hh).filter(s => s.status === 'ruler' && world.historicAt(s.fieldId)).length === 145
       // (only in NPC cities of level 4 and up: Fox, Dec 2 2026)
       && Object.values(srv.store.db.hh).filter(s => s.status === 'free' && s.fieldId != null).every(s => world.tileAt(srv.store, s.fieldId).level >= 4)
       && Object.values(srv.store.db.hh).some(s => s.status === 'free' && s.fieldId != null && world.tileAt(srv.store, s.fieldId).level < 7),
-      'all 709 historic heroes (607 of the client\'s 639, without its second copies of a hero, Frederick II of Prussia, who rules Berlin as Frederick the Great, and Don Quixote, 47 of those DoA added, and 55 new ones from Constantine the Great to John the Blind) are placed: 564 wait in NPC cities of level 4 to 10, 145 rule Atlantis, the capitals and the level 14s');
+      'all 708 historic heroes (607 of the client\'s 639, without its second copies of a hero, Frederick II of Prussia, who rules Berlin as Frederick the Great, and Don Quixote, 47 of those DoA added, and 54 new ones from Constantine the Great to John the Blind, without Sacagawea) are placed: 563 wait in NPC cities of level 4 to 10, 145 rule Atlantis, the capitals and the level 14s');
     {
       // Each wild hero moves at the daily reset (Fox, Dec 2 2026: "Wild Historic Heroes should change their location every
       // day at reset"), keeping his points; Enquire Details' location goes with the old city, the portrait stays.
@@ -1210,12 +1210,12 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       const placedOk = after.every(([id, s]) => hhLogic.isNpcCity(s.fieldId) && hhLogic.at(s.fieldId)?.id === Number(id)) && new Set(after.map(([, s]) => s.fieldId)).size === after.length;
       const knownGone = !Object.keys(me.hhKnown || {}).length, portraitKept = me.items[item] === 1;
       R.moveDaily = false; me.hhKnown = had.known; if (had.item == null) delete me.items[item]; else me.items[item] = had.item;
-      ok(off === 0 && first === 0 && sameDay === 0 && moved === 564 && again === 0 && after.length === 564 && changed >= 560 && kept && placedOk && knownGone && portraitKept,
+      ok(off === 0 && first === 0 && sameDay === 0 && moved === 563 && again === 0 && after.length === 563 && changed >= 559 && kept && placedOk && knownGone && portraitKept,
         `at the daily reset every wild historic hero moves to another NPC city of level 4 to 10 (${changed} of ${after.length} somewhere new), keeping his points; not again the same day, nor on the first look after a start; lords enquire again for the new place, keeping the portrait`);
     }
     { const R = hhLogic.roster, h704 = R.get(704), h720 = R.get(720), h715 = R.get(715), added = [...R.values()].filter(h => h.added);
-      ok(added.length === 102 && added.every(h => h.id >= 700 && h.id <= 830 && h.bio.length > 40 && !h.estimated && h.item === `hero.taskitem.${h.id}`)
-        && R.get(830)?.name === 'John the Blind' && R.get(762)?.name === 'Aethelflaed, Lady of the Mercians' && R.get(762).female && R.get(816)?.name === 'Mu Guiying' && !R.has(772) && !R.has(807)
+      ok(added.length === 101 && added.every(h => h.id >= 700 && h.id <= 830 && h.bio.length > 40 && !h.estimated && h.item === `hero.taskitem.${h.id}`)
+        && R.get(830)?.name === 'John the Blind' && R.get(762)?.name === 'Aethelflaed, Lady of the Mercians' && R.get(762).female && R.get(816)?.name === 'Mu Guiying' && !R.has(772) && !R.has(807) && !R.has(782)
         && h704.name === 'Baldwin IV, the Leper King' && h704.pol === 82 && h704.atk === 88 && h704.int === 62 && h704.ldr === 89 && !h704.female
         && [700, 701, 702, 703, 705, 706, 707, 711, 717, 718, 742, 746].every(id => !R.has(id)) && R.has(755)
         && h720.name === 'Poseidon' && h720.atk === 150 && h720.ldr === 250 && h715.name === 'Maria Theresa' && h715.female && R.get(758).female && /^Poseidon/.test(R.get(720).name),
@@ -1453,9 +1453,9 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       // The client is told of every hero it doesn't have (the 47 DoA added) or knows by another name or biography.
       const defs = await c.call('common.getItemDefXml', {});
       const told = [...String(defs.itemXml).matchAll(/<itemEum id="([^"]+)"/g)].map(m => m[1]);
-      ok(srv.game.hh.items.length === 709 && told.length === 709 && told.includes('hero.taskitem.01') && told.includes('hero.taskitem.84') && told.includes('hero.taskitem.146')
+      ok(srv.game.hh.items.length === 708 && told.length === 708 && told.includes('hero.taskitem.01') && told.includes('hero.taskitem.84') && told.includes('hero.taskitem.146')
         && /<itemEum id="hero\.taskitem\.84" name="Alexander the Great"/.test(defs.itemXml),
-        `the client is told of the 102 heroes added (47 of DoA's and 55 new, Constantine the Great to John the Blind) and the ${told.length - 102} it knows by another name or biography, (common.getItemDefXml, ${Math.round(String(defs.itemXml).length / 1024)} KB)`);
+        `the client is told of the 101 heroes added (47 of DoA's and 54 new, Constantine the Great to John the Blind) and the ${told.length - 101} it knows by another name or biography, (common.getItemDefXml, ${Math.round(String(defs.itemXml).length / 1024)} KB)`);
     }
     {
       // m3.128 (the mod): a sheet can add heroes the client doesn't have (an ID of its own, a Bio, a Sex), replace a
@@ -5488,7 +5488,8 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       const heroes = JSON.parse(hj.body), status = JSON.parse(hs.body), html = hp.body.toString(), drops = dp.body.toString();
       const states = Object.values(status).map(x => x.k);
       ok([hp, hj, hs, np, dp].every(r => r.status === 200) && heroes.length > 600 && heroes.every(h => h.id && h.name && Number.isFinite(h.attack))
-        && /<tr><td>Warrior<\/td><td>230<\/td><td>25<\/td>/.test(html) && /<tr><td>Historic<\/td><td>150<\/td><td>167,066,250<\/td>/.test(html) && !/\{\{|Dominion/.test(html + np.body + drops)
+        // (historic heroes only: Fox, Dec 3 2026, its Experience & XP tab gone)
+        && /<title>Age of War · Historic Heroes<\/title>/.test(html) && !/Experience|Mayor XP|panel-xp|<table/.test(html) && !/\{\{|Dominion/.test(html + np.body + drops)
         && states.includes('barb') && Object.values(status).every(x => !/\(\d+,\d+\)/.test(x.t)) && /Barbarian cities/.test(drops) && /Cross Medal/.test(drops) && /<td>10%<\/td>/.test(drops)
         // (sorted by ID too, each card showing it: Fox, Dec 2 2026)
         && html.includes('data-sort="id">ID</button>') && html.includes("sortKey==='id' ? a.id-b.id") && html.includes('class="hid">#'),
