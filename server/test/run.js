@@ -2100,11 +2100,13 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       }
       {
         // Fox (Oct 29 2026): a King or Queen takes no seat in the Feasting Hall: a full hall still takes one, as an extra.
-        const fhWas = fh.level; fh.level = G.heroes.list(city).filter(h => !h.king).length;
+        // (the hall filled: one seat a level here, as before 1.8.5, at as many levels as there are heroes)
+        const fhWas = fh.level, seatsWas = G.rules.feastingHallSeats; G.rules.feastingHallSeats = null; fh.level = G.heroes.list(city).filter(h => !h.king).length;
         give('player.box.hero.king');
         const full = G.heroes.vacancies(city), royal = await c.call('shop.useGoods', { castleId: castle.id, itemId: 'player.box.hero.king', num: 1 });
+        const afterRoyal = G.heroes.vacancies(city); G.rules.feastingHallSeats = seatsWas;
         const k = G.heroes.list(city).find(h => h.king);
-        ok(full === 0 && royal.ok === 1 && k && G.heroes.vacancies(city) === 0, `a full Feasting Hall still takes the King or Queen, who needs no seat (${royal.errorMsg || k?.name})`);
+        ok(full === 0 && royal.ok === 1 && k && afterRoyal === 0, `a full Feasting Hall still takes the King or Queen, who needs no seat (${royal.errorMsg || k?.name})`);
         // Fox (Oct 29 2026): a lord (a man's portrait) gets a Queen whichever helm, with the royal portrait.
         ok(k && (me.sex ? k.king === 'king' && k.name === 'King' : k.king === 'queen' && k.name === 'Queen') && k.face === `images/icon/player/${k.king}.png`,
           `the royal helm gives ${me.sex ? 'a lady a King' : 'a lord a Queen'} with the live portrait (${k?.name}, ${k?.face})`);
