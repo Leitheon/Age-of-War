@@ -1797,6 +1797,16 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       ok(mv.ok === 1 && cu.updateType === 2 && cu.castleBean.fieldId === dest && city.fieldId === dest && !srv.store.db.tiles[oldField] && srv.store.db.tiles[dest]?.castleId === city.id
         && me.items['player.more.castle.1.a'] === 1, 'the Adv City Teleporter moves the city and the client is told its new place');
       ok(tookV && city.valleys.includes(keptV) && srv.store.db.tiles[keptV]?.ownerCastle === city.id, 'a teleported city keeps its valleys');
+      // The Town Hall's Fields tab lists every valley the lord holds, from any of his cities (Fox, Dec 4 2026: "since
+      // valleys are shared, each city should be able to see all valleys owned in the fields tab in the town hall").
+      if (tookV){
+        const other = G.createCastle(me, { name: 'Fields Elsewhere' }), own = await c.call('field.getCastleFieldInfo', { castleId: other.id }), all = await c.call('field.getCastleFieldInfo', { castleId: other.id, all: 1 });
+        const pub = path.join(__dirname, '..', 'public'), js = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
+        ok(own.ok === 1 && own.fields.length === 0 && all.ok === 1 && all.fields.some(f => f.id === keptV && f.castleId === city.id && f.castleName === city.name)
+          && all.valleysHeld === G.armies.valleysHeld(me) && all.valleyCap === G.armies.valleyCap(me) && js.includes('H("field.getCastleFieldInfo",{castleId:e==null?void 0:e.id,all:1})') && js.includes('t.jsx("th",{children:"City"})'),
+          `another city's Fields tab lists the lord's valleys in all his cities, with the city holding each, and how many he holds of how many he may (${all.valleysHeld} of ${all.valleyCap})`);
+        G.abandonCastle(me, other, Date.now());
+      }
       if (tookV) G.armies.giveUp(city, keptV);
       give('consume.move.1');
       const rnd = await c.call('city.moveCastle', { castleId: castle.id, zoneId: 5 });

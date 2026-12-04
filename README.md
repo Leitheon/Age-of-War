@@ -648,6 +648,11 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Every city's Fields tab lists all the lord's valleys** (1.8.8, Fox, Dec 4 2026: "since valleys are shared, each
+  city should be able to see all valleys owned in the fields tab in the town hall"): the Town Hall's Fields tab asks
+  `field.getCastleFieldInfo` with `all: 1` (every valley and flat the lord holds, this city's first, each with the
+  city holding it, and how many valleys he holds of how many he may), shows a City column and that count, and reloads
+  when a field changes (patch-fields-all.py). Abandon works for any of them.
 - **A teleported city keeps its valleys** (1.8.7, `rules.teleport.keepValleys`; Fox, Dec 4 2026: "Do valleys owned by a
   city become unowned when that city is teleported? If so, they should be kept"). The live game gave them up.
 - **The Statistics search works** (1.8.6, Fox, Dec 4 2026: "The search box at the bottom of the statistics tab does not

@@ -2,9 +2,16 @@
 // Valleys you hold, and the info popup for any map tile.
 const world = require('../world');
 module.exports = (game, H) => {
+  // all: every valley and flat the lord holds, in any of his cities (castleId, castleName on each; this city's first),
+  // with how many valleys he holds and may (flats don't count): the Town Hall's Fields tab, since valleys are shared
+  // (Fox, Dec 4 2026: "since valleys are shared, each city should be able to see all valleys owned in the fields tab
+  // in the town hall"). Without it, this city's own.
   H['field.getCastleFieldInfo'] = (conn, d, cmd) => {
     const c = game.castleOr(conn, cmd, d.castleId); if (!c) return;
-    game.reply(conn, cmd, { fields: (c.valleys || []).map(id => game.armies.fieldBean(world.tileAt(game.store, id))) });
+    if (!d.all) return game.reply(conn, cmd, { fields: (c.valleys || []).map(id => game.armies.fieldBean(world.tileAt(game.store, id))) });
+    const p = conn.player, cities = [c, ...game.castlesOf(p).filter(x => x.id !== c.id)];
+    const fields = cities.flatMap(x => (x.valleys || []).map(id => ({ ...game.armies.fieldBean(world.tileAt(game.store, id)), castleId: x.id, castleName: x.name })));
+    game.reply(conn, cmd, { fields, valleysHeld: game.armies.valleysHeld(p), valleyCap: game.armies.valleyCap(p) });
   };
   H['field.giveUpField'] = (conn, d, cmd) => {
     const p = conn.player, id = Number(d.fieldId);
