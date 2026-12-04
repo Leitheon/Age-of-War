@@ -867,8 +867,8 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       await c.wait('server.BuildComplate', 5000, d => d.buildingBean.positionId === pos && d.buildingBean.status === 0);
     }
     const inn = await c.call('hero.getHerosListFromTavern', { castleId: castle.id });
-    ok(inn.heros.length === 1 && inn.posCount === 1 && /^images\/icon\/player\/face[AB]\d+\.jpg$/.test(inn.heros[0].logoUrl) && !/ /.test(inn.heros[0].name),
-      'a level 1 Inn offers 1 ordinary hero (one name, generic portrait); the Feasting Hall has 1 place');
+    ok(inn.heros.length === 1 && inn.posCount === 4 && /^images\/icon\/player\/face[AB]\d+\.jpg$/.test(inn.heros[0].logoUrl) && !/ /.test(inn.heros[0].name),
+      'a level 1 Inn offers 1 ordinary hero (one name, generic portrait); a level 1 Feasting Hall has 4 places (Fox, Dec 4 2026: 3 and one a level)');
     const oldSave = { heroes: [{ id: 1, name: 'Brienne Thorne', face: 412, sex: true }, { id: 2, name: 'Sir Fox', face: 17 }], inn: { offers: [{ name: 'Otto Pell', face: 5 }] } };
     srv.game.heroes.migrate(oldSave);
     ok(oldSave.heroes[0].name === 'Brienne' && /faceB\d+\.jpg$/.test(oldSave.heroes[0].face) && oldSave.heroes[1].name === 'Sir Fox' && /faceA\d+\.jpg$/.test(oldSave.heroes[1].face) && !oldSave.inn,
@@ -1065,7 +1065,10 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
     ok(added.updateType === 0 && added.hero.name === offer.name, 'the hero joins the Feasting Hall');
     ok(Math.abs(goldBefore - goldAfter - offer.level * 1000) < 50, `hiring cost level x 1,000 gold (${offer.level * 1000})`);
     const full = await c.call('hero.refreshHerosListFromTavern', { castleId: castle.id });
+    // (one seat a level here, as before 1.8.5, so the hero just hired fills it)
+    const seatsWas = srv.game.rules.feastingHallSeats; srv.game.rules.feastingHallSeats = [0, 1];
     const hire2 = await c.call('hero.hireHero', { castleId: castle.id, heroName: full.heros[0].name });
+    srv.game.rules.feastingHallSeats = seatsWas;
     ok(hire2.ok < 0 && /Feasting Hall is full/.test(hire2.errorMsg), 'a full Feasting Hall blocks hiring');
     {
       // Refreshing the Inn without a Hero Hunting costs rules.innRefreshGold (Fox, Nov 28 2026: 1,000 gold); with one,
@@ -5422,6 +5425,13 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       // captures a hero, and persuading waits for a free seat.
       { G.rules.prisonersNeedNoSeat = true;
         const was = city.heroes, gold = city.res.gold;
+        // (a Feasting Hall seats 3 + its level up to 8, then 13 and 15: Fox, Dec 4 2026; none without one; welcome.js tells
+        // the client, whose hall window counts its free slots by it)
+        { const at = L => G.heroes.hallSize({ buildings: L ? { 9: { typeId: 27, level: L, status: 0 } } : {} }), table = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(at);
+          const win = {}; new Function('window', (await get('/welcome.js')).body.toString())(win);
+          const pub = path.join(__dirname, '..', 'public'), js = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
+          ok(JSON.stringify(table) === '[0,4,5,6,7,8,9,10,11,13,15]' && JSON.stringify(win.AOW_HALL_SEATS) === JSON.stringify(table) && js.includes('const S=Math.max(0,aowHallSeats(b)-f),'),
+            `a Feasting Hall seats ${table.slice(1).join(', ')} heroes at levels 1-10, and its window counts free slots by the same table`); }
         const seats = G.heroes.hallSize(city), mk = i => ({ ...G.heroes.makeHero(5, null, new Set()), id: G.store.id(), status: 0, name: 'Seat ' + i });
         city.heroes = Array.from({ length: seats }, (_, i) => mk(i)); city.res.gold = 1e9;
         const full0 = G.heroes.vacancies(city), p1 = G.heroes.seize(city, { name: 'Prisoner One', level: 3 }, () => G.store.id()), p2 = G.heroes.seize(city, { name: 'Prisoner Two', level: 3 }, () => G.store.id());

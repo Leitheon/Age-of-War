@@ -277,6 +277,11 @@ const DEFAULTS = {
     ...['player.chocolate.bunny', 'player.leafofthetree'].map(id => [id, [['TroopReliveBuff', 24]]]),
     ...['player.item.memoryofthesun', 'player.item.memoryofthesun.2017'].map(id => [id, [['IncFoodProduceBuff', 24]]]),
   ]),
+  // A Feasting Hall's seats for heroes, by its level (Fox, Dec 4 2026: "What if Feasting hall started with 3 slots and
+  // gave 1 per level up to level 8, then level 9 and 10 gave 2 slots. So that at level 10 you have 15 total"; the Rally
+  // Spot still sends at most 10 waves): 3 + its level up to 8, then 13 and 15; no Feasting Hall, no seats. Was one a
+  // level (Evony's).
+  feastingHallSeats: [0, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15],
   // A Feasting Hall holds any number of prisoners (Fox, Nov 2026): with every seat taken a city can still capture a
   // hero, and persuading one needs a free seat. false: a prisoner takes a seat, and with none free the hero gets away.
   prisonersNeedNoSeat: true,

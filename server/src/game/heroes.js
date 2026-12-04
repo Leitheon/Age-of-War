@@ -35,7 +35,8 @@ class HeroLogic {
   find(c, id){ return this.list(c).find(h => h.id === id) || null; }
   chief(c){ return this.list(c).find(h => h.status === STATUS.CHIEF) || null; }
   innLevel(c){ return this.castle.level(c, INN); }
-  hallSize(c){ return this.castle.level(c, FEASTING_HALL); }
+  // A city's seats for heroes: rules.feastingHallSeats by its Feasting Hall's level (one a level without it).
+  hallSize(c){ const L = this.castle.level(c, FEASTING_HALL), t = this.rules.feastingHallSeats; return Array.isArray(t) && t.length ? Number(t[Math.min(L, t.length - 1)]) || 0 : L; }
   // A lord's King or Queen (from the Queen quests' helm) takes no seat (Fox: ten heroes and the King or Queen as an
   // eleventh), so only the others count.
   // With rules.prisonersNeedNoSeat captives take no seat either.

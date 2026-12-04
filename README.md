@@ -648,6 +648,11 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Feasting Hall seats** (1.8.5, `rules.feastingHallSeats`; Fox, Dec 4 2026: "What if Feasting hall started with 3
+  slots and gave 1 per level up to level 8, then level 9 and 10 gave 2 slots. So that at level 10 you have 15
+  total"): 4, 5, 6, 7, 8, 9, 10, 11, 13 and 15 heroes at levels 1-10 (one a level before); none without a Feasting
+  Hall. The hall window's free slots follow it (`window.AOW_HALL_SEATS`; patch-hall-seats.py); the Inn's already
+  came from the server. The Rally Spot still sends at most 10 waves.
 - **The Barracks queue shows a batch at once** (1.8.4, Fox, Dec 4 2026: "when queing troops, the troops don't show up
   in que immediately, the player must switch to another barracks, or wait 10-20 seconds for a refresh"): training,
   cancelling or speeding up troops, and Troop Production automation queuing them, tell the city

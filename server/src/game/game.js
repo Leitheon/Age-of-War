@@ -927,6 +927,7 @@ class Game {
     // (and the sign-up form's Turnstile check, when it's on: turnstile.js)
     // (and what refreshing the Inn costs without a Hero Hunting, for its dialog: handlers/heroes.js)
     // (and the amulets that can't be fast opened, for the Wheel of Fortune: rules.amulets watchSeconds)
+    // (and a Feasting Hall's seats for heroes by its level, for its window's free slots: rules.feastingHallSeats)
     // (and each kind of valley's production bonus, for the map's valley tooltip: rules.valleys.bonus, by tile type,
     // [[resource name, % a level], ...])
     // (and what each amulet with its own prizes gives, for the Wheel of Fortune's amulet picker's tooltips: itemUse.js
@@ -936,6 +937,7 @@ class Game {
       + `window.AOW_FREE_SPEED_OFF=${JSON.stringify(this.freeSpeedupOff?.() || [])};`
       + `window.AOW_LINKS=${JSON.stringify((Array.isArray(this.rules.bannerLinks) ? this.rules.bannerLinks : []).filter(l => l && l.label && l.href).map(l => ({ label: String(l.label), href: String(l.href) }))).replace(/</g, '\\u003c')};`
       + `window.AOW_WATCH_AMULETS=${JSON.stringify(Object.keys(this.rules.amulets || {}).filter(id => Number(this.rules.amulets[id]?.watchSeconds) > 0))};`
+      + `window.AOW_HALL_SEATS=${JSON.stringify(Array.isArray(this.rules.feastingHallSeats) ? this.rules.feastingHallSeats : [])};`
       + `window.AOW_VALLEY_BONUS=${JSON.stringify(this.valleyBonusTable())};`
       + `window.AOW_AMULET_TIPS=${JSON.stringify(this.amuletTips()).replace(/</g, '\\u003c')};`
       + `window.AOW_INN_GOLD=${Number(this.innRefreshGold?.()) || 0};`
