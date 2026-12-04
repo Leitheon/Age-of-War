@@ -2009,8 +2009,8 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       }
       const today = await c.call('gamblingranking.getGamblingRankingToday', { pageNo: 1, pageSize: 10 });
       // (3 Aries spins and the Virgo, Aquarius, Pisces, gold Aquarius and gold Taurus Amulets', which count as spins too;
-      // and the Aries tables' 3 paid, 2 fast and 2 watched, and 2 more Virgo)
-      ok(today.gamblingRankingBeans[0]?.playerName === 'Tester' && today.gamblingRankingBeans[0].count === 17, `the Wheel of Fortune billboard counts the spins, the other amulets' too (${today.gamblingRankingBeans[0]?.count})`);
+      // and the Aries tables' 3 paid, 2 fast and 2 watched, 2 more Virgo, and the 2 Virgo of the jackpot check)
+      ok(today.gamblingRankingBeans[0]?.playerName === 'Tester' && today.gamblingRankingBeans[0].count === 19, `the Wheel of Fortune billboard counts the spins, the other amulets' too (${today.gamblingRankingBeans[0]?.count})`);
 
       // Chests with listed contents.
       give('hero.compensation.package.lv1');
