@@ -1173,13 +1173,18 @@ const DEFAULTS = {
   // (the amulets found at valleys, Virgo, Cancer, Leo, Gemini and Aquarius, give 4 times what they did, 20,000 to
   // 100,000: Fox, Dec 1 2026: "4x the amount of each resource on the loot table for the resource amulets obtained from
   // valleys")
+  // jackpot (the resource amulets: Fox, Dec 4 2026: "add a jackpot to each resource amulet that is only 1 resource
+  // higher, but has a 50% less chance than current. I feel like 1/2 the jackpot popups would be good"): a prize of
+  // `more` above the top amount (100,001), taking `share` of the top amount's chance (half: 100,000 and 100,001 at 10%
+  // each, the rest 20% as before). It holds the wheel's top place, and only it offers a gift link (the top amount did,
+  // each time).
   amulets: {
-    'player.box.gambling.8': { res: ['food'], amounts: [20000, 40000, 60000, 80000, 100000] },                              // Virgo Amulet
-    'player.box.gambling.6': { res: ['wood'], amounts: [20000, 40000, 60000, 80000, 100000] },                              // Cancer Amulet
-    'player.box.gambling.7': { res: ['stone'], amounts: [20000, 40000, 60000, 80000, 100000] },                             // Leo Amulet
-    'player.box.gambling.5': { res: ['iron'], amounts: [20000, 40000, 60000, 80000, 100000] },                              // Gemini Amulet
-    'player.box.gambling.1': { res: ['food', 'wood', 'stone', 'iron', 'gold'], amounts: [20000, 40000, 60000, 80000, 100000] },   // Aquarius Amulet
-    'player.box.gambling.4': { res: ['food', 'wood', 'stone', 'iron', 'gold'], amounts: [100000, 150000, 200000, 250000] },     // Taurus Amulet
+    'player.box.gambling.8': { res: ['food'], amounts: [20000, 40000, 60000, 80000, 100000], jackpot: { more: 1, share: 0.5 } },                              // Virgo Amulet
+    'player.box.gambling.6': { res: ['wood'], amounts: [20000, 40000, 60000, 80000, 100000], jackpot: { more: 1, share: 0.5 } },                              // Cancer Amulet
+    'player.box.gambling.7': { res: ['stone'], amounts: [20000, 40000, 60000, 80000, 100000], jackpot: { more: 1, share: 0.5 } },                             // Leo Amulet
+    'player.box.gambling.5': { res: ['iron'], amounts: [20000, 40000, 60000, 80000, 100000], jackpot: { more: 1, share: 0.5 } },                              // Gemini Amulet
+    'player.box.gambling.1': { res: ['food', 'wood', 'stone', 'iron', 'gold'], amounts: [20000, 40000, 60000, 80000, 100000], jackpot: { more: 1, share: 0.5 } },   // Aquarius Amulet
+    'player.box.gambling.4': { res: ['food', 'wood', 'stone', 'iron', 'gold'], amounts: [100000, 150000, 200000, 250000], jackpot: { more: 1, share: 0.5 } },     // Taurus Amulet
     // Pisces Amulet: Guidelines, by weight (weights: out of their sum; Fox, Nov 30 2026: "Beginner guidelines most of
     // the time. 8/10, Primary guidelines sometimes. 2/10, Intermediate guidelines uncommon. 1/10, Senior guidelines rare
     // 1/20. Master guidelines should be very rare 1/100. Ultimate guidelines should be the 1/1000 jackpot"). Those add up

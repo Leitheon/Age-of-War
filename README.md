@@ -648,6 +648,12 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Resource amulet jackpots** (1.8.9, `rules.amulets` `jackpot`; Fox, Dec 4 2026: "add a jackpot to each resource
+  amulet that is only 1 resource higher, but has a 50% less chance than current. I feel like 1/2 the jackpot popups
+  would be good"): Virgo, Cancer, Leo, Gemini and Aquarius can win 100,001 (Taurus 250,001), which takes half the
+  top amount's chance (100,000 and 100,001 at 10% each, the rest 20% as before; Taurus 12.5% each), holds the wheel's
+  top place, and is the only prize that offers a gift link. The top amount offered one every time, so the popups
+  come half as often. The item texts name the jackpot (patch-amulets.py).
 - **Every city's Fields tab lists all the lord's valleys** (1.8.8, Fox, Dec 4 2026: "since valleys are shared, each
   city should be able to see all valleys owned in the fields tab in the town hall"): the Town Hall's Fields tab asks
   `field.getCastleFieldInfo` with `all: 1` (every valley and flat the lord holds, this city's first, each with the

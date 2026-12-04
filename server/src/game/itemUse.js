@@ -77,6 +77,14 @@ const RES_TILE = Object.fromEntries(Object.entries(WHEEL_RES).map(([id, r]) => [
 const listOf = (xs, last = 'or') => xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} ${last} ${xs.at(-1)}`;
 const VALLEY_NAMES = { lake: 'lakes', grassland: 'grasslands', swamp: 'swamps', forest: 'forests', desert: 'deserts', hill: 'hills', flat: 'flats' };
 // What an amulet with its own prizes gives, and where it's found (its battleDrops row: first level with a chance).
+// A resource amulet's jackpot (rules.amulets jackpot): { count: the top amount + more, share of the top amount's chance,
+// pct: its chance }, or null.
+function jackpotOf(a){
+  if (!a?.res || !a.jackpot || !Array.isArray(a.amounts) || !a.amounts.length) return null;
+  const share = Math.min(1, Math.max(0, Number(a.jackpot.share ?? 0.5)));
+  if (!(share > 0)) return null;
+  return { count: Math.max(...a.amounts) + Math.max(1, Math.round(Number(a.jackpot.more) || 1)), share, pct: share / a.amounts.length * 100 };
+}
 function amuletText(a, drop, items){
   // (weighted: each prize's chance, "Beginner Guidelines (67.1%)")
   const W = Array.isArray(a.weights) && !a.res ? a.weights : null, tot = W ? (a.items || []).reduce((s, id, i) => s + (items[id] ? Math.max(0, Number(W[i]) || 0) : 0), 0) : 0;
@@ -87,6 +95,7 @@ function amuletText(a, drop, items){
   const gives = ts ? `a prize from one of ${word(ts.length)} tables${alike ? `, each as likely: ${listOf(ts.map(t => t.name))}`
     : `: ${listOf(ts.map(t => `${t.name} (${Math.round(tableWeight(t) / all * 100)}%)`))}`}`
     : a.res ? `${listOf(a.amounts.map(n => n.toLocaleString('en-US')))} ${a.res.length > 1 ? `of ${listOf(a.res.map(r => RES_NAME[r]))}` : RES_NAME[a.res[0]]}`
+      + (jackpotOf(a) ? `, or the ${jackpotOf(a).count.toLocaleString('en-US')} jackpot (${Math.round(jackpotOf(a).pct * 10) / 10}%)` : '')
     : listOf((a.items || []).map((id, i) => [id, i]).filter(([id, i]) => items[id] && (!W || Number(W[i]) > 0)).map(([id, i]) => String(items[id]?.name || id).trim() + (W ? ` (${pct(i)})` : '')));
   const from = [];
   const first = row => Array.isArray(row) ? row.findIndex(x => x > 0) + 1 : 0;
@@ -272,6 +281,11 @@ class ItemUse {
       if (k < 0) k = ts.length - 1;
       const [t, ps] = ts[k];
       table = t.name; W = true; prizes = ps.map(x => ({ ...x, rank: 1 / x.w }));
+    } else if (a.res && jackpotOf(a)){
+      // (a jackpot: it takes its share of the top amount's chance, and the board is weighted)
+      const jp = jackpotOf(a), top = Math.max(...a.amounts);
+      W = true;
+      prizes = a.res.flatMap(r => [...a.amounts.map(n => ({ id: RES_TILE[r], count: n, rank: n, w: n === top ? 1 - jp.share : 1 })), { id: RES_TILE[r], count: jp.count, rank: jp.count, w: jp.share, jackpot: true }]).filter(x => x.w > 0);
     } else prizes = a.res ? a.res.flatMap(r => a.amounts.map(n => ({ id: RES_TILE[r], count: n, rank: n, w: 1 })))
       : (a.items || []).map((id, i) => ({ id, count: 1, rank: i, w: W ? Math.max(0, Number(W[i]) || 0) : 1 })).filter(x => this.g.data.items[x.id] && x.w > 0);
     if (!prizes.length) return null;
@@ -297,13 +311,15 @@ class ItemUse {
     }
     for (let i = 0; tiles.length < slots; i++) tiles.push({ ...shown[i % shown.length] });
     if (table){ for (let i = tiles.length - 1; i > 0; i--){ const j = Math.floor(rnd() * (i + 1)); [tiles[i], tiles[j]] = [tiles[j], tiles[i]]; } }
-    tiles.sort((x, y) => y.rank - x.rank);
+    // (with a jackpot, the prize won first of those alike: a jackpot won holds the top place)
+    const isWon = t => t.id === won.id && t.count === won.count ? 1 : 0;
+    tiles.sort((x, y) => y.rank - x.rank || (jackpotOf(a) ? isWon(y) - isWon(x) : 0));
     const w = wheelPlaces(slots), per = [w[1], w[2], w[3]];
     const board = tiles.map((t, i) => ({ id: t.id, count: t.count, kind: i < per[0] ? 1 : i < per[0] + per[1] ? 2 : i < per[0] + per[1] + per[2] ? 3 : 4 }));
     for (let i = board.length - 1; i > 0; i--){ const j = Math.floor(rnd() * (i + 1)); [board[i], board[j]] = [board[j], board[i]]; }
     // (the prize won's best tile: the grand place when it holds it)
     const same = board.filter(t => t.id === won.id && t.count === won.count).sort((x, y) => x.kind - y.kind);
-    return { board, won: same[0], ...(table ? { table } : {}) };
+    return { board, won: same[0], ...(table ? { table } : {}), ...(jackpotOf(a) ? { jackpot: !!won.jackpot } : {}) };
   }
 
   // ---------- using an item from the inventory (shop.useGoods) ----------
@@ -327,14 +343,15 @@ class ItemUse {
       if (watch > 0 && last != null && now >= last && now - last < watch * 1000) return [-40, `The wheel is still spinning. Watch it stop before you open another ${it.name}.`];
       this.items.take(p, itemId); out.items.add(itemId);
       if (watch > 0) this.watchAt.set(p.id, now);
-      const { board, won } = (own && this.amuletSpin(own, rnd)) || this.spin(rnd);
+      const { board, won, jackpot } = (own && this.amuletSpin(own, rnd)) || this.spin(rnd);
       const res = WHEEL_RES[won.id];
       if (res){ c.res[res] = (c.res[res] || 0) + won.count; out.res = true; }
       else if (won.id === WHEEL_CENTS){ p.coins = (p.coins || 0) + won.count; out.coins = true; }
       else { this.items.add(p, won.id, won.count); out.items.add(won.id); }
       out.wheel = board; out.awards.push({ id: won.id, count: won.count });
       out.text.push(`${fmt(won.count)} ${res ? RES_NAME[res] : won.id === WHEEL_CENTS ? 'cents' : this.name(won.id)}`);
-      if (won.kind === 1) this.g.giftLinks?.wheelWon(p, out.text[out.text.length - 1]);   // (the top prize: a gift link story)
+      // (the top prize: a gift link story; with a jackpot, only it: rules.amulets jackpot)
+      if (jackpot ?? won.kind === 1){ this.g.giftLinks?.wheelWon(p, out.text[out.text.length - 1]); if (jackpot) out.jackpot = true; }
       p.spins = p.spins || {}; const day = new Date(now).toISOString().slice(0, 10); p.spins[day] = (p.spins[day] || 0) + 1;
       return out;
     }
