@@ -356,11 +356,13 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   and Meister Eckhart twice; since 1.3.4 only 15 and 24 are heroes (`rules.historicHeroes.leaveOut` [306, 403], which
   can leave out the client's heroes too).
   A hero taken off the sheet leaves the barbarian cities and the Inn's hearsay, and his portrait is taken back.
-- **Hero portraits** are Evony's originals wherever there is one (`server/cache/images/icon/hero/`, or fetched
-  from the Evony art server, `assetCdn`, and kept there); otherwise DoA's (`art/flash/images/icon/hero/`, then
-  `art/heroes/`); otherwise a "portrait unknown" picture. DoA's and the unknown one are never kept by browsers, so
-  an Evony original shows as soon as the server has it. For a hero with no portrait at all, put `<ID>.png` in
-  `art/heroes/`. `server/get-doa-portraits.bat` downloads DoA's portraits, from DoA's site, for every hero that has
+- **Hero portraits** are Fox's own first, `art/heroes/<ID>.png` (since 1.8.3, Fox, Dec 4 2026: "I have been
+  updating all the hero images. I would prefer them to be pulled from art/heroes/<ID>"): sent to be checked each
+  time they're shown, so a picture changed there shows at once (an unchanged one costs only a "not modified"), and
+  the web client's service worker asks for them each time too. Otherwise Evony's originals
+  (`server/cache/images/icon/hero/`, or fetched from the Evony art server, `assetCdn`, and kept there); otherwise
+  DoA's (`art/flash/images/icon/hero/`); otherwise a "portrait unknown" picture, never kept by browsers. To change
+  a hero's portrait, put `<ID>.png` in `art/heroes/`. `server/get-doa-portraits.bat` downloads DoA's portraits, from DoA's site, for every hero that has
   none here (the heroes DoA added are at `/flash/images/icon/hero/<ID>.png` there; Poseidon is `720.png` like the rest).
 - **The shop** leaves out the items in `rules.webShop.hidden` (76 of them: Speakers, Rituals of Pact, Truce
   Agreements, Publicity Ambassadors, keys and lockboxes, holiday chests...) and won't sell them; they still work

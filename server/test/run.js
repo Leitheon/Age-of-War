@@ -5673,15 +5673,27 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       ok(heroes.some(h => h.id === 758 && h.name === 'Kandake Amanirenas of Kush') && f709.status === 200 && /png/.test(f709.type) && f709.body.equals(unknown)
         && (!doa || f704.status === 200 && f704.body.equals(fs.readFileSync(art('heroes/704.png')))) && (!evony || f1.status === 200 && !f1.body.equals(unknown)),
         `the Heroes page lists DoA's heroes; a portrait nobody has is "portrait unknown" (709)${doa ? ', and DoA\'s own come from art/heroes (704)' : ''}`);
-      // Evony's own portrait comes first (here one in the cache, as fetched from the Evony art server); a blank
-      // stand-in doesn't count; DoA's and "portrait unknown" are only lent (no-store), so Evony's shows once there.
+      // Fox's own portrait comes first, art/heroes/N.png (Dec 4 2026: "I would prefer them to be pulled from
+      // art/heroes/<ID>"), sent to be checked each time (no-cache, with an ETag: "not modified" when unchanged); then
+      // Evony's own (here one in the cache, as fetched from the Evony art server); a blank stand-in doesn't count;
+      // DoA's other folder and "portrait unknown" are only lent (no-store), so a better one shows once there.
       const evonyDir = path.join(dataDir, 'cache', 'images', 'icon', 'hero'); fs.mkdirSync(evonyDir, { recursive: true });
       const fake = Buffer.concat([Buffer.from('\x89PNG evony portrait '), Buffer.alloc(200, 7)]);
-      fs.writeFileSync(path.join(evonyDir, '704.png'), fake); fs.writeFileSync(path.join(evonyDir, '709.png'), Buffer.alloc(70, 1));
-      const [e704, e709] = await Promise.all(['/flash/images/icon/hero/704.png', '/flash/images/icon/hero/709.png'].map(get));
-      ok(e704.status === 200 && e704.body.equals(fake) && e709.body.equals(unknown) && /no-store/.test(e709.headers['cache-control']) && /no-store/.test(f709.headers['cache-control']) && !/no-store/.test(e704.headers['cache-control'] || ''),
-        'a hero\'s portrait is Evony\'s own when there is one (the cache before DoA\'s art/heroes), a blank stand-in counts as none, and DoA\'s or "portrait unknown" is sent no-store');
-      fs.rmSync(path.join(evonyDir, '704.png')); fs.rmSync(path.join(evonyDir, '709.png'));
+      const ownDir = path.join(__dirname, '..', 'art', 'heroes'), ownN = 999990, ownFile = path.join(ownDir, `${ownN}.png`), mine = Buffer.concat([Buffer.from('\x89PNG fox portrait '), Buffer.alloc(300, 9)]);
+      fs.mkdirSync(ownDir, { recursive: true }); fs.writeFileSync(ownFile, mine);
+      fs.writeFileSync(path.join(evonyDir, `${ownN}.png`), fake); fs.writeFileSync(path.join(evonyDir, '709.png'), fake); fs.writeFileSync(path.join(evonyDir, '999991.png'), Buffer.alloc(70, 1));
+      const [o1, e709, blank] = await Promise.all([`/flash/images/icon/hero/${ownN}.png`, '/flash/images/icon/hero/709.png', '/flash/images/icon/hero/999991.png'].map(get));
+      const again = await new Promise((resolve, reject) => http.get(`http://127.0.0.1:${PORTS.httpPort}/flash/images/icon/hero/${ownN}.png`, { headers: { 'If-None-Match': o1.headers.etag || 'none' } }, res => { res.resume(); res.on('end', () => resolve(res.statusCode)); }).on('error', reject));
+      const changed = Buffer.concat([mine, Buffer.from('changed')]); fs.writeFileSync(ownFile, changed);
+      const o2 = await get(`/flash/images/icon/hero/${ownN}.png`);
+      ok(o1.status === 200 && o1.body.equals(mine) && /no-cache/.test(o1.headers['cache-control'] || '') && !!o1.headers.etag && again === 304 && o2.body.equals(changed) && o2.headers.etag !== o1.headers.etag
+        && e709.status === 200 && e709.body.equals(fake) && !/no-store/.test(e709.headers['cache-control'] || '') && blank.body.equals(unknown) && /no-store/.test(blank.headers['cache-control']) && /no-store/.test(f709.headers['cache-control']),
+        'a hero\'s portrait is Fox\'s own from art/heroes first (before Evony\'s in the cache), checked each time it\'s shown (a change there shows at once, "not modified" otherwise); else Evony\'s own; a blank stand-in counts as none, and "portrait unknown" is sent no-store');
+      for (const f of [ownFile, path.join(evonyDir, `${ownN}.png`), path.join(evonyDir, '709.png'), path.join(evonyDir, '999991.png')]) fs.rmSync(f, { force: true });
+      // (and the web client's service worker asks the server for portraits each time, dropping those it kept before)
+      { const sw = fs.readFileSync(path.join(__dirname, '..', 'public', 'sw.js'), 'utf8');
+        ok(sw.includes("const PORTRAIT_RE = /\\/images\\/icon\\/hero\\/\\d+\\.png$/i") && sw.includes("fetch(req, { cache: 'no-cache' })") && sw.includes("p === '/welcome.js' || PORTRAIT_RE.test(p)"),
+          'the web client\'s service worker checks hero portraits with the server each time and drops the ones it kept'); }
     }
     {
       // Age of War: Troop Goals and Coordinated Attacks, through the handlers with a stand-in connection.

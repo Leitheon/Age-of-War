@@ -20,6 +20,10 @@ const VERSION = 'aow-0.1.18' // replaced per build by the asset-manifest Vite pl
 // fetched once more.)
 const CACHE = 'aow-assets-' + VERSION
 const STATIC_RE = /\.(png|jpe?g|gif|svg|webp|ico|woff2?|ttf|otf|wasm|swf|css|js)$/i
+// Age of War 1.8.3: hero portraits are NETWORK-FIRST, checked with the server each time (Fox updates them in
+// art/heroes/, Dec 4 2026: "I updated his image and refreshed and restarted and it hasn't changed"). The server
+// answers an unchanged one with a cheap "not modified"; the kept copy is used only when the server can't be reached.
+const PORTRAIT_RE = /\/images\/icon\/hero\/\d+\.png$/i
 
 self.addEventListener('install', () => { self.skipWaiting() })
 
@@ -30,7 +34,8 @@ self.addEventListener('activate', (e) => {
       await Promise.all(keys.filter((k) => (k.startsWith('aow-assets-') || k.startsWith('evony-assets-')) && k !== CACHE).map((k) => caches.delete(k)))
     } catch { /* ignore */ }
     // Age of War 0.1.71: welcome.js (the banner, changed from the admin page) was kept like art; drop the kept copy.
-    try { const c = await caches.open(CACHE); for (const r of await c.keys()) if (new URL(r.url).pathname === '/welcome.js') await c.delete(r) } catch { /* ignore */ }
+    // Age of War 1.8.3: hero portraits too, kept from before they were checked each time (see PORTRAIT_RE).
+    try { const c = await caches.open(CACHE); for (const r of await c.keys()) { const p = new URL(r.url).pathname; if (p === '/welcome.js' || PORTRAIT_RE.test(p)) await c.delete(r) } } catch { /* ignore */ }
     try { await self.clients.claim() } catch { /* ignore */ }
   })())
 })
@@ -51,6 +56,23 @@ self.addEventListener('fetch', (e) => {
   if (url.origin !== self.location.origin) return // cross-origin (e.g. CDN portraits) -> browser default
   if (!STATIC_RE.test(url.pathname)) return        // HTML shell, /json websocket, manifest, dynamic -> network
   if (url.pathname === '/welcome.js') return       // Age of War: the banner and coin rate, made by the server each time
+
+  if (PORTRAIT_RE.test(url.pathname)) {
+    e.respondWith((async () => {
+      let cache = null
+      try { cache = await caches.open(CACHE) } catch { /* ignore */ }
+      try {
+        const res = await fetch(req, { cache: 'no-cache' })
+        if (cache && res && res.status === 200 && res.type === 'basic' && !/no-store/i.test(res.headers.get('Cache-Control') || '')) { try { await cache.put(req, res.clone()) } catch { /* quota */ } }
+        return res
+      } catch (err) {
+        const kept = cache ? await cache.match(req).catch(() => null) : null
+        if (kept) return kept
+        throw err
+      }
+    })())
+    return
+  }
 
   e.respondWith((async () => {
     try {

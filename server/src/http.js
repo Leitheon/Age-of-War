@@ -197,20 +197,31 @@ function startHttp(cfg, root, log, pages = {}, faces = null, art = null, perf = 
   const sendFile = (res, file, extra = {}) => fs.readFile(file, (e, b) => e ? send(res, 404, 'Not found', 'text/plain') : (res.writeHead(200, { 'Content-Type': typeOf(file), 'Content-Length': b.length, 'Cache-Control': cacheFor(file), ...extra }), res.end(b)));
   // The game page gives a browser without one its browser id (security.js; the WebSocket handshake does too).
   const withDevice = req => { const who = clientOf(req, req.socket?.remoteAddress); return who.device ? {} : { 'Set-Cookie': deviceCookie(newDevice(), who.https) }; };
-  // Historic heroes' portraits, images/icon/hero/N.png (Fox, Nov 2026: "the original Evony portraits whenever
-  // possible, and the DoA portraits as backup"): Evony's own from the cache, else from the Evony art server (kept in
-  // the cache); else DoA's (art/flash/images/icon/hero/, art/heroes/N.png, the only ones the heroes DoA added have);
-  // else "portrait unknown". A blank 1-pixel stand-in counts as none. A number the art server hasn't got is
-  // remembered (cache/hero-faces.json); if it can't be reached, no portrait is asked of it for 10 minutes.
+  // Historic heroes' portraits, images/icon/hero/N.png: Fox's own first, art/heroes/N.png (Dec 4 2026: "I have been
+  // updating all the hero images. I would prefer them to be pulled from art/heroes/<ID>"); else Evony's own from the
+  // cache, else from the Evony art server (kept in the cache; Nov 2026: "the original Evony portraits whenever
+  // possible, and the DoA portraits as backup"); else DoA's (art/flash/images/icon/hero/); else "portrait unknown".
+  // A blank 1-pixel stand-in counts as none. A number the art server hasn't got is remembered
+  // (cache/hero-faces.json); if it can't be reached, no portrait is asked of it for 10 minutes.
   let faceServerDown = 0;
   const realFile = f => { try { const st = fs.statSync(f); return st.isFile() && st.size >= 100; } catch (e){ return false; } };
-  const heroPortrait = async (res, n) => {
+  // (art/heroes/N.png is sent to be checked each time it's shown: a picture changed there shows at once, and one
+  // unchanged costs a "not modified", by its size and time)
+  const sendOwnPortrait = (req, res, f) => {
+    let st; try { st = fs.statSync(f); } catch (e){ return send(res, 404, 'Not found', 'text/plain'); }
+    const tag = `"${st.size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}"`, head = { 'Cache-Control': 'no-cache', ETag: tag, 'Last-Modified': st.mtime.toUTCString() };
+    if (String(req?.headers?.['if-none-match'] || '').split(/\s*,\s*/).includes(tag)){ res.writeHead(304, head); return res.end(); }
+    fs.readFile(f, (e, b) => e ? send(res, 404, 'Not found', 'text/plain') : (res.writeHead(200, { ...head, 'Content-Type': 'image/png', 'Content-Length': b.length }), res.end(b)));
+  };
+  const heroPortrait = async (req, res, n) => {
+    const own = path.join(artDir, 'heroes', `${n}.png`);
+    if (realFile(own)) return sendOwnPortrait(req, res, own);
     const rel = path.join('images', 'icon', 'hero', `${n}.png`), cached = path.join(cache, rel);
     if (realFile(cached)){ if (perf) perf.art.cache++; return sendFile(res, cached); }
     // (sent as no-store, so the browser and the web client's service worker ask again next time: Evony's own
     // turns up as soon as the cache or the art server has it)
     const backup = () => {
-      const f = [path.join(artDir, 'flash', rel), path.join(artDir, 'heroes', `${n}.png`), UNKNOWN_FACE].find(realFile);
+      const f = [path.join(artDir, 'flash', rel), UNKNOWN_FACE].find(realFile);
       if (!f) return send(res, 404, 'Not found', 'text/plain');
       fs.readFile(f, (e, b) => e ? send(res, 404, 'Not found', 'text/plain') : (res.writeHead(200, { 'Content-Type': 'image/png', 'Content-Length': b.length, 'Cache-Control': 'no-store' }), res.end(b)));
     };
@@ -400,9 +411,10 @@ function startHttp(cfg, root, log, pages = {}, faces = null, art = null, perf = 
     const local = path.join(pub, rel);
     if (local.startsWith(pub + path.sep) && fs.existsSync(local) && fs.statSync(local).isFile()) return sendFile(res, local);
     if (/^login-map(\.jpg)?$/i.test(rel)){ const f = findLoginMap(artDir, root); return f ? sendFile(res, f, { 'Cache-Control': 'public, max-age=86400' }) : send(res, 404, 'Not found', 'text/plain'); }
-    // A historic hero's portrait (images/icon/hero/N.png): Evony's own first, then DoA's, then "portrait unknown".
+    // A historic hero's portrait (images/icon/hero/N.png): Fox's (art/heroes/) first, then Evony's own, then DoA's,
+    // then "portrait unknown".
     const face = /^(?:flash[\\/])?images[\\/]icon[\\/]hero[\\/](\d{1,6})\.png$/.exec(rel);
-    if (face) return heroPortrait(res, Number(face[1]));
+    if (face) return heroPortrait(req, res, Number(face[1]));
     const artFile = path.join(artDir, rel);
     if (artFile.startsWith(artDir + path.sep) && fs.existsSync(artFile) && fs.statSync(artFile).isFile()) return sendFile(res, artFile);
     // DoA's art folders keep the buff bar's icons a level or two up from where the client asks:
