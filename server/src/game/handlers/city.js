@@ -24,7 +24,8 @@ module.exports = (game, H) => {
     return t.type === world.T.NPC ? null : 'Choose a barbarian city: a War Teleporter lands on one.';
   };
   game.landError = landError;   // (also where a Bronze, Silver or Gold Amulet's city may stand: itemUse.cityToken)
-  // Move the city to `to`. Valleys are given up (as on the live game) and armies must be home.
+  // Move the city to `to`. Its valleys stay its own (rules.teleport.keepValleys; given up as on the live game when
+  // false) and armies must be home.
   const move = (c, to, onBarbarian = false) => {
     const p = game.playerOf(c), rules = game.rules.teleport || {};
     // A Historic City stays where it stands, whoever holds it (Fox, Nov 27 2026: "Historic Cities should not be able

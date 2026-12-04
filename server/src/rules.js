@@ -904,8 +904,9 @@ const DEFAULTS = {
   // ---------- Items ----------
   blueprintFromLevel: 10,          // upgrading a building to this level uses a Michelangelo's Script (null: never; live: not past 10)
   heroItemBuffPercent: 25,         // Excalibur, The Art of War, The Wealth of Nations
-  // Teleporting abandons the city's valleys, as on the live game; armies must be home first.
-  teleport: { keepValleys: false, needArmiesHome: true },
+  // Teleporting keeps the city's valleys (Fox, Dec 4 2026: "Do valleys owned by a city become unowned when that city is
+  // teleported? If so, they should be kept"; the live game gave them up, keepValleys false); armies must be home first.
+  teleport: { keepValleys: true, needArmiesHome: true },
   maxCities: 10,                   // most cities a lord can hold; each title allows one more (Civilian 1 ... Prinzessin 10)
   // Valleys (Fox, Dec 3 2026: "Players can have a max of 10 valleys per title, and those valleys share bonuses with
   // all of that players cities. And the bonus for valleys will be 2.5% per level"; Nov 30 2026: 100 a title level,

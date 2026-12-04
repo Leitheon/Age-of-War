@@ -1785,11 +1785,19 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       const onNpc = await c.call('city.advMoveCastle', { castleId: castle.id, targetId: npcSpot });
       ok(onNpc.ok < 0 && /flat/.test(onNpc.errorMsg) && me.items['player.more.castle.1.a'] === 2, 'an Adv City Teleporter only lands on an empty flat, and is kept on a refusal');
       const oldField = city.fieldId;
+      // (a valley it holds stays its own: Fox, Dec 4 2026: "Do valleys owned by a city become unowned when that city is
+      // teleported? If so, they should be kept")
+      const { VALLEY_RES: VR } = require('../src/game/armies');
+      let keptV = null;
+      for (let r = 2; r < 30 && keptV == null; r++) for (let dx = -r; dx <= r && keptV == null; dx++){ const id = world.idOf(fx0 + dx, fy0 - r), t = world.tileAt(srv.store, id); if (VR[t.type] && !srv.store.db.tiles[id]) keptV = id; }
+      const tookV = keptV != null && G.armies.capture(city, world.tileAt(srv.store, keptV), Date.now());
       c.send('city.advMoveCastle', { castleId: castle.id, targetId: dest });
       const cu = (await c.wait('server.CastleUpdate', 4000, d => d.updateType === 2)).data;
       const mv = (await c.wait('city.advMoveCastle')).data;
       ok(mv.ok === 1 && cu.updateType === 2 && cu.castleBean.fieldId === dest && city.fieldId === dest && !srv.store.db.tiles[oldField] && srv.store.db.tiles[dest]?.castleId === city.id
         && me.items['player.more.castle.1.a'] === 1, 'the Adv City Teleporter moves the city and the client is told its new place');
+      ok(tookV && city.valleys.includes(keptV) && srv.store.db.tiles[keptV]?.ownerCastle === city.id, 'a teleported city keeps its valleys');
+      if (tookV) G.armies.giveUp(city, keptV);
       give('consume.move.1');
       const rnd = await c.call('city.moveCastle', { castleId: castle.id, zoneId: 5 });
       ok(rnd.ok === 1 && world.zoneOf(city.fieldId) === 5 && !me.items['consume.move.1'], 'the City Teleporter lands somewhere in the chosen region');
