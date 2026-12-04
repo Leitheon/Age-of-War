@@ -37,3 +37,5 @@
 /* aow: gift links offered first */.gfs-btns{display:flex;gap:8px}.gfs-btn[disabled]{opacity:.5;cursor:default}.gfs-err{margin:0 12px 10px;color:#b3261e;font-size:12px}
 
 /* aow: statistics search clickable */.rank-bar{pointer-events:none}.rank-bar>*{pointer-events:auto}.rank-search{z-index:3}
+
+/* aow: wheel buttons on one line */.wheel-btn{white-space:nowrap;flex-shrink:0}.wheel-fastctl{flex-shrink:0}

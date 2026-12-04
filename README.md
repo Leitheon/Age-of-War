@@ -648,6 +648,9 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **The Wheel of Fortune's buttons on one line** (1.8.10, Fox, Dec 4 2026: "Fix the text stacking on the button"): Fast
+  Open's label wrapped onto two lines; the wheel's buttons no longer shrink or wrap (patch-wheel-btn-css.py). Checked
+  on desktop, iPhone 13 and iPhone SE.
 - **Resource amulet jackpots** (1.8.9, `rules.amulets` `jackpot`; Fox, Dec 4 2026: "add a jackpot to each resource
   amulet that is only 1 resource higher, but has a 50% less chance than current. I feel like 1/2 the jackpot popups
   would be good"): Virgo, Cancer, Leo, Gemini and Aquarius can win 100,001 (Taurus 250,001), which takes half the

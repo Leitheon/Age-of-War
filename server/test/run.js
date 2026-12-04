@@ -5648,7 +5648,9 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         // tab does not function for any of the tabs"): the bottom bar, at the same height and layer and after it, took
         // them; it lets clicks through now and the search sits above it.
         const pub = path.join(__dirname, '..', 'public'), css = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.css/)[0]), 'utf8');
-        ok(css.includes('.rank-bar{pointer-events:none}.rank-bar>*{pointer-events:auto}.rank-search{z-index:3}'), 'the Statistics window\'s bottom bar lets clicks through to the search box, which sits above it'); }
+        ok(css.includes('.rank-bar{pointer-events:none}.rank-bar>*{pointer-events:auto}.rank-search{z-index:3}'), 'the Statistics window\'s bottom bar lets clicks through to the search box, which sits above it');
+        // (and the Wheel of Fortune's buttons keep their labels on one line: Fox, Dec 4 2026: "Fix the text stacking on the button")
+        ok(css.includes('.wheel-btn{white-space:nowrap;flex-shrink:0}.wheel-fastctl{flex-shrink:0}'), 'the Wheel of Fortune\'s buttons (Fast Open) keep their labels on one line'); }
       { // Fox (Nov 30 2026): "scout reports should generate a link the same as battle reports". A valley scouted with too
         // little Informatics: an empty scoutInfo and battleInfo, which the web client shows as a win that saw nothing.
         const { scoutXml } = require('../src/game/reports');
