@@ -493,8 +493,13 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       const need = id => list.troopList.find(t => t.typeId === id).conditionBean.techs.map(t => `${t.id}:${t.level}`).sort().join();
       ok(need(11) === '14:6,5:5' && need(12) === '5:7' && need(13) === '14:10,5:10',
         `Ballistae need Metal Casting 5 and Archery 6, Battering Rams Metal Casting 7, Catapults Metal Casting 10 and Archery 10 (${need(11)} / ${need(12)} / ${need(13)})`); }
+    c.inbox = c.inbox.filter(m => m.cmd !== 'server.TroopUpdate');
     const train = await c.call('troop.produceTroop', { castleId: castle.id, positionId: 5, troopType: 3, num: 10, isShare: false, toIdle: false });
     ok(train.ok === 1, 'training 10 Warriors accepted');
+    // (and the city is told at once, so an open Barracks window reloads its queue: Fox, Dec 4 2026: "when queing
+    // troops, the troops don't show up in que immediately")
+    const toldNow = await c.wait('server.TroopUpdate', 1500, d => (d.caslteId ?? d.castleId) === castle.id).catch(() => null);
+    ok(!!toldNow, 'queuing troops tells the city at once (server.TroopUpdate), so the Barracks window shows the batch straight away');
     const queue = await c.call('troop.getProduceQueue', { castleId: castle.id });
     const bq = queue.allProduceQueue.find(q => q.positionId === 5);
     ok(bq && bq.allProduceQueue.length === 1 && bq.allProduceQueue[0].num === 10 && bq.allProduceQueue[0].endTime > 0, 'the batch shows in the barracks queue with a timer');

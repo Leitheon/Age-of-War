@@ -648,6 +648,11 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **The Barracks queue shows a batch at once** (1.8.4, Fox, Dec 4 2026: "when queing troops, the troops don't show up
+  in que immediately, the player must switch to another barracks, or wait 10-20 seconds for a refresh"): training,
+  cancelling or speeding up troops, and Troop Production automation queuing them, tell the city
+  (`server.TroopUpdate`), which the Barracks window reloads its queue on, as the Walls window does on
+  `server.FortificationsUpdate`.
 - **Flats count for the valley quests** (1.8.2, Fox, Dec 3 2026: "The quests that require the player to capture a
   level X valley do not complete when the player conquers a flat"): conquering a flat counts for "Conquer a level N
   valley" at the flat's level, as well as for "Conquer a flat" (quests.js, armies.capture).

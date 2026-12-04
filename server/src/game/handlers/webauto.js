@@ -84,7 +84,7 @@ module.exports = (game, H) => {
       if (err && /full|busy/i.test(err[1])) break;   // every Barracks' queue is full
       if (!err) queued = true;
     }
-    if (queued){ game.store.touch(); game.pushResources(c); }
+    if (queued){ game.store.touch(); game.pushTroops(c); game.pushResources(c); }   // (an open Barracks window reloads its queue)
   };
 
   const goalReply = c => {

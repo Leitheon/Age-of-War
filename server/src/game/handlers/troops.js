@@ -3,20 +3,23 @@
 module.exports = (game, H) => {
   const { troops } = game;
   // (positionId: the barracks whose window asks; its own level decides what it can train)
+  // A change to a city's training queues is told with server.TroopUpdate, which the Barracks window reloads its queue
+  // on, as the Walls window does on server.FortificationsUpdate (Fox, Dec 4 2026: "when queing troops, the troops
+  // don't show up in que immediately, the player must switch to another barracks, or wait 10-20 seconds").
   H['troop.getTroopProduceList'] = (conn, d, cmd) => { const c = game.castleOr(conn, cmd, d.castleId); if (c) game.reply(conn, cmd, { troopList: troops.produceList(c, conn.player, Number(d.positionId) || 0) }); };
   H['troop.getProduceQueue'] = (conn, d, cmd) => { const c = game.castleOr(conn, cmd, d.castleId); if (c) game.reply(conn, cmd, { allProduceQueue: troops.queueBeans(c) }); };
   H['troop.produceTroop'] = (conn, d, cmd) => {
     const c = game.castleOr(conn, cmd, d.castleId); if (!c) return;
     const err = troops.produce(c, conn.player, d.isShare || d.toIdle ? 0 : d.positionId, d.troopType, d.num, game.now(), !!d.toIdle);
     if (err) return game.fail(conn, cmd, err[0], err[1]);
-    game.store.touch(); game.reply(conn, cmd, {}); game.pushResources(c);
+    game.store.touch(); game.reply(conn, cmd, {}); game.pushTroops(c); game.pushResources(c);
   };
   H['troop.cancelTroopProduce'] = (conn, d, cmd) => {
     const c = game.castleOr(conn, cmd, d.castleId); if (!c) return;
     game.completeDue(c, true);   // the troops already due are kept
     const err = troops.cancel(c, d.positionId, d.queueId, game.now());
     if (err) return game.fail(conn, cmd, err[0], err[1]);
-    game.store.touch(); game.reply(conn, cmd, {}); game.pushResources(c);
+    game.store.touch(); game.reply(conn, cmd, {}); game.pushTroops(c); game.pushResources(c);
   };
   H['troop.accTroopProduce'] = (conn, d, cmd) => {
     const c = game.castleOr(conn, cmd, d.castleId); if (!c) return;
@@ -34,6 +37,7 @@ module.exports = (game, H) => {
     if (s.item) game.pushItems(p, [s.item]);
     if (s.coins) game.pushPlayerInfo(p);
     game.completeDue(c, true);
+    game.pushTroops(c);
   };
   // Dismiss: the client shows 30% of the troops' training food, lumber, stone and iron coming back
   // (ProduceBuildingResourceData.reCalcDataArrayForDisband). The Security Code can guard it (account.js, bit 4).
