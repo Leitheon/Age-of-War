@@ -5612,6 +5612,11 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         ok(js.includes('className:"lab-auto-btn",disabled:!h') && js.includes('onClick:()=>h&&j(t.jsx(h2,{castleId:h}),"automation"),children:"Automation"}') && js.includes('className:"rs-btn cif-auto-btn no-drag"')
           && /function h2\(\{castleId:e\}\)/.test(js) && !js.includes('disabled:!0,children:"Friends"'),
           'the phone dock has an Automation button (where the always-disabled Friends was) that opens the automation picker for the city in view; the City panel keeps its own'); }
+      { // The Statistics window's search box takes clicks (Fox, Dec 4 2026: "The search box at the bottom of the statistics
+        // tab does not function for any of the tabs"): the bottom bar, at the same height and layer and after it, took
+        // them; it lets clicks through now and the search sits above it.
+        const pub = path.join(__dirname, '..', 'public'), css = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.css/)[0]), 'utf8');
+        ok(css.includes('.rank-bar{pointer-events:none}.rank-bar>*{pointer-events:auto}.rank-search{z-index:3}'), 'the Statistics window\'s bottom bar lets clicks through to the search box, which sits above it'); }
       { // Fox (Nov 30 2026): "scout reports should generate a link the same as battle reports". A valley scouted with too
         // little Informatics: an empty scoutInfo and battleInfo, which the web client shows as a win that saw nothing.
         const { scoutXml } = require('../src/game/reports');

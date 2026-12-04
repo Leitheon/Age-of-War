@@ -648,6 +648,9 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **The Statistics search works** (1.8.6, Fox, Dec 4 2026: "The search box at the bottom of the statistics tab does not
+  function for any of the tabs"): the window's bottom bar (My Ranking, Hall of Fame) lay over the search box and took
+  its clicks; it lets them through now (patch-rank-search-css.py). The server already filtered every tab by the name.
 - **Feasting Hall seats** (1.8.5, `rules.feastingHallSeats`; Fox, Dec 4 2026: "What if Feasting hall started with 3
   slots and gave 1 per level up to level 8, then level 9 and 10 gave 2 slots. So that at level 10 you have 15
   total"): 4, 5, 6, 7, 8, 9, 10, 11, 13 and 15 heroes at levels 1-10 (one a level before); none without a Feasting
