@@ -1365,9 +1365,22 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         // ...its goods, though, are left as looted, to grow back as after any attack (Fox, Dec 3 2026: "when autofarming NPC
         // cities, the troops should respawn instantly, but the resources should not")
         const looted = Object.keys(full2.res).filter(k => (st2?.res?.[k] ?? full2.res[k]) < full2.res[k]);
-        ok(ra.ok === 1 && !!arm && JSON.stringify(st2?.troops) === JSON.stringify(full2.troops) && JSON.stringify(st2?.forts) === JSON.stringify(full2.forts) && Math.floor(st2.loyalty) < loy0 && looted.length > 0
+        ok(ra.ok === 1 && !!arm && JSON.stringify(st2?.troops) === JSON.stringify(full2.troops) && JSON.stringify(st2?.forts) === JSON.stringify(full2.forts) && Math.floor(st2.loyalty) === loy0 && looted.length > 0
           && Object.keys(full.res).some(k => (st.res?.[k] ?? full.res[k]) < full.res[k]),
-          `a Coordinated Attack leaves the NPC city it beat with its troops and defenses full again, as No Capture does (loyalty ${loy0} to ${Math.floor(st2?.loyalty)}), but its goods as looted (${looted.join(', ')}), as No Capture does too (Fox, Dec 3 2026)` + (ra.ok === 1 ? '' : ': ' + ra.errorMsg)); }
+          `a Coordinated Attack leaves the NPC city it beat with its troops and defenses full again, as No Capture does, and its loyalty as it was (${loy0}, now ${Math.floor(st2?.loyalty)}: Fox, Dec 5 2026), but its goods as looted (${looted.join(', ')}), as No Capture does too (Fox, Dec 3 2026)` + (ra.ok === 1 ? '' : ': ' + ra.errorMsg));
+        // ...and never takes it, or its hero, even at loyalty 0 (Fox, Dec 5 2026: "You shouldn't be able to conquer a
+        // city using the automated attacking. Nor should you be able to capture a hero")
+        { db.npc[npcTile].loyalty = 0.5; const heroesBefore = G.heroes.list(city).length, castlesBefore = me.castles.length;
+          city.troops.lightCavalry = 10000;
+          const rb = await c.call('army.newArmy', { castleId: city.id, newArmyBean: { missionType: 5, heroId: hero.id, targetPoint: npcTile, troops: { lightCavalry: 10000 }, resource: {}, restTime: 0 } });
+          const arm2 = Object.values(db.armies).find(x => x.playerId === me.id && x.target === npcTile);
+          if (arm2) arm2.auto = { noReport: true, abandon: false };
+          for (let i = 0; i < 200 && Object.values(db.armies).some(x => x.playerId === me.id); i++) await new Promise(res => setTimeout(res, 100));
+          const st3 = db.npc[npcTile], t3 = world.tileAt(srv.store, npcTile);
+          ok(rb.ok === 1 && !!arm2 && t3.type === world.T.NPC && !t3.castleId && me.castles.length === castlesBefore && G.heroes.list(city).length === heroesBefore && st3?.loyalty >= 0.5,   // (it grows back meanwhile; it doesn't fall)
+            `a Coordinated Attack never conquers an NPC city or captures its hero, even at loyalty 0 (loyalty ${st3?.loyalty}, ${t3.type === world.T.NPC ? 'still an NPC city' : 'taken'})`);
+          db.npc[npcTile].loyalty = loy0; }
+      }
       // ...but not against a lord (PvP): a flat another lord holds is taken as usual.
       { const owner = G.createPlayer({ name: 'FlatOwner' }, { userName: 'FlatOwner' }), oc = G.castlesOf(owner)[0], ft = world.tileAt(srv.store, flat);
         db.tiles[flat] = { type: ft.type, level: ft.level, ownerCastle: oc.id }; oc.valleys = [...(oc.valleys || []), flat];

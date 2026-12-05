@@ -677,7 +677,7 @@ class ArmyLogic {
     // autofarming NPC cities, the troops should respawn instantly, but the resources should not"; "regardless of
     // method, it should always take 1 hour for the resources in an npc city to fully regenerate"): what was looted
     // grows back over rules.npcRecoverHours, as after any attack. They still take a valley (given up at once with Auto
-    // Abandon Valley); their armies go to NPC cities with No Capture (1.9.1, handlers/webauto.js), so those aren't taken.
+    // Abandon Valley); an NPC city's loyalty doesn't fall, so it's never taken and its hero never captured (1.9.3).
     const refresh = (noCap || !!a.auto) && !dc && !tile.ownerCastle;
     // Loot and valley capture.
     let loot = null, captured = false, full = 0;
@@ -709,10 +709,12 @@ class ArmyLogic {
     if (dc) this.repairForts(dp, defender.forts, fortsAfter);
     if (!dc && tile.type === world.T.NPC) Object.assign(fortsAfter, g.npc.repair(tile, defender.forts || {}, fortsAfter));
     // City loyalty (rules.npcConquest): a won attack on an NPC or Historic City lowers it; at 0 the city is
-    // conquered.
+    // conquered. Not a Coordinated Attack's (Fox, Dec 5 2026: "You shouldn't be able to conquer a city using the
+    // automated attacking. Nor should you be able to capture a hero. Nor should the loyalty of NPC cities fall. This is
+    // slightly different than the no capture button"): the city's loyalty stays as it is.
     const here = this.placeName(a.target);
     let conquest = null;
-    if (r.attackerWon && !dc && tile.type === world.T.NPC && g.rules.npcConquest?.enabled !== false){
+    if (r.attackerWon && !dc && tile.type === world.T.NPC && g.rules.npcConquest?.enabled !== false && !a.auto){
       const before = npcState.loyalty ?? g.npc.topLoyalty(tile), drop = this.loyaltyDrop(before, r.round);
       npcState.loyalty = Math.max(0, before - drop);
       conquest = { drop, loyalty: Math.floor(npcState.loyalty) };

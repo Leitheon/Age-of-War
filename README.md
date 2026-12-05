@@ -648,6 +648,12 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Coordinated Attacks leave NPC cities' loyalty alone** (1.9.3, Fox, Dec 5 2026: "You shouldn't be able to conquer
+  a city using the automated attacking. Nor should you be able to capture a hero. Nor should the loyalty of NPC cities
+  fall. This is slightly different than the no capture button"): an automated win against an NPC city no longer
+  lowers its loyalty, so it is never conquered and its hero never captured, even if a lord's own attacks had brought
+  it to 0. Each wave still fights it at full strength and loots it. A lord's own attacks, with No Capture or without,
+  work as before.
 - **No Report means no reports** (1.9.2, `p.autoNoReport`; Fox, Dec 5 2026: "the no report checkmark on the
   automated attacks should make it so there are no reports generated for the automated attacks"): Coordinated Attacks'
   No Report is the lord's, for all his cities (ticking it in one city ticks it in all; from before, on if any city
@@ -663,7 +669,7 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   waves per valley selector for attacking npc cities as well ... It should act as if I used the no capture button and
   send 9 waves at it and not capture it and reset its troops on every hit"): the selector (now "Waves per target")
   sends that many of the city's armies to an NPC city too, with No Capture: each wave fights it at full strength and
-  it is never taken (at 0 loyalty its hero is captured, if the Feasting Hall has a seat, and it starts afresh). Its goods still grow back over an hour
+  it is never taken (1.9.3: nor does its loyalty fall). Its goods still grow back over an hour
   (patch-auto-npc-waves.py). A hero's window names his post (Mayor, General or Scientist) in the badge beside his
   level; it said "General" for all three (patch-officials-badge.py).
 - **The capital and its officials** (1.9.0; Fox, Dec 5 2026: "Could we make the General/Scientist/Mayor positions

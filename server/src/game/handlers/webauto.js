@@ -20,8 +20,9 @@
 //   per target valley (1-10) based on their rally spot level for that city"; Dec 5 2026: "The automated attack
 //   function should use the waves per valley selector for attacking npc cities as well ... It should act as if I
 //   used the no capture button and send 9 waves at it and not capture it and reset its troops on every hit"); each
-//   wave fights it full again (armies.js: refresh). Its armies go to NPC cities with No Capture: one brought to 0
-//   loyalty isn't taken (its hero is captured and it starts afresh, armies.js: zeroNoCapture).
+//   wave fights it full again (armies.js: refresh). An NPC city's loyalty doesn't fall to Coordinated Attacks, so it
+//   is never taken and its hero never captured (Fox, Dec 5 2026: "You shouldn't be able to conquer a city using the
+//   automated attacking. Nor should you be able to capture a hero. Nor should the loyalty of NPC cities fall").
 //   Each city has its own valley types to farm (Fox, Nov 30 2026: "Each city should be able to select which valley
 //   types it hits"; they were the lord's, p.autoValleyTypesOff, which a city that hasn't chosen yet still follows).
 //   Its reports go to the Automation tab (or nowhere, with No Report: the lord's, for all his cities and armies
@@ -271,7 +272,7 @@ module.exports = (game, H) => {
     const target = findTarget(c, p, a, now);
     if (!target) return false;
     const troops = {}; target.preset.forEach((n, i) => { if (n > 0) troops[field(ORDER[i])] = n; });
-    // (an NPC city with No Capture: never taken, full again for every wave)
+    // (an NPC city with No Capture: full again for every wave; its loyalty doesn't fall to automated waves at all)
     const r = game.armies.send(c, p, { missionType: OCCUPY, targetPoint: target.id, heroId: hero.id, troops, ...(target.npc ? { noCapture: true } : {}) }, now);
     if (Array.isArray(r)){ game.log.debug?.(`Coordinated Attacks from ${c.name}: ${r[1]}`); return false; }
     r.army.auto = { noReport: noReportOf(p), abandon: !!a.autoAbandonValley };
