@@ -648,6 +648,18 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Resizable windows** (1.9.1, Fox, Dec 5 2026: "Can we make our UI windows resizeable? With the new changes the
+  feasting hall needs more space, and with 1440p screen, I have more room"): every game window has a grip in its
+  bottom-right corner. Drag it to make the window bigger (never smaller than normal, never past the screen's edge;
+  the top-left corner stays put); double-click it for the normal size. Each kind of window keeps its size in the
+  browser, the building windows one for each building (patch-resizable-windows.py). Phones have no grips.
+- **Coordinated Attacks: Waves per Target** (1.9.1, Fox, Dec 5 2026: "The automated attack function should use the
+  waves per valley selector for attacking npc cities as well ... It should act as if I used the no capture button and
+  send 9 waves at it and not capture it and reset its troops on every hit"): the selector (now "Waves per target")
+  sends that many of the city's armies to an NPC city too, with No Capture: each wave fights it at full strength and
+  it is never taken (at 0 loyalty its hero is captured, if the Feasting Hall has a seat, and it starts afresh). Its goods still grow back over an hour
+  (patch-auto-npc-waves.py). A hero's window names his post (Mayor, General or Scientist) in the badge beside his
+  level; it said "General" for all three (patch-officials-badge.py).
 - **The capital and its officials** (1.9.0; Fox, Dec 5 2026: "Could we make the General/Scientist/Mayor positions
   affect all cities? Designate 1 city as the "capital" and house those 3 heroes there, set them, and they buff the
   whole account", "could we make it so that the city on top is the "capital" city? and the city would get a

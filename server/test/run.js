@@ -5914,15 +5914,20 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           && sv3.valleyWaves === 3 && three.length === 3 && three.every(x => x.target === near.t.id && x.auto?.abandon) && big.valleyWaves === slots,
           `Waves per valley: 1 (the first choice) sends one army to each of the nearest valleys; ${slots} (this Rally Spot's most) sends every one to the nearest (a level ${near.t.level} ${['', 'Forest', 'Desert', 'Hill', 'Swamp', 'Grassland', 'Lake'][near.t.type]} ${Math.sqrt(near.d2).toFixed(1)} miles away); more than the Rally Spot sends is cut to it`
           + ` [${JSON.stringify({ sv: [sv.ok, sv.valleyWaves, sv.maxValleyWaves], one: one.map(x => x.target === near.t.id), three: three.map(x => x.target === near.t.id), big: big.valleyWaves })}]`);
-        // barbarian cities, waves per valley or not: one army each
+        // barbarian cities take the Waves per Target too, with No Capture (Fox, Dec 5 2026: "The automated attack function
+        // should use the waves per valley selector for attacking npc cities as well ... It should act as if I used the
+        // no capture button")
         const np = Array.from({ length: 10 }, (_, i) => i === 0 ? [0, 100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] : Array(12).fill(0));
-        ask('automation.saveConfig', { npc: np, checked: Array.from({ length: 20 }, (_, i) => (i === 10 ? 1 : 0)), valleyWaves: 3 });
+        ask('automation.saveConfig', { npc: np, checked: Array.from({ length: 20 }, (_, i) => (i === 10 ? 1 : 0)), valleyWaves: 1 });
+        const npc1 = run();
+        ask('automation.saveConfig', { valleyWaves: 3 });
         const npcs = run();
-        ok(npcs.length === 3 && new Set(npcs.map(x => x.target)).size === 3 && npcs.every(x => world.tileAt(G.store, x.target).type === world.T.NPC),
-          `barbarian cities take one army of the lord's at a time, as before 0.1.125: ${npcs.length} armies to ${new Set(npcs.map(x => x.target)).size} cities`);
+        ok(npc1.length === 3 && new Set(npc1.map(x => x.target)).size === 3 && npcs.length === 3 && new Set(npcs.map(x => x.target)).size === 1
+          && npcs.every(x => world.tileAt(G.store, x.target).type === world.T.NPC && x.noCapture === true && x.auto),
+          `barbarian cities take the Waves per Target too, with No Capture: 1 sends ${npc1.length} armies to ${new Set(npc1.map(x => x.target)).size} cities, 3 sends ${npcs.length} to ${new Set(npcs.map(x => x.target)).size}`);
         const pub = path.join(__dirname, '..', 'public'), js = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
-        ok(js.includes('children:"Waves per valley"') && js.includes('H("automation.saveConfig",{castleId:e,valleyWaves:aowV})') && js.includes('aowWs(Number(L.valleyWaves)||1),aowWms(Number(L.maxValleyWaves)||1)'),
-          'the Coordinated Attacks window has a Waves per valley selector, 1 to the city\'s Rally Spot armies, saved when it changes'); }
+        ok(js.includes('children:"Waves per target"') && js.includes('H("automation.saveConfig",{castleId:e,valleyWaves:aowV})') && js.includes('aowWs(Number(L.valleyWaves)||1),aowWms(Number(L.maxValleyWaves)||1)'),
+          'the Coordinated Attacks window has a Waves per target selector, 1 to the city\'s Rally Spot armies, saved when it changes'); }
       // The Battle Calculator, raising a barbarian city on a held flat, castle skins, mail attachments, the banner.
       const simsBefore = G.reports.list(pa).filter(r => r.sim).length, reportsBefore = G.reports.list(pa).length;
       const calc = ask('army.calcBattle', { attacker: { troops: { archer: 3000 }, mt: 10, heroAtt: 80, heroLdr: 60 }, defender: { troops: { militia: 200 }, walls: 3, forts: { trap: 50 } } });
