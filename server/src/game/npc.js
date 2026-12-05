@@ -181,8 +181,8 @@ class NpcLogic {
     return { attack: e(9) + h.attack * this.rules.heroAttackPerPoint * led, defence: e(10) + h.intelligence * this.rules.heroDefencePerIntelligence * led,
       life: e(16), range: e(14) + L * (this.rules.battle?.wallRangePerLevel || 0), wall: L * (this.rules.battle?.wallRangePerLevel || 0), fortLife: e(18), speedFoot: e(12), speedHorse: e(13) };
   }
-  // The share of its hero's bonus a garrison gets. A hero with a leadership (a historic hero in a barbarian city:
-  // historicHeroes.defenderLeadership, 9999) leads (leadership x perPoint + level) x leadership troops in full and
+  // The share of its hero's bonus a garrison gets. A hero with a leadership (a historic hero in a barbarian city: his
+  // own at level 30, historicHeroes.defender) leads (leadership x perPoint + level) x leadership troops in full and
   // the rest at rules.leadership.defenceShare, as a lord's hero (combat.ledShare); any other NPC hero leads them all.
   ledShare(h, troops){
     const r = this.rules.leadership, ldr = Number(h?.leadership);

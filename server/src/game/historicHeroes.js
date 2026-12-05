@@ -372,9 +372,10 @@ class HistoricHeroLogic {
     this.g.log.info(`Historic heroes moved for the new day: ${n}`);
     return n;
   }
-  // A wild hero is level 150 (Fox, Nov 25 2026: "Historic heroes defending NPC cities should be level 150"; was 30),
-  // with 1 point for each level after the first spread at random (live). Holy Water resets them so the owner can
-  // place them.
+  // A wild hero is level 30 (rules.historicHeroes.wildLevel; Fox, Dec 5 2026: "Wild Historic heroes that are not the
+  // leaders of capital cities should always be level 30. Then when captured will be level 1"; level 150 from Nov 25,
+  // which Historic City rulers keep: asRuler), with 1 point for each level after the first spread at random (live).
+  // Holy Water resets them so the owner can place them.
   // (Live, Fox, Nov 24 2026: Gao Guiying at level 150 in the live hero ranking has 815 attack, her sheet's 96 + her
   // level points + 569.7 from 15 pieces of level 10 gear at 15 stars, so 1 point a level, not 2 as 0.3.61 to 0.1.42
   // had it; and "at level 1, heroes shouldn't have a stat point to distribute": 149 at 150, as a Ring hero's 2 a
@@ -382,17 +383,18 @@ class HistoricHeroLogic {
   ppl(){ return this.rules.pointsPerLevel ?? 1; }
   // The points a historic hero holds at a level: one a level after the first.
   pointsAt(level){ return Math.max(0, (level || 1) - 1) * this.ppl(); }
+  wildLevel(){ return this.rules.wildLevel ?? this.rules.level ?? 1; }
   randomAlloc(){
     const a = { pol: 0, atk: 0, int: 0 }, keys = Object.keys(a);
     // (a level 30 hero comes with 29)
-    for (let i = 0; i < this.pointsAt(this.rules.level || 1); i++) a[keys[Math.floor(Math.random() * 3)]]++;
+    for (let i = 0; i < this.pointsAt(this.wildLevel()); i++) a[keys[Math.floor(Math.random() * 3)]]++;
     return a;
   }
   alloc(id){ const s = this.state(id); if (s.alloc) this.topUp(s.alloc); return s.alloc || (s.alloc = this.randomAlloc()); }
   // A wild hero's points to what his level brings: the missing ones spread at random, extra ones (from 0.3.61 to
-  // 0.1.42, 2 a level) taken off in proportion. True if changed.
+  // 0.1.42, 2 a level; a level 150 hero's from before 1.11.1) taken off in proportion. True if changed.
   topUp(a){
-    const keys = ['pol', 'atk', 'int'], want = this.pointsAt(this.rules.level || 1);
+    const keys = ['pol', 'atk', 'int'], want = this.pointsAt(this.wildLevel());
     let have = keys.reduce((s, k) => s + (a[k] || 0), 0);
     if (have > want){ shrink(a, have - want); return true; }
     if (have >= want) return false;
@@ -406,13 +408,17 @@ class HistoricHeroLogic {
     return h && s?.status === 'free' ? h : null;
   }
 
-  // The hero as the NPC city's defending commander: level 150, with his base stats plus his randomly spread points.
+  // The hero as the NPC city's defending commander: level 30 (wildLevel), with his base stats plus his randomly spread
+  // points.
   defender(fieldId, now){
     const h = this.at(fieldId, now); if (!h) return null;
     const a = this.alloc(h.id);
-    // (leadership: rules.defenderLeadership, 9999, Fox, Nov 25 2026; npc.mods gives the garrison his bonus by it)
-    return { name: h.name, level: this.rules.level, face: h.portrait, attack: h.atk + a.atk, intelligence: h.int + a.int, historic: h.id,
-      leadership: this.rules.defenderLeadership ?? 9999 };
+    // (leadership: his own at his level, the sheet's plus 1 a level after the first, as a lord's historic hero's (Fox,
+    // Dec 5 2026: "they should also have their normal stats, not max"; 9999 from Nov 25), or rules.defenderLeadership
+    // when set; npc.mods gives the garrison his bonus by it)
+    const L = this.wildLevel();
+    return { name: h.name, level: L, face: h.portrait, attack: h.atk + a.atk, intelligence: h.int + a.int, historic: h.id,
+      leadership: this.rules.defenderLeadership ?? ((Number(h.ldr) || 0) + L - 1) };
   }
   where(fieldId){
     const { x, y } = world.xy(fieldId), t = world.tileAt(this.g.store, fieldId);
@@ -528,7 +534,7 @@ class HistoricHeroLogic {
     return { ...this.offer(h), level: L, added: { pol: 0, atk: 0, int: 0 }, points: this.pointsAt(L) };
   }
   // The hero as a lord gets him from a Historic Hero item: level rules.itemLevel (30), his waiting points cut to that
-  // level's in proportion (a wild hero waits at level 150 with 149).
+  // level's in proportion if he has more (a wild hero waits at level 30 with 29).
   offer(h, alloc = this.randomAlloc()){
     const level = this.rules.itemLevel ?? 30, added = { ...alloc }, keys = ['pol', 'atk', 'int'];
     const over = keys.reduce((s, k) => s + (added[k] || 0), 0) - this.pointsAt(level);

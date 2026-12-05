@@ -648,6 +648,15 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Wild historic heroes are level 30** (1.11.1, Fox, Dec 5 2026: "Wild Historic heroes that are not the leaders of
+  capital cities should always be level 30. Then when captured will be level 1"): a historic hero waiting in a
+  barbarian city defends it at level 30, with his sheet's stats and 29 points spread at random
+  (`rules.historicHeroes.wildLevel`); one waiting with 149 from before has them cut to 29 in proportion. His
+  leadership is his own at that level too, his sheet's plus 29 (Fox: "they should also have their normal stats, not
+  max"; 9999 before, `rules.historicHeroes.defenderLeadership` sets one for all), so a garrison bigger than he leads
+  gets less of his bonus. The rulers
+  of the Historic Cities (Atlantis, the capitals and level 14s) still lead at 150 with their city's own numbers.
+  Captured, a wild hero is level 1 with no points, as before.
 - **Investigate a lord from the admin page** (1.11.0, Fox, Dec 5 2026: "In the admin panel I need to be able to see the
   log of players activities, from attacks they have made to items they have used, researches they have done,
   buildings they have built, and I need to be able to see each city they have, how much resources that city has,

@@ -3500,22 +3500,31 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       const owed = G.hh.owed(short), owedAgain = G.hh.owed(short), trimmed = G.hh.owed(gao), trimmed2 = G.hh.owed(split), cut = G.hh.topUp(wild), topped = G.hh.topUp(wild2), none1 = G.hh.owed(lv1);
       const sum = o => o.pol + o.atk + o.int;
       ok(owed && !owedAgain && short.points === 14 && sum(short.added) + short.points === 34 && trimmed && gao.added.atk === 149 && gao.points === 0
-        && trimmed2 && split.points === 0 && sum(split.added) === 99 && split.added.atk > split.added.pol && split.added.pol > split.added.int && cut && sum(wild) === 149 && topped && sum(wild2) === 149
+        && trimmed2 && split.points === 0 && sum(split.added) === 99 && split.added.atk > split.added.pol && split.added.pol > split.added.int && cut && sum(wild) === G.hh.pointsAt(G.hh.wildLevel()) && topped && sum(wild2) === G.hh.pointsAt(G.hh.wildLevel())
         && none1 && sum(lv1.added) === 0 && lv1.points === 0,
-        `historic heroes hold 1 point a level after the first (Fox: none at level 1): short ones get the rest (34 at level 35), ones over it lose the extra (Gao Guiying's 300 attack points at 150 to 149; ${JSON.stringify(split.added)} at 100), and wild ones in NPC cities have 149`);
-      { // Fox (Nov 25 2026): historic heroes defending NPC cities are level 150; a Historic Hero item still gives one at 30.
+        `historic heroes hold 1 point a level after the first (Fox: none at level 1): short ones get the rest (34 at level 35), ones over it lose the extra (Gao Guiying's 300 attack points at 150 to 149; ${JSON.stringify(split.added)} at 100), and wild ones in NPC cities have ${G.hh.pointsAt(G.hh.wildLevel())}`);
+      { // Fox (Dec 5 2026): "Wild Historic heroes that are not the leaders of capital cities should always be level 30.
+        // Then when captured will be level 1" (level 150 from Nov 25, which the Historic Cities' rulers keep); a
+        // Historic Hero item gives one at 30. One waiting since then with 149 points has them cut to 29 in proportion.
         const free = G.hh.free()[0], fid = G.hh.state(free.id).fieldId, d = G.hh.defender(fid, Date.now()), a = G.hh.alloc(free.id);
         const o = G.hh.offer(free, { pol: 100, atk: 40, int: 9 });
         const [rid, rfid] = Object.entries(G.hh.rulers()).find(([id, f]) => G.hh.rulerAt(f)) || [], rb = rfid != null && G.hh.asRuler(rfid, G.npc.ruler(world.tileAt(srv.store, rfid)));
-        ok(d && d.level === 150 && sum(a) === 149 && d.attack === free.atk + a.atk && o.level === 30 && sum(o.added) === 29 && o.added.pol > o.added.atk && o.added.atk > o.added.int
+        const old = G.hh.free()[1], os = G.hh.state(old.id), oldWas = os.alloc; os.alloc = { pol: 100, atk: 40, int: 9 };
+        const cut = { ...G.hh.alloc(old.id) }; os.alloc = oldWas;
+        const cap = G.hh.captive(free);
+        ok(d && d.level === 30 && sum(a) === 29 && d.attack === free.atk + a.atk && o.level === 30 && sum(o.added) === 29 && o.added.pol > o.added.atk && o.added.atk > o.added.int
+          && sum(cut) === 29 && cut.pol > cut.atk && cut.atk > cut.int && cap.level === 1 && sum(cap.added) === 0
           && rb && rb.level === 150 && rb.historic === Number(rid) && rb.attack === G.npc.ruler(world.tileAt(srv.store, rfid)).attack,
-          `historic heroes defend NPC cities at level 150: ${free.name} in a barbarian city with 149 points, ${rb && rb.name} ruling his Historic City (its own numbers); a Historic Hero item's hero is level 30 with 29`); }
-      { // Fox (Nov 25 2026): a historic hero defending a barbarian city has 9999 leadership, and leads the whole garrison by it.
+          `wild historic heroes defend barbarian cities at level 30 (${free.name} with 29 points; one with 149 from before cut to 29: ${JSON.stringify(cut)}) and come at level 1 when captured; ${rb && rb.name} rules his Historic City at 150 (its own numbers); a Historic Hero item's hero is level 30 with 29`); }
+      { // A historic hero defending a barbarian city has his own leadership at his level, his sheet's plus 1 a level (Fox,
+        // Dec 5 2026: "they should also have their normal stats, not max"; 9999 from Nov 25), and leads the garrison by it:
+        // as many as it covers get his whole bonus, a bigger garrison less of it.
         const free = G.hh.free()[0], fid = G.hh.state(free.id).fieldId, d = G.hh.defender(fid, Date.now()), tile = world.tileAt(srv.store, fid), techs = G.data.techs;
-        const big = { militia: 900000000 }, full = G.npc.mods(tile, techs, d, big), plain = G.npc.mods(tile, techs, { ...d, leadership: undefined }, big);
-        const few = G.npc.mods(tile, techs, { ...d, leadership: 10 }, big);
-        ok(d.leadership === 9999 && full.attack === plain.attack && full.defence === plain.defence && few.attack < full.attack && few.defence < full.defence,
-          `a historic hero defending a barbarian city has 9999 leadership: 900,000,000 Warriors get his whole bonus (attack +${Math.round(full.attack)}%), which 10 leadership wouldn't give (+${Math.round(few.attack)}%)`); }
+        const lr = G.rules.leadership, covers = (d.leadership * (lr.perPoint ?? 10) + d.level) * d.leadership;
+        const small = { militia: covers }, big = { militia: covers * 100 }, inFull = G.npc.mods(tile, techs, d, small), plain = G.npc.mods(tile, techs, { ...d, leadership: undefined }, small);
+        const thin = G.npc.mods(tile, techs, d, big);
+        ok(d.leadership === free.ldr + 29 && d.level === 30 && inFull.attack === plain.attack && inFull.defence === plain.defence && thin.attack < inFull.attack && thin.defence < inFull.defence,
+          `a historic hero defending a barbarian city has his own leadership at level 30 (${free.name}: ${free.ldr} + 29 = ${d.leadership}): ${covers.toLocaleString('en-US')} troops get his whole bonus (attack +${Math.round(inFull.attack)}%), 100 times that less (+${Math.round(thin.attack)}%)`); }
       if (rh) city.heroes = city.heroes.filter(h => h !== rh);
       me.title = titleWas; me.createdAt = createdWas; G.rules.rallyArmiesPerLevel = perRally;
     }

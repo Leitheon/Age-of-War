@@ -222,13 +222,17 @@ const DEFAULTS = {
     maxQuests: 10,                                // historic hero quests a lord can hold at once
     questFree: true,                              // no quest: the portrait (Enquire Details) alone captures the hero, and
                                                   // is used up then (false: accept the quest too, persuading takes it)
-    level: 150,                                   // historic heroes defending NPC cities are level 150 (Fox, Nov 25 2026;
-                                                  // was 30): a wild one in a barbarian city has his sheet's stats plus
-                                                  // 149 points spread at random; a Historic City's ruler shows 150
-    defenderLeadership: 9999,                     // a wild one's leadership defending his barbarian city (Fox, Nov 25
-                                                  // 2026): he leads (9999 x 10 + 150) x 9999 troops in full, all of them
+    level: 150,                                   // a Historic City's ruler defends it at level 150 (Fox, Nov 25 2026)
+    wildLevel: 30,                                // ...but a wild one in a barbarian city is level 30, his sheet's stats
+                                                  // plus 29 points spread at random (Fox, Dec 5 2026: "Wild Historic
+                                                  // heroes that are not the leaders of capital cities should always be
+                                                  // level 30. Then when captured will be level 1"; 150 from Nov 25)
+    defenderLeadership: null,                     // a wild one's leadership defending his barbarian city: null, his own
+                                                  // (his sheet's, plus 1 a level after the first: 29 more at 30; Fox,
+                                                  // Dec 5 2026: "they should also have their normal stats, not max");
+                                                  // a number sets it for all (9999 from Nov 25 2026)
     itemLevel: 30,                                // the hero a Historic Hero item (player.box.hero.npc) gives: level 30,
-                                                  // his waiting points cut to 29 in proportion
+                                                  // with his waiting points (cut to 29 in proportion, if he had more)
     capturedLevel: 1,                             // ...but one taken from an NPC city is level 1, no points, and
                                                   // must be levelled up (Fox, Nov 24 2026; hh.captive)
     maxLevel: 150, pointsPerLevel: 1,             // live: Gao Guiying at 150 has her sheet + her points + her gear
