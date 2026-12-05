@@ -3740,6 +3740,15 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         && JSON.stringify(all.skipped) === '["Lieutenant"]' && !(pq.rank > 0) && cq.res.gold >= gold0 && (pq.prestige || 0) > prestige0 && JSON.stringify(left) === '["Lieutenant"]'
         && again.ok === 1 && again.claimed.length === 0 && jsA.includes('H("quest.awardAll",{castleId:n})') && jsA.includes('children:"Complete All"'),
         `Complete All claims every finished quest and those it opens (${all.claimed.join(', ')}), not the promotion (Lieutenant: it uses up gold), and the Quests window has the button`);
+      // The Feasting Hall's heroes in the order dragged (1.10.6; Fox, Dec 5 2026: "allow players to click and drag to
+      // reorder heroes in the feasting hall"): hero.setHeroOrder puts the city's heroes in that order, those it leaves
+      // out after; ids that aren't the city's heroes change nothing.
+      const hs = ['Aldric', 'Brenna', 'Cassius', 'Dagny'].map(n => { const h = { ...G.heroes.makeHero(5, null, new Set()), id: G.store.id(), status: 0, name: n }; G.heroes.list(cq).push(h); return h; });
+      const [A1, B1, C1, D1] = hs, ord = askQ('hero.setHeroOrder', { order: `${D1.id},${B1.id},999999999,${A1.id}` });
+      const names = G.heroes.list(cq).map(h => h.name), bean = G.beans.castle(cq, pq).heros.map(h => h.name);
+      ok(ord.ok === 1 && names.join() === 'Dagny,Brenna,Aldric,Cassius' && bean.join() === names.join() && ord.order === [D1, B1, A1, C1].map(h => h.id).join(',')
+        && jsA.includes('H("hero.setHeroOrder",{castleId:n,order:ids.join(",")})') && jsA.includes('onPointerDown:_===j?void 0:ev=>aowRowDrag(ev,_,aowSetDr,aowMove)'),
+        `the Feasting Hall's heroes take the order dragged, those it leaves out after (${names.join(', ')}), and the city's hero list follows it`);
       G.abandonCastle?.(pq, cq);
     }
     // A queued building keeps the time it had when it was queued, and pays its cost then (1.10.3; Fox, Dec 5 2026:

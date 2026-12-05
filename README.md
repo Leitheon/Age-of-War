@@ -648,6 +648,11 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Drag to reorder the Feasting Hall's heroes** (1.10.6, Fox, Dec 5 2026: "allow players to click and drag to reorder
+  heroes in the feasting hall"): press on a hero's row (anywhere but its buttons) and drag it up or down; a gold line
+  shows where it goes, and the list scrolls near its ends. On a phone, drag by the grip beside the name. The order
+  shows at once and the server keeps it (`hero.setHeroOrder`: the city's hero list itself), so every list of the
+  city's heroes follows it; the Royal Slot stays put (patch-feasting-hall-reorder.py).
 - **Complete All in the Quests window** (1.10.5, Fox, Dec 5 2026: "Let's add a "complete all" button for quests at the
   top right of the quest ui. That will claim all currently completed quests"): a Complete All button at the top right,
   level with the tabs, claims every finished Routine Quest at once, and any that claiming opens and are finished too

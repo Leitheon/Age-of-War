@@ -97,6 +97,19 @@ module.exports = (game, H) => {
   H['hero.changeName'] = heroAct((c, d) => heroes.rename(c, d.heroId, d.newName));
   H['hero.resetPoint'] = heroAct((c, d, p) => heroes.resetPoints(c, d.heroId, p.items), (c, p) => game.pushItems(p, ['hero.reset.1']));
   // Recall the army a hero leads (the Feasting Hall's Recall, for a hero out or stationed).
+  // The order of a city's heroes (Fox, Dec 5 2026: "allow players to click and drag to reorder heroes in the feasting
+  // hall"): order is hero ids, comma-separated, first to last; heroes it leaves out keep their order after those it
+  // names. Every list of the city's heroes follows it.
+  H['hero.setHeroOrder'] = (conn, d, cmd) => {
+    const c = game.castleOr(conn, cmd, d.castleId); if (!c) return;
+    const list = heroes.list(c), ids = String(d.order ?? '').split(',').slice(0, 500).map(Number).filter(Number.isFinite);
+    const at = new Map(); ids.forEach((id, i) => { if (!at.has(id)) at.set(id, i); });
+    const rank = (h, i) => at.has(h.id) ? at.get(h.id) : ids.length + i;
+    const sorted = list.map((h, i) => [h, rank(h, i)]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+    list.splice(0, list.length, ...sorted);
+    game.store.touch();
+    game.reply(conn, cmd, { order: sorted.map(h => h.id).join(',') });
+  };
   H['hero.callBackHero'] = (conn, d, cmd) => {
     const c = game.castleOr(conn, cmd, d.castleId); if (!c) return;
     const p = conn.player, a = game.armies.of(p).find(x => x.heroId === Number(d.heroId));
