@@ -4,6 +4,8 @@
 //   Accounts: every account with its state; a search box finds an account, a lord or an address.
 //   Player: an account's lord, cities, sign-ins (addresses and browsers), linked accounts and activity; ban, mute,
 //     freeze, sign out, take back resources, troops and items, a password reset link, notes, the debug menu.
+//   Investigate (a player's page links to it): his cities in full, research, items, armies out and his journal (what
+//     he did and what came of it: journal.js), by kind and city.
 //   Linked accounts: groups sharing a browser or an address; a pair can be marked allowed (a household).
 //   Activity: the activity log, by kind and lord. Bans: address and browser bans, allowed browsers and pairs.
 //   Audit log: every admin action.
@@ -387,6 +389,7 @@ class AdminPage {
     const pre = k => esc(q.get('tb_' + k) || '');
     const events = S.events({ ids: p ? [p.id] : null, accounts: [a.name], max: 150 });
     return `<h2>${esc(a.name)}${p && p.name !== a.name ? ` <span class="dim">lord ${esc(p.name)}</span>` : ''} ${this.badges(a, now)}</h2>
+      ${p ? `<p>${this.link({ view: 'investigate', name: a.name }, 'Investigate: his cities in full, research, items, armies and journal', 'btn')}</p>` : ''}
       <table class="facts"><tr><td>E-mail</td><td>${esc(a.email || '')}</td></tr><tr><td>Made</td><td>${when(a.createdAt)} UTC</td></tr>
         <tr><td>Last in</td><td>${when(p?.lastLoginAt)} UTC</td></tr><tr><td>Browser</td><td class="dim">${esc(a.seen?.ua || '')}</td></tr>
         ${p ? `<tr><td>Alliance</td><td>${esc(al?.name || 'none')}</td></tr><tr><td>Prestige / honor</td><td>${num(p.prestige)} / ${num(p.honor)}</td></tr>
@@ -419,6 +422,75 @@ class AdminPage {
       <h3>Addresses</h3>${ips.length ? `<table><tr><th>Address</th><th>First (UTC)</th><th>Last (UTC)</th><th>Times</th><th>Other accounts</th><th></th></tr>${ips.map(ipRow).join('')}</table>` : '<p class="dim">None recorded yet (addresses are recorded from 0.1.69 on).</p>'}
       <h3>Browsers</h3>${devs.length ? `<table><tr><th>Browser</th><th>First (UTC)</th><th>Last (UTC)</th><th>Times</th><th>Other accounts</th><th></th></tr>${devs.map(devRow).join('')}</table>` : '<p class="dim">None recorded yet.</p>'}
       <h3>Activity</h3>${this.eventsTable(events)}`;
+  }
+  // Investigate (1.11.0; Fox, Dec 5 2026: "In the admin panel I need to be able to see the log of players activities,
+  // from attacks they have made to items they have used, researches they have done, buildings they have built, and I
+  // need to be able to see each city they have, how much resources that city has, how many of each troop they have,
+  // what valleys they own, etc. So that if I suspect someone of cheating or bug abusing, I can fully investigate"): a
+  // lord's cities in full (resources with their rates and room, troops at home, out and wounded, fortifications,
+  // buildings and what's being built or queued, training, heroes, valleys, colonies), his research, items and armies
+  // out, and his journal (journal.js), by kind and city.
+  investigate(q, now){
+    const g = this.g, a = this.acct(q.get('name'));
+    if (!a) return `<p class="bad">There is no account called ${esc(q.get('name'))}.</p>`;
+    const p = a.playerId ? g.db.players[a.playerId] : null;
+    if (!p) return `<h2>${esc(a.name)}</h2><p class="dim">This account has no lord yet.</p>`;
+    const cities = g.castlesOf(p), L = g.logic, A = g.armies, J = g.journal, armies = Object.values(A.list()).filter(x => x.playerId === p.id);
+    const tName = f => this.troopName(f), fName = f => Object.values(g.data.forts).find(x => x.field === f)?.name || f;
+    const counts = (obj, name) => { const e = Object.entries(obj || {}).filter(([, n]) => n > 0); return e.length ? e.map(([k, n]) => `${num(n)} ${esc(name(k))}`).join(', ') : '<span class="dim">none</span>'; };
+    const STATUS = { 0: '', 1: 'upgrading', 2: 'demolishing', 3: 'waiting' };
+    const MISSION = { 1: 'Transport', 2: 'Reinforce', 3: 'Scout', 4: 'Build city', 5: 'Attack', 7: 'Colonize', 10: 'Anti-colonization' };
+    const left = t => t > now ? `${Math.ceil((t - now) / 60000).toLocaleString('en-US')} min` : 'now';
+    const city = c => {
+      const { x, y } = world.xy(c.fieldId), r = L.rates(c, p, now), out = armies.filter(x => x.castleId === c.id);
+      const outTroops = {}; for (const x of out) for (const [f, n] of Object.entries(x.troops || {})) outTroops[f] = (outTroops[f] || 0) + n;
+      const resRows = RES.map(k => { const rate = k === 'food' ? r.food - (r.foodUpkeep || 0) : r[k], cap = L.capacity(c, p, k);
+        return `<tr><td>${k === 'wood' ? 'Lumber' : k[0].toUpperCase() + k.slice(1)}</td><td class="n">${num(c.res?.[k])}</td><td class="n${rate < 0 ? ' bad' : ''}">${rate < 0 ? '−' : '+'}${num(Math.abs(rate))}/h</td><td class="n dim">${Number.isFinite(cap) ? num(cap) : ''}</td></tr>`; }).join('');
+      const blds = Object.entries(c.buildings || {}).filter(([, b]) => b.level > 0 || b.status).sort((m, n) => Number(m[0]) - Number(n[0]))
+        .map(([pos, b]) => `<tr><td class="dim">${esc(pos)}</td><td>${esc(L.typeName(b.typeId))}</td><td class="n">${b.level}</td><td>${b.status ? `<span class="b warn">${STATUS[b.status] || b.status}</span> ${b.endTime ? 'done in ' + left(b.endTime) : ''}` : ''}</td></tr>`).join('');
+      const queue = g.buildQueue.list(c).map(e => `${esc(L.typeName(e.typeId))} ${e.kind === 0 ? 'demolish' : 'level ' + e.level} <span class="dim">(pos ${e.pos})</span>`).join(', ');
+      const train = Object.entries(g.troops.queues(c)).flatMap(([pos, list]) => (list || []).map((t, i) => `${num(t.num)} ${esc(g.data.troops[t.type]?.name || t.type)}${i === 0 && t.endTime ? ' (training, done in ' + left(t.endTime) + ')' : ''} <span class="dim">(Barracks ${esc(pos)})</span>`)).join('<br>');
+      const fq = g.forts.queue(c).map(t => `${num(t.num)} ${esc(g.data.forts[t.type]?.name || t.type)}`).join(', ');
+      const heroes = g.heroes.list(c).map(h => { const b = g.heroes.bean(h), post = g.heroes.postName?.(h);
+        return `<tr><td>${esc(h.name)}${h.king ? ' <span class="b">King/Queen</span>' : ''}</td><td class="n">${h.level}</td><td class="n">${num(g.heroes.total(h, 'pol'))}</td><td class="n">${num(g.heroes.total(h, 'atk'))}</td><td class="n">${num(g.heroes.total(h, 'int'))}</td><td class="n">${num(b.loyalty)}</td><td>${post ? `<span class="b on">${esc(post)}</span>` : esc(['Idle', 'Official', 'Defending', 'Marching', 'Captive', 'Returning', 'Fled', 'Fled'][b.status] ?? b.status)}</td></tr>`; }).join('');
+      const valleys = (c.valleys || []).map(id => esc(A.placeName(id))).join(', ');
+      return `<details class="city" open><summary><b>${esc(c.name)}</b> (${x},${y})${c.powerLevel != null && c.powerLevel < 4 ? ' <span class="b">Historic City</span>' : ''}${c === g.capitalOf?.(p) ? ' <span class="b on">capital</span>' : ''} <span class="dim">· Town Hall ${L.townHall(c)} · population ${num(c.pop)} / ${num(L.popMax(c))} · tax ${num(c.taxRate)}% · loyalty ${num(c.loyalty ?? 100)}</span></summary>
+        <div class="cols"><div><h4>Resources</h4><table><tr><th></th><th class="n">Have</th><th class="n">Rate</th><th class="n">Room</th></tr>${resRows}</table></div>
+        <div><h4>Troops</h4><table class="facts"><tr><td>At home</td><td>${counts(c.troops, tName)}</td></tr><tr><td>Out</td><td>${counts(outTroops, tName)}</td></tr>
+          <tr><td>Wounded</td><td>${counts(c.wounded, tName)}</td></tr><tr><td>Fortifications</td><td>${counts(c.forts, fName)}</td></tr>
+          <tr><td>Training</td><td>${train || '<span class="dim">none</span>'}</td></tr>${fq ? `<tr><td>Building forts</td><td>${fq}</td></tr>` : ''}</table></div></div>
+        <div class="cols"><div><h4>Buildings</h4><table><tr><th>Pos</th><th>Building</th><th class="n">Lv</th><th></th></tr>${blds}</table>${queue ? `<p>Queued: ${queue}</p>` : ''}</div>
+        <div><h4>Heroes</h4>${heroes ? `<table><tr><th>Hero</th><th class="n">Lv</th><th class="n">Pol</th><th class="n">Atk</th><th class="n">Int</th><th class="n">Loy</th><th>Status</th></tr>${heroes}</table>` : '<p class="dim">None.</p>'}
+          <h4>Valleys (${(c.valleys || []).length})</h4><p>${valleys || '<span class="dim">none</span>'}</p></div></div>
+        <p class="dim">${this.link({ view: 'investigate', name: a.name, city: c.id, jk: q.get('jk') || '' }, 'This city\'s journal')} · ${this.link({ view: 'player', name: a.name, tb_city: c.id }, 'take back from it')}</p></details>`;
+    };
+    const techs = Object.entries(p.techs || {}).filter(([, l]) => l > 0).map(([id, l]) => `${esc(String(g.data.techs[id]?.name || id).trim())} ${l}`).join(', ');
+    const running = g.research.running(p).map(r => `${esc(String(g.data.techs[r.techId]?.name || r.techId).trim())} level ${r.level} in ${esc(g.db.castles[r.castleId]?.name || '?')}, done in ${left(r.endTime)}`).join('; ');
+    const items = Object.entries(p.items || {}).filter(([, n]) => n > 0).map(([id, n]) => [g.items.name(id), id, n]).sort((x, y) => String(x[0]).localeCompare(String(y[0])));
+    const armyRows = armies.sort((x, y) => x.reachTime - y.reachTime).map(x => { const c = g.db.castles[x.castleId], h = c ? g.heroes.find(c, x.heroId) : null;
+      return `<tr><td>${MISSION[x.mission] || x.mission}${x.auto ? ' <span class="b">auto</span>' : ''}</td><td>${esc(c?.name || '?')}</td><td>${esc(A.placeName(x.target))}</td><td>${counts(x.troops, tName)}${Object.values(x.carry || {}).some(v => v > 0) ? `; carrying ${this.res(x.carry)}` : ''}</td><td>${esc(h?.name || '')}</td><td class="nw">${x.direction === 2 ? 'home' : x.direction === 3 ? 'stationed' : 'arrives'} ${x.direction === 3 ? '' : 'in ' + left(x.reachTime)}</td></tr>`; }).join('');
+    // the journal, by kind and city
+    const KIND = [['', 'Everything'], ['army', 'Marches and battles'], ['auto', 'Coordinated Attacks and Troop Goals'], ['build', 'Buildings'], ['research', 'Research'], ['troops', 'Troops'], ['item', 'Items'], ['quest', 'Quests'], ['hero', 'Heroes'], ['other', 'Other']];
+    const KL = { army: 'March', auto: 'Auto', build: 'Building', research: 'Research', troops: 'Troops', item: 'Items', quest: 'Quest', hero: 'Hero', other: 'Other' };
+    const jk = q.get('jk') || '', jc = q.get('city') ? Number(q.get('city')) : null, jmax = Math.min(5000, Math.max(50, Number(q.get('max')) || 300));
+    const lines = J ? J.list(p.id, { kinds: jk ? [jk] : null, cityId: jc, max: jmax }) : [];
+    const cityName = id => g.db.castles[id]?.name || (id ? `city ${id}` : '');
+    const journal = lines.length ? `<table><tr><th>When (UTC)</th><th>Kind</th><th>City</th><th>What</th></tr>${lines.map(l => `<tr><td class="nw">${new Date(l.t).toISOString().slice(0, 19).replace('T', ' ')}</td><td class="nw dim">${KL[l.k] || l.k}</td><td class="nw">${esc(cityName(l.c))}</td><td>${esc(l.s)}</td></tr>`).join('')}</table>`
+      : '<p class="dim">Nothing yet. The journal records from 1.11.0 on.</p>';
+    return `<h2>Investigate: ${esc(p.name)} <span class="dim">account ${this.who(a)}</span></h2>
+      <table class="facts"><tr><td>Rank / title</td><td>${esc(g.quests.rankName(p))} / ${esc(g.quests.titleName(p))}</td></tr><tr><td>Prestige / honor</td><td>${num(p.prestige)} / ${num(p.honor)}</td></tr>
+        <tr><td>Cents</td><td>${num(p.coins)}</td></tr><tr><td>Gold (all cities)</td><td>${num(cities.reduce((s2, c) => s2 + (c.res?.gold || 0), 0))}</td></tr>
+        <tr><td>Valleys</td><td>${num(A.valleysHeld(p))} of ${num(A.valleyCap(p))}</td></tr><tr><td>Last in</td><td>${when(p.lastLoginAt)} UTC${g.online.has(p.id) ? ' <span class="b on">online</span>' : ''}</td></tr></table>
+      <div class="nav sub"><a class="tab" href="#cities">Cities (${cities.length})</a><a class="tab" href="#research">Research</a><a class="tab" href="#items">Items (${items.length})</a><a class="tab" href="#armies">Armies out (${armies.length})</a><a class="tab" href="#journal">Journal</a></div>
+      <h3 id="cities">Cities</h3>${cities.map(city).join('') || '<p class="dim">None.</p>'}
+      <h3 id="research">Research</h3><p>${techs || '<span class="dim">none</span>'}</p>${running ? `<p>Under way: ${running}</p>` : ''}
+      <h3 id="items">Items</h3>${items.length ? `<table><tr><th>Item</th><th>Id</th><th class="n">Has</th></tr>${items.map(([n, id, c]) => `<tr><td>${esc(n)}</td><td class="dim">${esc(id)}</td><td class="n">${num(c)}</td></tr>`).join('')}</table>` : '<p class="dim">None.</p>'}
+      <h3 id="armies">Armies out</h3>${armyRows ? `<table><tr><th>March</th><th>From</th><th>To</th><th>Troops</th><th>Hero</th><th></th></tr>${armyRows}</table>` : '<p class="dim">None.</p>'}
+      <h3 id="journal">Journal</h3><form class="inline"><input type="hidden" name="view" value="investigate"><input type="hidden" name="name" value="${esc(a.name)}">
+        <select name="jk">${KIND.map(([v, l]) => `<option value="${v}"${v === jk ? ' selected' : ''}>${l}</option>`).join('')}</select>
+        <select name="city"><option value="">Every city</option>${cities.map(c => `<option value="${c.id}"${c.id === jc ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
+        <select name="max">${[100, 300, 1000, 5000].map(n => `<option${n === jmax ? ' selected' : ''}>${n}</option>`).join('')}</select> <button>Show</button></form>
+      <p class="dim">What he did and what came of it, newest first: ${lines.length} line${lines.length === 1 ? '' : 's'}. Each kind keeps its newest few thousand lines.</p>${journal}`;
   }
   // A lord's gift links (giftlinks.js): what made each, its gift, whether he has closed it and who collected it; how
   // many the day's limit has left; and his promotion's link made again.
@@ -717,7 +789,7 @@ class AdminPage {
       } else return this.act(q);
     }
     const view = q.get('view') || 'home';
-    const body = view === 'accounts' ? this.accounts(q, now) : view === 'player' ? this.player(q, now) : view === 'alts' ? this.alts(now)
+    const body = view === 'accounts' ? this.accounts(q, now) : view === 'player' ? this.player(q, now) : view === 'investigate' ? this.investigate(q, now) : view === 'alts' ? this.alts(now)
       : view === 'activity' ? this.activity(q) : view === 'bans' ? this.bans(now) : view === 'audit' ? this.audit() : view === 'wipe' ? this.wipe() : view === 'backups' ? this.backupsView() : view === 'gifts' ? this.giftsView(q, now) : view === 'items' ? this.itemsView(q) : view === 'map' ? this.mapView(q, now) : this.home(now);
     const nav = [['home', 'Overview'], ['accounts', 'Accounts'], ['alts', 'Linked accounts'], ['activity', 'Activity'], ['bans', 'Bans'], ['audit', 'Audit log'], ['items', 'Items'], ['map', 'Map'], ['gifts', 'Gifts'], ['backups', 'Backups'], ['wipe', 'Fresh start']]
       .map(([v, l]) => this.link({ view: v }, l, v === view ? 'tab on' : 'tab')).join('');
@@ -733,7 +805,8 @@ class AdminPage {
       .note{background:#2f3d2c;border:1px solid #4f6b49;padding:9px 12px;border-radius:5px}.note.bad{background:#4a2723;border-color:#7a3a33}
       .stats{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}.stat{background:#2b2722;border:1px solid #3a342c;border-radius:6px;padding:10px 14px;min-width:110px}.stat b{font-size:22px;display:block}.stat span{color:#aaa;font-size:12px}.stat a{text-decoration:none}
       form.box{background:#24211d;border:1px solid #3a342c;border-radius:6px;padding:9px 11px;margin:6px 0}form.inline{display:inline}.acts form.inline{margin-right:6px}
-      .group{background:#24211d;border:1px solid #3a342c;border-radius:6px;padding:4px 12px;margin:10px 0}a.mini{font-size:11px;background:#3a342c;padding:1px 6px;border-radius:9px;text-decoration:none;margin-left:6px}
+      .group{background:#24211d;border:1px solid #3a342c;border-radius:6px;padding:4px 12px;margin:10px 0}details.city{background:#24211d;border:1px solid #3a342c;border-radius:6px;padding:6px 12px;margin:8px 0}details.city summary{cursor:pointer;padding:4px 0}
+      .cols{display:flex;flex-wrap:wrap;gap:8px 28px}.cols>div{min-width:300px;flex:1 1 300px}h4{color:#cdb27a;font-size:13px;margin:12px 0 4px}td.n,th.n{text-align:right}.nav.sub{border:0;margin:6px 0 0}a.mini{font-size:11px;background:#3a342c;padding:1px 6px;border-radius:9px;text-decoration:none;margin-left:6px}
       </style></head><body><h1>Server admin</h1><div class="dim">Age of War ${esc(g.version || '?')}${g.rules.battlePrestige?.losses ? ' <span class="bad">(data/rules.json turns prestige losses on)</span>' : ''} · ${Object.keys(g.db.accounts || {}).length} accounts, ${g.online.size} online</div>
       <div class="nav">${nav}<form class="inline"><input type="hidden" name="view" value="accounts"><input name="q" placeholder="account, lord, e-mail or address" size="28" value="${esc(view === 'accounts' ? q.get('q') || '' : '')}"><button>Find</button></form></div>
       ${note}${body}</body></html>`;

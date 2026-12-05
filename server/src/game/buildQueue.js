@@ -167,8 +167,10 @@ class BuildQueue {
       if (why){
         this.drop(c, q, EV.DROPPED);
         this.g.log.info(`${c.name}: queued ${this.logic.typeName(q.typeId)} level ${q.level} dropped (${why})`);
+        this.g.journal?.add(p, 'build', `Queued ${this.logic.typeName(q.typeId)} level ${q.level} in ${c.name} was dropped (${why}); its cost came back.`, c);
         continue;
       }
+      this.g.journal?.add(p, 'build', `Started queued ${q.kind === DEMOLISH ? `demolishing ${this.logic.typeName(q.typeId)}` : `${this.logic.typeName(q.typeId)} level ${q.level}`} in ${c.name}.`, c);
       list.shift();
       this.g.store.touch();
       if (notify){ this.g.pushBuilding(c, q.pos); this.push(c, q, EV.REMOVE); }

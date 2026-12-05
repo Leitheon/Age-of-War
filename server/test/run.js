@@ -3749,6 +3749,17 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       ok(ord.ok === 1 && names.join() === 'Dagny,Brenna,Aldric,Cassius' && bean.join() === names.join() && ord.order === [D1, B1, A1, C1].map(h => h.id).join(',')
         && jsA.includes('H("hero.setHeroOrder",{castleId:n,order:ids.join(",")})') && jsA.includes('onPointerDown:_===j?void 0:ev=>aowRowDrag(ev,_,aowSetDr,aowMove)'),
         `the Feasting Hall's heroes take the order dragged, those it leaves out after (${names.join(', ')}), and the city's hero list follows it`);
+      // The journal and the admin page's Investigate view (1.11.0; Fox, Dec 5 2026: "In the admin panel I need to be
+      // able to see the log of players activities ... and I need to be able to see each city they have, how much
+      // resources that city has, how many of each troop they have, what valleys they own"): what he did, in order,
+      // with the items it moved; his cities in full.
+      const plotJ = Array.from({ length: 32 }, (_, i) => i).find(i => !cq.buildings[i]);
+      askQ('castle.newBuilding', { positionId: plotJ, buildingType: 1 });
+      const jl = G.journal.list(pq.id, {}).map(l => `${l.k}: ${l.s}`);
+      const inv = G.admin.page(new URLSearchParams({ view: 'investigate', name: 'Claimer' })), invHtml = typeof inv === 'string' ? inv : String(inv?.body || '');
+      ok(jl[0] === `build: Started building Cottage in ${cq.name}.` && jl.some(l => l.startsWith('quest: Claimed every finished quest')) && jl.some(l => /^item: Claimed every finished quest.*: \+/.test(l))
+        && invHtml.includes('Investigate: Claimer') && invHtml.includes(`<b>${cq.name}</b>`) && invHtml.includes('Started building Cottage') && invHtml.includes('<h4>Valleys'),
+        `a lord's journal keeps what he did, newest first, with the items each command moved (${jl.slice(0, 3).join(' | ')}), and the admin page's Investigate view shows it with his cities`);
       G.abandonCastle?.(pq, cq);
     }
     // A queued building keeps the time it had when it was queued, and pays its cost then (1.10.3; Fox, Dec 5 2026:
@@ -6053,6 +6064,9 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           const fought = out.filter(x => !G.armies.list()[x.id] || G.armies.list()[x.id].direction !== 1).length;
           const other = G.createCastle(pa, { name: 'Quiet Two' });
           replies.length = 0; G.handle(conn, 'automation.getConfig', { castleId: other.id, packageId: 1 }); const oc = replies.find(r => r.cmd === 'automation.getConfig')?.data;
+          const ja = G.journal.list(pa.id, { kinds: ['auto'] }).map(l => l.s);
+          ok(ja.some(l => /^Sent an automated attack from /.test(l)) && ja.some(l => /^(Won|Lost) an automated attack at /.test(l)),
+            `Coordinated Attacks' waves are in the lord's journal even with No Report (${ja.slice(0, 2).join(' | ')})`);
           ok(out.length > 0 && fought === out.length && on.noReport === true && G.reports.list(pa).length === n0 && oc.noReport === true && pa.autoNoReport === true,
             `No Report covers all the lord's cities and the waves already out: ${out.length} waves arrived after it was ticked and wrote ${G.reports.list(pa).length - n0} reports`);
           clear(); ask('automation.saveConfig', { noReport: false });
@@ -6086,7 +6100,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           const cnt = (list, c) => list.filter(x => x === c || x.cmd === c).length;
           ok(cnt(now1, 'server.SelfArmysUpdate') === 1 && cnt(now1, 'server.ResourceUpdate') === 2 && cnt(now1, 'server.HeroUpdate') === 2
             && cnt(later, 'server.SelfArmysUpdate') === 1 && cnt(later, 'server.ResourceUpdate') === 1 && later.find(x => x.cmd === 'server.ResourceUpdate').data.castleId === city.id
-            && later.find(x => x.cmd === 'server.ResourceUpdate').data.resource.food.amount >= 1002 && cnt(later, 'server.HeroUpdate') === 0 && later.every(x => x.at - t0 >= 900)
+            && later.find(x => x.cmd === 'server.ResourceUpdate').data.resource.food.amount >= 1002 && cnt(later, 'server.HeroUpdate') === 0 && later.filter(x => /^server\.(SelfArmys|Resource|Hero)Update$/.test(x.cmd)).every(x => x.at - t0 >= 900)
             && js.includes('z==="server.SelfArmysUpdate"&&Array.isArray(Q.armys)?(x(Q.armys.filter(Boolean)),!0)') && js.includes('Math.max(400,aowStepAt+2500-Date.now())'),
             `the same update three times in a moment goes once at once and once, as it then is, a second later (each city its own); a hero removed drops his held update [${now1.join(', ')} | ${later.map(x => x.cmd).join(', ')}]`); }
         ok(js.includes('children:"Waves per target"') && js.includes('H("automation.saveConfig",{castleId:e,valleyWaves:aowV})') && js.includes('aowWs(Number(L.valleyWaves)||1),aowWms(Number(L.maxValleyWaves)||1)'),

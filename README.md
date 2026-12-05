@@ -648,6 +648,22 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Investigate a lord from the admin page** (1.11.0, Fox, Dec 5 2026: "In the admin panel I need to be able to see the
+  log of players activities, from attacks they have made to items they have used, researches they have done,
+  buildings they have built, and I need to be able to see each city they have, how much resources that city has,
+  how many of each troop they have, what valleys they own, etc. So that if I suspect someone of cheating or bug
+  abusing, I can fully investigate"): a player's admin page has an **Investigate** button. It shows his cities in
+  full (resources with their hourly rates and room, troops at home, out, wounded and in training, fortifications,
+  every building and what's being built or queued, heroes with their stats, loyalty and posts, valleys), his
+  research, items, cents and armies out, and his **journal**: every action, newest first, to the second, filtered by
+  kind and city. The journal (`src/game/journal.js`) records buildings started, queued, sped up, finished, demolished
+  and dropped; research started, cancelled, sped up and finished; training, fortifications, dismissals and cures;
+  marches sent and recalled and what came of each (won or lost, his losses, loot, finds, what was taken; battles in
+  his cities too); Coordinated Attacks' waves (kept apart, with No Report or not) and what Troop Goals queued, ten
+  minutes at a time; the items and cents every command gained or spent (bought, used, opened, rewards, speed-ups);
+  quests claimed; heroes hired, dismissed and appointed; and every other command that changed something. It's kept
+  in `data/journal/<lord id>/` (out of git and the release), each kind's newest few thousand lines
+  (`rules.journal.keep`); a fresh start moves it beside the old world's copy.
 - **Drag to reorder the Feasting Hall's heroes** (1.10.6, Fox, Dec 5 2026: "allow players to click and drag to reorder
   heroes in the feasting hall"): press on a hero's row (anywhere but its buttons) and drag it up or down; a gold line
   shows where it goes, and the list scrolls near its ends. On a phone, drag by the grip beside the name. The order

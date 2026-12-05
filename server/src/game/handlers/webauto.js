@@ -106,8 +106,18 @@ module.exports = (game, H) => {
     }
     return num - left;
   };
+  // (the journal, the admin page's: what Troop Goals queued in each city, ten minutes at a time)
+  const tgSeen = new Map();
+  const tgFlush = (c, p, now, force = false) => {
+    const e = tgSeen.get(c.id); if (!e || (!force && now - e.since < 600000)) return;
+    tgSeen.delete(c.id);
+    const parts = Object.entries(e.n).map(([t, n]) => `${n.toLocaleString('en-US')} ${game.data.troops[t]?.name || 'troops'}`).join(', ');
+    game.journal?.add(p, 'auto', `Troop Goals queued ${parts} in ${c.name} (over ${Math.max(1, Math.round((now - e.since) / 60000))} minutes).`, c, now);
+  };
+  const tgNote = (c, t, n, now) => { const e = tgSeen.get(c.id) || tgSeen.set(c.id, { since: now, n: {} }).get(c.id); e.n[t] = (e.n[t] || 0) + n; };
   const trainTick = (c, p, now) => {
     const g = goal(c);
+    tgFlush(c, p, now);
     if (!g.enabled) return;
     const n = counts(c), b = running(c, n);
     if (!b) return;
@@ -118,7 +128,8 @@ module.exports = (game, H) => {
     for (const [k, x] of short.entries()){
       const share = Math.floor(affordable(c, p, x.t, Math.floor(c.pop || 0) - work) / (short.length - k));
       const num = Math.min(x.need, share);
-      if (num > 0 && place(c, p, x.t, num, now) > 0) queued = true;
+      const got = num > 0 ? place(c, p, x.t, num, now) : 0;
+      if (got > 0){ queued = true; tgNote(c, x.t, got, now); }
     }
     if (queued){ game.store.touch(); game.pushTroops(c); game.pushResources(c); }   // (an open Barracks window reloads its queue)
   };
@@ -273,7 +284,7 @@ module.exports = (game, H) => {
     if (!target) return false;
     const troops = {}; target.preset.forEach((n, i) => { if (n > 0) troops[field(ORDER[i])] = n; });
     // (an NPC city with No Capture: full again for every wave; its loyalty doesn't fall to automated waves at all)
-    const r = game.armies.send(c, p, { missionType: OCCUPY, targetPoint: target.id, heroId: hero.id, troops, ...(target.npc ? { noCapture: true } : {}) }, now);
+    const r = game.armies.send(c, p, { missionType: OCCUPY, targetPoint: target.id, heroId: hero.id, troops, aowAuto: true, ...(target.npc ? { noCapture: true } : {}) }, now);
     if (Array.isArray(r)){ game.log.debug?.(`Coordinated Attacks from ${c.name}: ${r[1]}`); return false; }
     r.army.auto = { noReport: noReportOf(p), abandon: !!a.autoAbandonValley };
     game.store.touch();

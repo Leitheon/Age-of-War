@@ -36,6 +36,7 @@ const { Captives } = require('./captives');
 const { Fame } = require('./fame');
 const { Account, SECURITY } = require('./account');
 const { BuildQueue } = require('./buildQueue');
+const { Journal } = require('./journal');
 const { Chat } = require('./chat');
 const { Effort } = require('./effort');
 const { Stratagems } = require('./stratagems');
@@ -174,6 +175,7 @@ class Game {
     this.fame = new Fame(this);
     this.account = new Account(this);
     this.buildQueue = new BuildQueue(this);
+    this.journal = new Journal(this);   // (what each lord did, for the admin page: journal.js)
     this.logic.hooks.queueFull = (c, p) => this.buildQueue.fullError(c, p);
     // HungerBuff: the client's "hungry" icon while one of the lord's cities is out of food and eating more than it
     // grows (on Age II nothing deserts, Fox; armies just can't march without food for the road).
@@ -202,7 +204,9 @@ class Game {
       h.mayorFrac = total - whole;
       if (whole > 0) this.heroes.gainExp(h, whole);
     };
-    this.logic.hooks.built = (c, p, typeId, level) => { const L = this.data.buildings[typeId]?.levels[level - 1]; gain(c, L); mayor(c, L); if (p) this.giftLinks.built(p, typeId, level, c.name); };
+    this.logic.hooks.built = (c, p, typeId, level) => { const L = this.data.buildings[typeId]?.levels[level - 1]; gain(c, L); mayor(c, L); if (p) this.giftLinks.built(p, typeId, level, c.name);
+      this.journal.add(p, 'build', `Finished ${this.logic.typeName(typeId)} level ${level} in ${c.name}.`, c); };
+    this.logic.hooks.demolished = (c, p, typeId, level) => this.journal.add(p, 'build', `Finished demolishing ${this.logic.typeName(typeId)} in ${c.name}${level > 0 ? ` (now level ${level})` : ''}.`, c);
     // (a hero reaching level 25, 50, ...: a gift link story for his lord)
     this.heroes.onLevel = (h, from, to) => this.giftLinks.heroLevel(h, from, to);
     // Troops arrive a few at a time (troops.js), so the prestige for training keeps its fractions until they add up.
@@ -381,7 +385,7 @@ class Game {
     return c;
   }
   catchUp(c){ this.completeDue(c, true); this.logic.settle(c, this.playerOf(c), this.now()); }
-  reply(conn, cmd, data){ this.flushChanges(conn, cmd); this.observe(conn, cmd); conn.send(cmd, { ok: OK, ...data, packageId: this.packageFor(conn, cmd) }); }
+  reply(conn, cmd, data){ this.flushChanges(conn, cmd); this.observe(conn, cmd); if (conn.tracking?.cmd === cmd) conn.tracking.replied = true; conn.send(cmd, { ok: OK, ...data, packageId: this.packageFor(conn, cmd) }); }
   // The client numbers each request (data.packageId) and matches the reply by that number. Replies to one command
   // come back in order; a reply under another name (login's server.LoginResponse) answers the request being handled.
   notePackage(conn, cmd, data){
@@ -444,7 +448,7 @@ class Game {
     for (const id of fresh) s.notified[id] = now;
     this.push(p.id, 'server.NewFinishedQuest', {});
   }
-  fail(conn, cmd, code, msg){ this.flushChanges(conn, cmd); conn.send(cmd, { ok: code, packageId: this.packageFor(conn, cmd), errorMsg: msg, msg }); }
+  fail(conn, cmd, code, msg){ this.flushChanges(conn, cmd); if (conn.tracking?.cmd === cmd) conn.tracking.failed = true; conn.send(cmd, { ok: code, packageId: this.packageFor(conn, cmd), errorMsg: msg, msg }); }
   // The client stores item counts and coins from server.ItemUpdate / PlayerInfoUpdate without redrawing, and
   // redraws the item list when a command's reply arrives. So whatever a command changed is sent before its
   // reply; pushes made after the reply then skip what was already sent.
@@ -708,6 +712,10 @@ class Game {
     fs.writeFileSync(backup, JSON.stringify(this.db));
     const fresh = this.freshWorld(this.db, { newMap, now });
     this.store.replaceAndHold(fresh);
+    // (the lords' journals go with the old world, kept beside its copy: journal.js)
+    { const jd = this.dataDir && path.join(this.dataDir, 'journal');
+      if (jd && fs.existsSync(jd)) try { fs.renameSync(jd, path.join(dir, `journal-before-wipe-${new Date(now).toISOString().slice(0, 16).replace(/[:T]/g, '-')}`)); } catch (e){ this.log.warn(`The journals couldn't be moved: ${e.message}`); }
+      this.journal.counts.clear(); this.journal.mem.clear(); }
     this.log.warn(`Fresh start: the world was wiped (${Object.keys(fresh.accounts).length} accounts kept${newMap ? ', a new map' : ''}); the old one is in ${backup}`);
     for (const conn of [...this.online.values()]) try { conn.send('kickout', { reason: 'The server is starting a fresh world. Sign in again in a minute to found your new city.' }); conn.close(); } catch (e){}
     return backup;
@@ -849,6 +857,7 @@ class Game {
     for (const r of done){
       p.prestige = (p.prestige || 0) + this.quests.prestigeFor(this.data.techs[r.techId]?.levels[r.level - 1], 1, p);
       this.push(p.id, 'server.ResearchCompleteUpdate', { castleId: r.castleId, typeId: r.techId, level: r.level });
+      this.journal.add(p, 'research', `Finished researching ${this.journal.tech(r.techId)} level ${r.level}${this.db.castles[r.castleId] ? ` in ${this.db.castles[r.castleId].name}` : ''}.`, this.db.castles[r.castleId]);
       this.giftLinks.researched(p, r.techId, r.level);
       { const rc = this.db.castles[r.castleId] || this.castlesOf(p)[0]; if (rc) this.officialExp?.(rc, this.data.techs[r.techId]?.levels[r.level - 1]); }
       const rc = this.db.castles[r.castleId];
@@ -931,8 +940,11 @@ class Game {
     const isRead = v => READ_VERB.test(v) || IS_VERB.test(v);
     if (p && cmd !== 'furlough.cancelFurlought' && !isRead(cmd.split('.').pop()) && this.account.vacation(p, this.now())) return this.fail(conn, cmd, -1, 'You are on vacation: no operation of the game is allowed.');
     conn.tracking = p ? { cmd, data, items: { ...(p.items || {}) }, coins: p.coins || 0, sent: {}, flushed: false } : null;
-    const started = this.perf?.now(), actingWas = this.acting;
+    const started = this.perf?.now(), actingWas = this.acting, track = conn.tracking;
     this.acting = p?.id ?? null;
+    // (the journal: what the command will work on, looked at before it runs)
+    let pre = null;
+    if (p && h && !isRead(cmd.split('.').pop())) try { pre = this.journal.before(p, cmd, data || {}); } catch (e){ pre = null; }
     try {
       if (h) return h(conn, data || {}, cmd);
       return this.unhandled(conn, cmd, data);
@@ -941,6 +953,7 @@ class Game {
       this.fail(conn, cmd, -1, 'The server hit an error handling that. Check the server window for details.');
     } finally {
       conn.tracking = null; conn.current = null;
+      if (pre && track && track.replied && !track.failed) try { this.journal.command(p, cmd, data || {}, pre, track.items, track.coins); } catch (e){ this.log.error(`journal after ${cmd}: ${e.stack || e.message}`); }
       // Anything that changes the game may finish a quest; reads and polls can't.
       if (p && h && !isRead(cmd.split('.').pop())){
         try { this.questNotice(p, this.castleFor(conn, data?.castleId)); } catch (e){ this.log.error(`quest check after ${cmd}: ${e.stack || e.message}`); }

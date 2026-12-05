@@ -228,6 +228,7 @@ class ArmyLogic {
     if (mission === MISSION.OCCUPY && [true, 'true', 1, '1'].includes(bean.noCapture)) a.noCapture = true;
     this.list()[id] = a;
     g.effort.note(p, 'miles', distance(c.fieldId, target));   // (achievements: Marching)
+    g.journal?.sent(p, c, a, hero, !!bean.aowAuto);   // (the admin page's journal)
     return { army: a, hero, usedItems: useUp };
   }
 
@@ -411,6 +412,8 @@ class ArmyLogic {
     // with it, or the lord's as it is now)
     const quiet = this.quiet(a, p);
     const report = (pl, r) => {
+      if (pl === p && a.mission !== MISSION.OCCUPY && a.mission !== MISSION.COLONIZE && r?.title)
+        g.journal?.add(p, a.auto ? 'auto' : 'army', `${r.title}${String(r.title).includes(here) ? '' : ` (${here})`}${c ? `, from ${c.name}` : ''}.`, c, now);
       if (a.auto && pl === p){ if (quiet) return null; r = { ...r, automation: true }; }
       return g.reports.add(pl, { startPos: home, targetPos: here, field: a.target, armyType: a.mission, ...r });
     };
@@ -810,6 +813,10 @@ class ArmyLogic {
     const atkTitle = out ? `${mine} at ${at}` : plain ? 'Attack Reports' : `Your army ${verb}${note}`;
     const attXml = battleXml({ ...body, injuredPer, autoHeal: this.healXml(attHeal, c), isAttack: true, won: r.attackerWon, honor: hon?.att, prestige: prestige || undefined, items: found.length ? found.map(f => (f.n > 1 ? `${f.id}=${f.n}` : f.id)).join(',') : undefined });
     report(p, { type: REPORT_TYPE.ARMY, title: atkTitle, content: attXml });
+    // (the journal, the admin page's: what came of it for the attacker, and for the lord whose city it was)
+    { const J = g.journal, lootT = J ? J.resText(loot) : '';
+      J?.add(p, a.auto ? 'auto' : 'army', `${r.attackerWon ? 'Won' : 'Lost'} ${a.auto ? 'an automated attack' : colonize ? 'a colonizing attack' : 'an attack'} at ${here}${dp ? ` (${dp.name}'s ${dc.name})` : ''}${c ? `, from ${c.name}` : ''}: lost ${J.troopsText(lostOf(before, a.troops)) || 'no troops'}${lootT ? `; loot ${lootT}` : ''}${note}${captured ? (a.auto?.abandon ? '; took it and gave it up' : '; took it') : ''}${won ? `; conquered ${won.castle?.name || here}` : ''}${prestige ? `; +${prestige} prestige` : ''}.`, c, now);
+      if (dp) J?.add(dp, 'army', `${p.name} attacked ${dc.name} and ${r.attackerWon ? 'won' : 'lost'}: ${dc.name} lost ${J.troopsText(lostOf(defBefore, cityLeft)) || 'no troops'}${lootT ? `; ${p.name} took ${lootT}` : ''}${won ? `; ${p.name} conquered ${dc.name}` : ''}.`, dc, now); }
     if (won) this.conquestReports(p, won, here, this.quiet(a, p));
     // (gift link stories, giftlinks.js: a city conquered; a level 10 valley taken by the lord's own attack)
     if (won) g.giftLinks?.conquered(p, won.castle.name);
