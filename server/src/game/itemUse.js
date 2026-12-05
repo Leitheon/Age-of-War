@@ -163,6 +163,7 @@ class ItemUse {
   give(p, c, e, out, rnd = Math.random, depth = 0){
     const n = rint(e.min, Math.max(e.min, e.max), rnd);
     if (n <= 0) return;
+    if (e.kind === 'item' && this.items.retired(e.id)) return;   // (Bernini's Hammer in a chest: rules.retiredItems)
     if (e.kind === 'item'){ this.items.add(p, e.id, n); out.items.add(e.id); out.awards.push({ id: e.id, count: n }); out.text.push(`${fmt(n)} ${this.name(e.id)}`); }
     else if (e.kind === 'res' || e.kind === 'anyres'){
       const key = e.kind === 'res' ? e.key : ['food', 'wood', 'stone', 'iron'][Math.floor(rnd() * 4)];
@@ -423,7 +424,7 @@ class ItemUse {
     if (pack){ const [one, n] = pack; this.items.take(p, itemId); this.items.add(p, one, n); out.items.add(itemId); out.items.add(one); out.awards.push({ id: one, count: n }); out.text.push(`${n} ${this.name(one)}`); return out; }
     if (/^(consume\.1\.|player\.speak)/.test(itemId)) return [-40, 'Speakers are used up when you talk in the World channel.'];
     if (itemId === 'consume.blueprint.1') return [-40, "Michelangelo's Script is used automatically when you upgrade a building to level 10."];
-    if (itemId === 'player.queue.building') return [-40, "Bernini's Hammer is used when you queue a building: Queue Upgrade in a building's window, or build while your builders are busy."];
+    if (itemId === 'player.queue.building') return [-40, "Bernini's Hammer is no longer used: queuing a building needs no item."];
     if (itemId === 'player.item.stoneoffinding') return [-40, 'Pick the lost hero in the list that opens: a Stone of Finding brings back a hero another lord captured in the last 24 hours.'];
     if (/^(enhanced\.|equipment\.tech\.)/.test(itemId)) return [-40, `${it.name} is used in the Workshop (gear research and stars).`];
     if (itemId === 'consume.transaction.1') return [-40, "Use the Merchant Fleet on a shipment in your Marketplace's Trading Status."];

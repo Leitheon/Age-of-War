@@ -1,6 +1,6 @@
 'use strict';
 const { centsRate, fmt } = require('./nocents');
-// Building queues (Bernini's Hammer, the client's Queue Upgrade button and its queue offers):
+// Building queues (the client's Queue Upgrade button and its queue offers). Live, with Bernini's Hammer:
 //   "Allows the queuing of 1 or more buildings for construction per Title, up to a maximum of 10. For example,
 //   Barons may queue up to 4 buildings for construction. Each building added to the queue consumes 1 Bernini's
 //   Hammer." Fox (live): the limit is per city, queuing pays the building's cost there and then (a building you
@@ -9,6 +9,8 @@ const { centsRate, fmt } = require('./nocents');
 // queue; when a builder is free the first entry starts. An entry whose requirements still aren't met then is dropped
 // ("building queue canceled for requirement not met!"). The client offers a queue when a build is refused with -48
 // (builders busy, or the Town Hall too low) or -8 (another requirement), and asks to buy a hammer when there's none.
+// Age of War: every city queues up to rules.buildQueue.max (10) whatever the lord's title, and needs no hammer (Fox,
+// Dec 5 2026; the hammer is retired: rules.retiredItems). perTitle and hammer bring back the live rules.
 const { STATUS, TYPE } = require('./castle');
 const DEMOLISH = 0, UPGRADE = 1;
 const EV = { ADD: 1, UPDATE: 2, REMOVE: 3, DROPPED: 4 };   // BuildingConstants.STATUS_QUEUE_*
@@ -20,8 +22,8 @@ class BuildQueue {
   get logic(){ return this.g.logic; }
   enabled(){ return this.rules.enabled !== false; }
   list(c){ return c.buildQ || NONE; }   // (a city gets its list when something is first queued)
-  // 1 a city for a Civilian, one more for each title, at most 10.
-  limit(p){ return Math.min(this.rules.max ?? 10, (p?.title || 0) + 1); }
+  // rules.buildQueue.max a city (10); with perTitle, 1 for a Civilian and one more for each title, at most max.
+  limit(p){ const max = this.rules.max ?? 10; return this.rules.perTitle ? Math.min(max, (p?.title || 0) + 1) : max; }
 
   // ---------- beans ----------
   seconds(c, p, q){
@@ -62,7 +64,7 @@ class BuildQueue {
     pos = Number(pos); typeId = Number(typeId);
     if (!L.busy(c, p)) return [ERR_QUEUE, 'Your builders are free, so there is nothing to queue behind: build it now.'];
     const max = this.limit(p);
-    if (list.length >= max) return [ERR_QUEUE, `Your title lets each city queue ${max} building${max === 1 ? '' : 's'}, and this one's queue is full.`];
+    if (list.length >= max) return [ERR_QUEUE, this.rules.perTitle ? `Your title lets each city queue ${max} building${max === 1 ? '' : 's'}, and this one's queue is full.` : `A city can queue ${max} building${max === 1 ? '' : 's'}, and this one's queue is full.`];
     const cur = this.projected(c, pos);
     let level, cond = null;
     if (kind === DEMOLISH){
@@ -85,12 +87,14 @@ class BuildQueue {
       if (cond.population && c.pop < cond.population) return [-10, 'Not enough idle population.'];
       const item = (cond.items || []).find(i => !i.successFlag); if (item) return [-8, `Level ${level} needs ${item.num} ${item.name || item.id}.`];
     }
-    // The hammer: the lord's own, or one bought for its price ("Do you want to buy and use one?").
-    const items = this.g.items, price = this.g.data.items[HAMMER]?.price || 5;
+    // The hammer (with rules.buildQueue.hammer): the lord's own, or one bought for its price ("Do you want to buy and
+    // use one?").
+    const items = this.g.items, price = this.g.data.items[HAMMER]?.price || 5, hammer = this.rules.hammer === true;
     let bought = 0;
     // (no cents: its worth in gold, nocents.js; the shop's price, rules.webShop.prices, when it names one)
     const rate = centsRate(this.g.rules), gold = Math.round((this.g.rules.webShop?.prices?.[HAMMER] ?? price) * rate);
-    if (!items.has(p, HAMMER)){
+    if (!hammer);
+    else if (!items.has(p, HAMMER)){
       if (rate){
         if (this.g.goldPool(p) < gold) return [-28, `You need a Bernini's Hammer to queue this building (${fmt(gold)} gold); your cities have ${fmt(this.g.goldPool(p))}.`];
         this.g.payGold(p, gold, c, "Bernini's Hammer");
@@ -104,10 +108,10 @@ class BuildQueue {
     const q = { id: c.buildQSeq, pos, typeId, level, kind, cost: cond ? { food: cond.food, wood: cond.wood, stone: cond.stone, iron: cond.iron } : null, saved: 0, at: now };
     (c.buildQ = c.buildQ || []).push(q);
     this.g.store.touch();
-    return { q, bought, items: [HAMMER, ...((cond?.items || []).map(i => i.id))] };
+    return { q, bought, items: [...(hammer ? [HAMMER] : []), ...((cond?.items || []).map(i => i.id))] };
   }
   find(c, id){ return this.list(c).find(q => q.id === Number(id)) || null; }
-  // Called off before it starts: the cost comes back as a cancelled construction's does; the hammer doesn't.
+  // Called off before it starts: the cost comes back as a cancelled construction's does; a hammer doesn't.
   cancel(c, id){
     const q = this.find(c, id); if (!q) return [ERR_QUEUE, 'That building is no longer queued.'];
     this.drop(c, q, EV.REMOVE);

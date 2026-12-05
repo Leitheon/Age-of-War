@@ -249,6 +249,8 @@ class Game {
       // (gear research is instant: one started under timed research finishes on the first tick)
       if (p.gearResearch && this.equipment?.instant() && p.gearResearch.endTime > this.now()){ p.gearResearch.endTime = this.now(); this.store.touch?.(); }
       p.items = p.items || {}; p.buffs = p.buffs || {}; p.techs = p.techs || {};
+      // (items taken out of the game, rules.retiredItems: Bernini's Hammer, 1.8.11)
+      for (const id of this.rules.retiredItems || []) if (id in p.items){ this.log.info(`${p.name}: ${p.items[id]} ${this.items.name(id)} removed (retired)`); delete p.items[id]; this.store.touch?.(); }
       this.research.all(p);   // (p.researches; an older save's p.research moves into it)
     }
     // 0.3.13: prestige for what older saves already built, and the starter packages (quests ask you to open them).

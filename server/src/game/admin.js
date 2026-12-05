@@ -494,7 +494,7 @@ class AdminPage {
   shopGold(it){
     const W = this.g.rules.webShop || {}, coins = W.prices?.[it.id] != null ? Number(W.prices[it.id]) || 0 : Number(it.price) || 0;
     const rate = Number(W.goldPerCoin) > 0 ? Number(W.goldPerCoin) : 10000;
-    if (!(coins > 0) || /^hero\.taskitem\./.test(it.id) || (W.hidden || []).includes(it.id) || !ITEM_KIND[it.type]) return 0;
+    if (!(coins > 0) || /^hero\.taskitem\./.test(it.id) || (W.hidden || []).includes(it.id) || (this.g.rules.retiredItems || []).includes(it.id) || !ITEM_KIND[it.type]) return 0;
     return Math.round(coins * rate);
   }
   // An item's text as players see it (cents read as gold where the server has no cents: nocents.js).

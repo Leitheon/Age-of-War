@@ -63,9 +63,14 @@ const DEFAULTS = {
   destructTimeRate: 0.5,
   destructRefundRate: 0.3,
   cancelRefundRate: 1.0,
-  // Building queues (buildQueue.js): Bernini's Hammer lets each city queue 1 building per title, 10 at most.
-  // enabled: false turns the client's queue buttons off.
-  buildQueue: { enabled: true, max: 10 },
+  // Building queues (buildQueue.js): each city queues up to max buildings behind the one being built (Fox, Dec 5 2026:
+  // "players can always que up to 10 buildings at a time"). perTitle: true limits it to 1 a title (a Civilian 1, a
+  // Baron 4), as live. hammer: true makes each queued building use a Bernini's Hammer, as live (Fox, Dec 5 2026:
+  // "remove the Bernini's Hammer item"; it is in retiredItems). enabled: false turns the client's queue buttons off.
+  buildQueue: { enabled: true, max: 10, perTitle: false, hammer: false },
+  // Items taken out of the game: none are given (chests, quests, the admin page), sold or kept (they're taken out of
+  // the lords' items at start-up: game.migrate).
+  retiredItems: ['player.queue.building'],   // Bernini's Hammer (building queues need none: buildQueue.hammer)
   // New lords build two buildings at once for their first 72 hours, as the client's notice and buff icon say (0: off).
   newPlayerDoubleBuildHours: 72,
   // The Coordinates List under the map ("Add to CL"): how many cities it holds (my estimate).
@@ -634,8 +639,8 @@ const DEFAULTS = {
       'player.box.hero.e': 500,          // Crystal of Attunement: a level 51-70 hero, one attribute 101-110 (5,000,000)
       'player.box.hero.f': 1000,         // Ardee's Sigil of Recruitment: a level 5-10 hero, one base attribute 115-125 (10,000,000)
       // Fox's prices for items the shop sold at the table's (Nov 27 2026): the medal boxes (were 800,000, 1,400,000 and
-      // 2,400,000 gold), The Lost Armor Script (was 80,000), the three hero books, two teleporters, Bernini's Hammer and
-      // Speech Text.
+      // 2,400,000 gold), The Lost Armor Script (was 80,000), the three hero books, two teleporters, Bernini's Hammer (now retired:
+      // retiredItems) and Speech Text.
       'hero.reset.1': 0.01,              // Holy Water: 100 gold (Fox, Nov 29 2026; was 20 coins, 200,000 gold)
       'player.box.special.1': 50,        // Junior Medal Box (500,000 gold)
       'player.box.special.2': 200,       // Medium Medal Box (2,000,000)
@@ -646,7 +651,6 @@ const DEFAULTS = {
       'hero.power.1': 50,                // Excalibur (500,000; was 400,000)
       'player.more.castle.1.a': 100,     // Adv City Teleporter (1,000,000; was 900,000)
       'player.more.castle.1.c': 200,     // War Teleporter (2,000,000; was 1,400,000)
-      'player.queue.building': 0.5,      // Bernini's Hammer (5,000; was 50,000), also when queuing buys one (buildQueue.js)
       'player.heart.1.a': 200,           // Speech Text (2,000,000; was 1,000,000), once an hour a city (speechTextCooldownMinutes)
       // (Not the Leather Helm of Robinhood, Chain Helm of Beowulf, Royal Guard or Gold Helms of King and Queen, the
       // King/Queen quests' reward: Fox, Nov 27 2026, "The king/queen helms should not be in the shop", "and the royal
@@ -731,7 +735,7 @@ const DEFAULTS = {
       'player.box.present.money.93',                                // Purchase Package
   ] },
   // No cents (nocents.js): every amount of cents a lord would get (quests, chests, the Amulet wheel) or pay (Enquire
-  // Details, a Bernini's Hammer bought to queue) is gold at webShop.goldPerCoin, and texts say so. false keeps cents.
+  // Details) is gold at webShop.goldPerCoin, and texts say so. false keeps cents.
   noCents: true,
   // Coordinated Attacks (handlers/webauto.js): how far out it looks for targets (tiles), the share of treasure it finds
   // (of what the lord's own attack would), and how often it runs (ms).

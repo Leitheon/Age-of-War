@@ -3644,10 +3644,11 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         'the portrait can be changed once, and the headline and the membership e-mail are kept');
       me.faceUrl = faceWas; me.sex = sexWas; delete me.changedFace; me.createdAt = createdWas;
     }
-    // Building queues (Bernini's Hammer): per city, 1 a title; queuing pays the cost; the hammer is used up.
+    // Building queues: per city, up to rules.buildQueue.max (10) whatever the title, no Bernini's Hammer (Fox, Dec 5
+    // 2026: retired, rules.retiredItems); queuing pays the cost.
     {
       const G = srv.game, Q = G.buildQueue, L = G.logic, city = G.db.castles[castle.id], now0 = Date.now();
-      const titleWas = me.title || 0, coinsWas = me.coins, hammersWas = me.items['player.queue.building'] || 0, resWas = { ...city.res };
+      const titleWas = me.title || 0, coinsWas = me.coins, resWas = { ...city.res }, maxWas = G.rules.buildQueue.max;
       for (const k of ['food', 'wood', 'stone', 'iron']) city.res[k] = 1e6;
       const entries = () => Object.entries(city.buildings).map(([pos, b]) => [Number(pos), b]);
       const [farmPos, farm] = entries().find(([, b]) => b.typeId === 7 && b.status === 0 && b.level >= 1 && b.level <= 7);
@@ -3656,34 +3657,35 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       const plot = Array.from({ length: 32 }, (_, i) => i).find(i => !city.buildings[i]);
       const farmLv = farm.level, bbWas = { ...bb }, demWas = { ...dem };
       Object.assign(bb, { status: 1, startTime: now0, endTime: now0 + 3600000, cost: null });   // the builders are busy
-      me.title = 0; me.items['player.queue.building'] = 1; me.coins = 3;
+      me.title = 0; me.coins = 100; delete me.items['player.queue.building'];
+      const tenForAll = Q.limit(me) === 10 && Q.limit({ title: 7 }) === 10;
+      G.rules.buildQueue.max = 4;
       // (Resources also move with production and upkeep, so the payments are watched where they're made.)
       const pays = [], payWas = L.pay; L.pay = (...a) => { pays.push([a[1].food, a[2]]); return payWas.apply(L, a); };
       const q1 = await c.call('castle.newBuildingQueue', { castleId: castle.id, type: 7, level: farmLv + 1, positionId: farmPos });
       const add1 = await c.wait('server.BuildingQueueUpdate', 3000, d => d.buildingQueueBean.status === 1).then(m => m.data, () => null);
-      const civFull = await c.call('castle.newBuildingQueue', { castleId: castle.id, type: 7, level: farmLv + 2, positionId: farmPos });
-      me.title = 3;
-      const broke = await c.call('castle.newBuildingQueue', { castleId: castle.id, type: 7, level: farmLv + 2, positionId: farmPos });
-      me.coins = 100;
       const q2 = await c.call('castle.newBuildingQueue', { castleId: castle.id, type: 7, level: farmLv + 2, positionId: farmPos });
       const q3 = await c.call('castle.newBuildingQueue', { castleId: castle.id, type: 1, level: 1, positionId: plot });
       const q4 = await c.call('castle.demolishBuildingQueue', { castleId: castle.id, type: dem.typeId, level: dem.level - 1, positionId: demPos });
-      const baronFull = await c.call('castle.newBuildingQueue', { castleId: castle.id, type: 7, level: farmLv + 3, positionId: farmPos });
+      const full = await c.call('castle.newBuildingQueue', { castleId: castle.id, type: 7, level: farmLv + 3, positionId: farmPos });
+      G.rules.buildQueue.max = maxWas;
       const list = Q.list(city).map(q => [q.pos, q.level, q.kind]);
-      ok(q1.ok === 1 && add1 && add1.buildingQueueBean.level === farmLv + 1 && add1.buildingQueueBean.queueType === 1 && add1.buildingQueueBean.costTime > 0 && !me.items['player.queue.building']
-        && pays[0]?.[0] === L.condition(city, me, 7, farmLv + 1).food && pays[0][1] === -1 && civFull.ok < 0 && /queue 1 building/.test(civFull.errorMsg) && broke.ok === -28 && q2.ok === 1 && me.coins === 85
-        && q3.ok === 1 && q4.ok === 1 && baronFull.ok < 0 && /4 buildings/.test(baronFull.errorMsg)
+      G.items.add(me, 'player.queue.building', 2);
+      const sold = G.items.buy(me, 'player.queue.building', 1);
+      ok(tenForAll && q1.ok === 1 && add1 && add1.buildingQueueBean.level === farmLv + 1 && add1.buildingQueueBean.queueType === 1 && add1.buildingQueueBean.costTime > 0
+        && pays[0]?.[0] === L.condition(city, me, 7, farmLv + 1).food && pays[0][1] === -1 && q2.ok === 1 && q3.ok === 1 && q4.ok === 1 && me.coins === 100
+        && full.ok < 0 && /A city can queue 4 buildings/.test(full.errorMsg) && !me.items['player.queue.building'] && Array.isArray(sold) && sold[0] === -44
         && JSON.stringify(list) === JSON.stringify([[farmPos, farmLv + 1, 1], [farmPos, farmLv + 2, 1], [plot, 1, 1], [demPos, dem.level - 1, 0]]),
-        'while the builders are busy a city queues buildings, new ones, next levels and demolitions (1 per title: a Civilian 1, a Baron 4), paying for each and a Bernini\'s Hammer (bought for 5 cents when there is none)');
+        'while the builders are busy a city queues buildings, new ones, next levels and demolitions (up to 10 whatever the title), paying for each and needing no Bernini\'s Hammer (retired: none given or sold)');
       const free = await c.call('castle.speedupBuildingQueue', { castleId: castle.id, queueId: Q.list(city)[0].id, itemId: 'free.speed' });
       const need = await c.call('castle.getBuildingQueueCoinsNeed', { castleId: castle.id, queueId: Q.list(city)[1].id });
       const sped = await c.call('castle.speedupBuildingQueue', { castleId: castle.id, queueId: Q.list(city)[1].id, itemId: 'coins.speed' });
       const coinsLeft = me.coins;
       const cancel = await c.call('castle.cancelBuildingQueue', { castleId: castle.id, queueId: Q.list(city)[3].id });
       const bean = G.beans.castle(city, me);
-      ok(free.ok === 1 && need.coinsNeed >= 1 && sped.ok === 1 && coinsLeft === 85 - need.coinsNeed && Q.list(city).slice(0, 2).every(q => Q.seconds(city, me, q) === 0)
-        && cancel.ok === 1 && Q.list(city).length === 3 && !me.items['player.queue.building'] && bean.buildingQueues.length === 3 && bean.buildingQueues[2].name === 'Cottage',
-        'a queued building can be sped up before it starts, and called off (the hammer is used up); the city shows its queue');
+      ok(free.ok === 1 && need.coinsNeed >= 1 && sped.ok === 1 && coinsLeft === 100 - need.coinsNeed && Q.list(city).slice(0, 2).every(q => Q.seconds(city, me, q) === 0)
+        && cancel.ok === 1 && Q.list(city).length === 3 && bean.buildingQueues.length === 3 && bean.buildingQueues[2].name === 'Cottage',
+        'a queued building can be sped up before it starts, and called off; the city shows its queue');
       // The builder comes free: the queue runs in order; an entry whose plot was taken meanwhile is dropped and refunded.
       city.buildings[plot] = { typeId: 3, level: 1, status: 0, startTime: 0, endTime: 0 };
       pays.length = 0;
@@ -3696,7 +3698,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         'when the builder is free the queued buildings start one after another; one whose requirements are no longer met is dropped and its cost returned');
       delete L.pay;
       delete city.buildings[plot]; Object.assign(bb, bbWas); Object.assign(dem, demWas); farm.level = farmLv;
-      Object.assign(city.res, resWas); me.title = titleWas; me.coins = coinsWas; me.items['player.queue.building'] = hammersWas;
+      Object.assign(city.res, resWas); me.title = titleWas; me.coins = coinsWas;
     }
     // Chat: the World channel (a Speaker a message, not for beginners), the Beginners' channel, whispers, the Governor.
     {
@@ -4677,7 +4679,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         const HERO = { 'player.box.hero.c': 500000, 'player.box.hero.d': 1000000, 'player.box.hero.e': 5000000, 'player.box.hero.f': 10000000,
           'player.box.special.1': 500000, 'player.box.special.2': 2000000, 'player.box.special.3': 5000000, 'equipment.tech.upgrade.book1': 1000000,
           'hero.intelligence.1': 500000, 'hero.management.1': 500000, 'hero.power.1': 500000, 'player.more.castle.1.a': 1000000, 'player.more.castle.1.c': 2000000,
-          'player.queue.building': 5000, 'player.heart.1.a': 2000000 };
+          'player.heart.1.a': 2000000 };
         const wares = Object.fromEntries(cat.data.tabs.flatMap(x => x.items).map(x => [x.id, x]));
         const G = srv.game, rg = wares['player.box.hero.c'];
         G.logic.settle(home, pw, Date.now()); home.res.gold = rg.price; pw.boundGold = 0;
@@ -4687,7 +4689,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         const used = hall ? G.itemUse.use(pw, home, 'player.box.hero.c', Date.now()) : null;
         const king = G.data.items['player.box.hero.king'], sigil = wares['player.box.hero.f'];
         const kingBuy = await call2('shop.buyPooled', { itemId: 'player.box.hero.king', amount: 1 });
-        ok(Object.entries(HERO).every(([id, gold]) => wares[id] && wares[id].price === gold) && !wares['hero.gen.npc2'] && !wares['player.box.hero.npc']
+        ok(Object.entries(HERO).every(([id, gold]) => wares[id] && wares[id].price === gold) && !wares['hero.gen.npc2'] && !wares['player.box.hero.npc'] && !wares['player.queue.building']
           && ['player.box.hero.king', 'player.box.hero.queen', 'player.box.hero.rg', 'player.box.hero.a', 'player.box.hero.b'].every(id => !wares[id]) && kingBuy.data.ok < 0
           && bought.data.ok === 1 && (!hall || (!Array.isArray(used) && G.heroes.list(home).length === before + 1)) && /101/.test(king.desc) && king.name === 'Gold Helm of King' && G.data.items['player.box.hero.queen'].name === 'Gold Helm of Queen',
           `the shop sells Fox's 4 hero recruitment items (Plate Helm of Lancelot ${rg.price.toLocaleString('en-US')} gold ... Ardee's Sigil of Recruitment ${sigil.price.toLocaleString('en-US')}), none of the rest, and the medal boxes, The Lost Armor Script, The Art of War, The Wealth of Nations, Excalibur, the Adv City and War Teleporters, Bernini's Hammer and Speech Text at his prices; a Plate Helm bought gives its hero${hall ? '' : ' (no Feasting Hall room to try it)'}`);

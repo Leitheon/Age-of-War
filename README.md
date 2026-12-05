@@ -648,6 +648,13 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Free building queues, 10 a city** (1.8.11, `rules.buildQueue`, `rules.retiredItems`; Fox, Dec 5 2026: "remove the
+  Bernini's Hammer item and make it so that players can always que up to 10 buildings at a time. Gundalf's compass and
+  beginner double building will remain the same"): every city queues up to 10 buildings behind its builders whatever
+  the lord's title, and queuing needs no item. Bernini's Hammer is retired: the shop doesn't sell it, chests and
+  rewards don't give it (the Newbies Package, Easter Chest and Harvester's Bounty no longer list it), and hammers
+  lords held are taken out of their items at start-up. The queue offers say "It starts as soon as a builder is free"
+  with a Queue button (patch-free-build-queue.py). Gundulf's Compass and a new lord's two builders are unchanged.
 - **The Wheel of Fortune's buttons on one line** (1.8.10, Fox, Dec 4 2026: "Fix the text stacking on the button"): Fast
   Open's label wrapped onto two lines; the wheel's buttons no longer shrink or wrap (patch-wheel-btn-css.py). Checked
   on desktop, iPhone 13 and iPhone SE.

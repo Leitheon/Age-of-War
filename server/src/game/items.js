@@ -73,9 +73,11 @@ class Items {
   }
   name(id){ return this.data.items[id]?.name || id; }
 
+  // Items taken out of the game (rules.retiredItems): never given, sold or bought.
+  retired(itemId){ return (this.rules.retiredItems || []).includes(itemId); }
   buy(p, itemId, amount){
     const it = this.data.items[itemId]; amount = Math.floor(Number(amount));
-    if (!it || !(it.price > 0)) return [-44, 'That item is not for sale.'];
+    if (!it || !(it.price > 0) || this.retired(itemId)) return [-44, 'That item is not for sale.'];
     if (!(amount > 0) || amount > 9999) return [-40, 'Choose how many to buy.'];
     const cost = it.price * amount;
     if ((p.coins || 0) < cost) return [-28, `You need ${cost} coins; you have ${p.coins || 0}.`];
@@ -97,7 +99,7 @@ class Items {
   }
   // (cents, as live: UIUtil.checkItem)
   buyWithCents(p, itemId, n){
-    const it = this.data.items[itemId], cost = it && it.price > 0 ? it.price * n : 0;
+    const it = this.data.items[itemId], cost = it && it.price > 0 && !this.retired(itemId) ? it.price * n : 0;
     if (!cost || (p.coins || 0) < cost) return null;
     p.coins -= cost; this.add(p, itemId, n); this.onBuy?.(p, itemId, n, cost);
     return true;
@@ -105,7 +107,7 @@ class Items {
   // ensure(), with why not: null when the lord has the item (or has just bought it), else what to tell him.
   need(p, itemId, n = 1){ return this.ensure(p, itemId, n) ? null : this.whyNot || `You don't have ${String(this.data.items[itemId]?.name || 'that item').trim()}.`; }
   take(p, itemId, n = 1){ if (!this.has(p, itemId, n)) return false; p.items[itemId] -= n; return true; }
-  add(p, itemId, n = 1){ p.items = p.items || {}; p.items[itemId] = (p.items[itemId] || 0) + n; this.onAdd?.(p, itemId, n); }
+  add(p, itemId, n = 1){ if (this.retired(itemId)) return; p.items = p.items || {}; p.items[itemId] = (p.items[itemId] || 0) + n; this.onAdd?.(p, itemId, n); }
 
   // ---------- buffs ----------
   active(p, id, now = Date.now()){ return (p?.buffs?.[id] || 0) > now; }

@@ -3,11 +3,11 @@
 // 2026: "If a player does not have an item from this screen, it will allow the player to buy them for free. The item
 // should cost the same amount of gold as it does in the shop"). An item's price is its coin price (rules.webShop.prices
 // if it names the item, else the client's item table) times rules.webShop.goldPerCoin; hero portraits (task items)
-// and rules.webShop.hidden aren't sold. Gold comes from all the lord's cities together, account-bound gold first,
+// rules.webShop.hidden and rules.retiredItems aren't sold. Gold comes from all the lord's cities together, account-bound gold first,
 // then the richest city's.
 const rate = rules => Number(rules.webShop?.goldPerCoin) > 0 ? Number(rules.webShop.goldPerCoin) : 10000;
 const coinsOf = (rules, it) => { const o = rules.webShop?.prices?.[it.id]; return o != null ? Number(o) || 0 : it.price; };
-const sells = (rules, it) => !!it && coinsOf(rules, it) > 0 && !/^hero\.taskitem\./.test(it.id) && !(rules.webShop?.hidden || []).includes(it.id);
+const sells = (rules, it) => !!it && coinsOf(rules, it) > 0 && !/^hero\.taskitem\./.test(it.id) && !(rules.webShop?.hidden || []).includes(it.id) && !(rules.retiredItems || []).includes(it.id);
 const priceOf = (rules, it) => Math.round(coinsOf(rules, it) * rate(rules));
 // The gold price of an item the shop sells, else 0.
 const goldPrice = (rules, it) => (sells(rules, it) ? priceOf(rules, it) : 0);
