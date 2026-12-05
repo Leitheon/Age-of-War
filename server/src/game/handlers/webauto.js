@@ -24,7 +24,9 @@
 //   loyalty isn't taken (its hero is captured and it starts afresh, armies.js: zeroNoCapture).
 //   Each city has its own valley types to farm (Fox, Nov 30 2026: "Each city should be able to select which valley
 //   types it hits"; they were the lord's, p.autoValleyTypesOff, which a city that hasn't chosen yet still follows).
-//   Its reports go to the Automation tab (or nowhere, with No Report), a valley it takes can be given up at once,
+//   Its reports go to the Automation tab (or nowhere, with No Report: the lord's, for all his cities and armies
+//   already out, Fox, Dec 5 2026: "the no report checkmark on the automated attacks should make it so there are no
+//   reports generated for the automated attacks"), a valley it takes can be given up at once,
 //   and it finds less treasure (rules.automation.dropShare).
 //
 // Troop arrays are 12 long in the client's order (troopOrder below), not by type id.
@@ -167,6 +169,9 @@ module.exports = (game, H) => {
     }
     return p.autoPresets;
   };
+  // No Report is the lord's (p.autoNoReport), for every city's Coordinated Attacks; from before, on if any city had it.
+  const noReportOf = p => p.autoNoReport != null ? !!p.autoNoReport : game.castlesOf(p).some(x => x.automation?.noReport);
+  game.autoNoReport = noReportOf;   // (armies.js: an automated army's reports, when it arrives)
   // The valley types city c leaves out: its own, or the lord's from before they were each city's.
   const typesOff = (c, p, a = auto(c)) => (Array.isArray(a.valleyTypesOff) ? a.valleyTypesOff : p.autoValleyTypesOff || []).filter(t => VALLEY_TYPES.includes(t));
   const presetOf = (p, slot) => { const s = presets(p); return slot < 10 ? row12(s.valley[slot], MAX_PRESET) : row12(s.npc[slot - 10], MAX_PRESET); };
@@ -174,7 +179,7 @@ module.exports = (game, H) => {
   const autoReply = (c, p) => {
     const a = auto(c), s = presets(p);
     return { valley: Array.from({ length: 10 }, (_, i) => row12(s.valley[i], MAX_PRESET)), npc: Array.from({ length: 10 }, (_, i) => row12(s.npc[i], MAX_PRESET)),
-      checked: Array.from({ length: 20 }, (_, i) => (a.checked[i] ? 1 : 0)), autoAbandonValley: !!a.autoAbandonValley, noReport: !!a.noReport, enabled: !!a.enabled,
+      checked: Array.from({ length: 20 }, (_, i) => (a.checked[i] ? 1 : 0)), autoAbandonValley: !!a.autoAbandonValley, noReport: noReportOf(p), enabled: !!a.enabled,
       marchLimit: game.armies.rallyLevel(c) ? game.armies.troopLimit(c, p, false, game.now()) : 0,
       heroes: game.heroes.list(c).filter(h => h.status !== HERO_STATUS.SEIZED).map(h => ({ id: h.id, name: h.name, level: h.level, excluded: (a.excluded || []).includes(h.id) })),
       valleyTypesOff: typesOff(c, p, a), valleyWaves: wavesOf(c, a), maxValleyWaves: maxWaves(c) };
@@ -188,7 +193,7 @@ module.exports = (game, H) => {
     if (Array.isArray(d.npc)) s.npc = Array.from({ length: 10 }, (_, i) => row12(d.npc[i], MAX_PRESET));
     if (Array.isArray(d.checked)) a.checked = Array.from({ length: 20 }, (_, i) => !!Number(d.checked[i]));
     if (d.autoAbandonValley !== undefined) a.autoAbandonValley = !!d.autoAbandonValley;
-    if (d.noReport !== undefined) a.noReport = !!d.noReport;
+    if (d.noReport !== undefined){ p.autoNoReport = !!d.noReport; for (const x of game.castlesOf(p)) if (x.automation) x.automation.noReport = p.autoNoReport; }
     if (d.valleyWaves !== undefined) a.valleyWaves = Math.max(1, Math.min(maxWaves(c), Math.floor(Number(d.valleyWaves)) || 1));
     if (Array.isArray(d.valleyTypesOff)) a.valleyTypesOff = [...new Set(d.valleyTypesOff.map(Number).filter(t => VALLEY_TYPES.includes(t)))];
     // A ticked level needs a preset, within this city's march limit; a preset emptied unticks its level in every city
@@ -269,7 +274,7 @@ module.exports = (game, H) => {
     // (an NPC city with No Capture: never taken, full again for every wave)
     const r = game.armies.send(c, p, { missionType: OCCUPY, targetPoint: target.id, heroId: hero.id, troops, ...(target.npc ? { noCapture: true } : {}) }, now);
     if (Array.isArray(r)){ game.log.debug?.(`Coordinated Attacks from ${c.name}: ${r[1]}`); return false; }
-    r.army.auto = { noReport: !!a.noReport, abandon: !!a.autoAbandonValley };
+    r.army.auto = { noReport: noReportOf(p), abandon: !!a.autoAbandonValley };
     game.store.touch();
     game.pushHero(c, r.hero || hero, 2);
     return true;

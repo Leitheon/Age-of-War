@@ -5925,6 +5925,21 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         ok(npc1.length === 3 && new Set(npc1.map(x => x.target)).size === 3 && npcs.length === 3 && new Set(npcs.map(x => x.target)).size === 1
           && npcs.every(x => world.tileAt(G.store, x.target).type === world.T.NPC && x.noCapture === true && x.auto),
           `barbarian cities take the Waves per Target too, with No Capture: 1 sends ${npc1.length} armies to ${new Set(npc1.map(x => x.target)).size} cities, 3 sends ${npcs.length} to ${new Set(npcs.map(x => x.target)).size}`);
+        // No Report is the lord's: every city's, and armies already out obey it (Fox, Dec 5 2026: "the no report checkmark
+        // on the automated attacks should make it so there are no reports generated for the automated attacks")
+        { ask('automation.saveConfig', { noReport: false });
+          ask('automation.setEnabled', { enabled: true }); G.webTick(G.now() + (tk += 60000)); ask('automation.setEnabled', { enabled: false });
+          const out = Object.values(G.armies.list()).filter(x => x.castleId === city.id && x.auto);
+          const on = ask('automation.saveConfig', { noReport: true }), n0 = G.reports.list(pa).length, t1 = G.now() + (tk += 60000);
+          for (const x of out) x.reachTime = Math.min(x.reachTime, t1 - 1);
+          G.moveArmies(t1);
+          const fought = out.filter(x => !G.armies.list()[x.id] || G.armies.list()[x.id].direction !== 1).length;
+          const other = G.createCastle(pa, { name: 'Quiet Two' });
+          replies.length = 0; G.handle(conn, 'automation.getConfig', { castleId: other.id, packageId: 1 }); const oc = replies.find(r => r.cmd === 'automation.getConfig')?.data;
+          ok(out.length > 0 && fought === out.length && on.noReport === true && G.reports.list(pa).length === n0 && oc.noReport === true && pa.autoNoReport === true,
+            `No Report covers all the lord's cities and the waves already out: ${out.length} waves arrived after it was ticked and wrote ${G.reports.list(pa).length - n0} reports`);
+          clear(); ask('automation.saveConfig', { noReport: false });
+          replies.length = 0; G.handle(conn, 'city.giveupCastle', { castleId: other.id, packageId: 1 }); }
         const pub = path.join(__dirname, '..', 'public'), js = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
         ok(js.includes('children:"Waves per target"') && js.includes('H("automation.saveConfig",{castleId:e,valleyWaves:aowV})') && js.includes('aowWs(Number(L.valleyWaves)||1),aowWms(Number(L.maxValleyWaves)||1)'),
           'the Coordinated Attacks window has a Waves per target selector, 1 to the city\'s Rally Spot armies, saved when it changes'); }

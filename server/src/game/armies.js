@@ -400,14 +400,18 @@ class ArmyLogic {
   homeMs(a, ms){ return a.fastHome ? Math.max(1000, Math.round(ms / (1 + (this.g.rules.stratagems?.cicadaSpeed ?? 0.3)))) : ms; }
 
   // ---------- arrival ----------
+  // An army sent by Coordinated Attacks under No Report (sent with it, or the lord's as it is now: webauto.js).
+  quiet(a, p){ return !!a.auto && !!(a.auto.noReport || this.g.autoNoReport?.(p)); }
   arrive(a, now){
     const g = this.g, p = this.db.players[a.playerId], c = this.db.castles[a.castleId];
     const hero = c ? g.heroes.find(c, a.heroId) : null;
     const tile = world.tileAt(g.store, a.target, now);
     const here = this.placeName(a.target), home = c ? this.placeName(c.fieldId) : '';
-    // (an army sent by Coordinated Attacks, webauto.js, writes to the Automation tab, or nothing with No Report)
+    // (an army sent by Coordinated Attacks, webauto.js, writes to the Automation tab, or nothing with No Report: sent
+    // with it, or the lord's as it is now)
+    const quiet = this.quiet(a, p);
     const report = (pl, r) => {
-      if (a.auto && pl === p){ if (a.auto.noReport) return null; r = { ...r, automation: true }; }
+      if (a.auto && pl === p){ if (quiet) return null; r = { ...r, automation: true }; }
       return g.reports.add(pl, { startPos: home, targetPos: here, field: a.target, armyType: a.mission, ...r });
     };
     let stay = false;
@@ -804,11 +808,11 @@ class ArmyLogic {
     const atkTitle = out ? `${mine} at ${at}` : plain ? 'Attack Reports' : `Your army ${verb}${note}`;
     const attXml = battleXml({ ...body, injuredPer, autoHeal: this.healXml(attHeal, c), isAttack: true, won: r.attackerWon, honor: hon?.att, prestige: prestige || undefined, items: found.length ? found.map(f => (f.n > 1 ? `${f.id}=${f.n}` : f.id)).join(',') : undefined });
     report(p, { type: REPORT_TYPE.ARMY, title: atkTitle, content: attXml });
-    if (won) this.conquestReports(p, won, here);
+    if (won) this.conquestReports(p, won, here, this.quiet(a, p));
     // (gift link stories, giftlinks.js: a city conquered; a level 10 valley taken by the lord's own attack)
     if (won) g.giftLinks?.conquered(p, won.castle.name);
     if (captured && !a.auto && tile.level >= 10 && VALLEY_RES[tile.type]) g.giftLinks?.valleyTaken(p, VALLEY_NAME[tile.type] || 'valley', VALLEY_RES[tile.type]);
-    if (conquest?.freed) this.heroReports(p, conquest.freed, here);
+    if (conquest?.freed && !this.quiet(a, p)) this.heroReports(p, conquest.freed, here);
     // The allied troops' lords get the battle too; an army with nobody left, or in a city that changed hands, goes home.
     for (const ga of guests){
       const gp = this.db.players[ga.playerId]; if (!gp) continue;
@@ -1063,9 +1067,10 @@ class ArmyLogic {
     const { x, y } = world.xy(won.castle.fieldId), al = g.alliances?.of(p), name = String(hc.name || won.castle.name).replace(/^\ufeff/, '');
     g.chat.system(null, `${g.fame.chatName(p)}${al ? ` of ${al.name}` : ''} has captured the Historic City ${name}(${x},${y})${won.lord ? ` from ${won.lord.name}` : ''}!`);
   }
-  conquestReports(p, won, here){
+  // (quiet: an automated army with No Report; the lord gets none of these, the lord it took the city from does)
+  conquestReports(p, won, here, quiet = false){
     this.announceCapture(p, won);
-    const g = this.g, { x, y } = world.xy(won.castle.fieldId), add = (title, content) => g.reports.add(p, { type: REPORT_TYPE.OTHER, startPos: here, targetPos: here, title, content });
+    const g = this.g, { x, y } = world.xy(won.castle.fieldId), add = (title, content) => quiet ? null : g.reports.add(p, { type: REPORT_TYPE.OTHER, startPos: here, targetPos: here, title, content });
     if (won.lord){
       const names = won.captives.map(h => `${h.name} (level ${h.level})`);
       add(`City conquered at (${x},${y})`, `You took ${won.castle.name} from ${won.lord.name}. The army that took it stays there as its garrison.${names.length ? ` Its heroes are your prisoners in its Feasting Hall: ${names.join(', ')}. Persuade them to join you, or release them to go home.` : ''}`);
@@ -1074,7 +1079,7 @@ class ArmyLogic {
     }
     add(`City conquered at (${x},${y})`, `${here} is now your city ${won.castle.name}. The army that took it stays there as its garrison.`);
     if (won.ruler) add(`${won.ruler.name} serves you`, `${won.ruler.name}, ruler of ${won.castle.name}, now serves you there (level ${won.ruler.level}). He is bound to ${won.castle.name}: he can lead its armies out to attack, scout or transport, but can't be moved to another city, dismissed or captured, and serves whoever holds the city.`);
-    this.heroReports(p, won, here);
+    if (!quiet) this.heroReports(p, won, here);
   }
   // What became of an NPC city's hero when it was taken, or brought to 0 with No Capture.
   heroReports(p, won, here){

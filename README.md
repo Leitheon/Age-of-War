@@ -648,6 +648,12 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **No Report means no reports** (1.9.2, `p.autoNoReport`; Fox, Dec 5 2026: "the no report checkmark on the
+  automated attacks should make it so there are no reports generated for the automated attacks"): Coordinated Attacks'
+  No Report is the lord's, for all his cities (ticking it in one city ticks it in all; from before, on if any city
+  had it), and it's checked when each wave arrives, so waves already out when it's ticked write none either (each wave
+  kept the setting it was sent with). An automated army with No Report writes no conquest or captured-hero reports
+  either.
 - **Resizable windows** (1.9.1, Fox, Dec 5 2026: "Can we make our UI windows resizeable? With the new changes the
   feasting hall needs more space, and with 1440p screen, I have more room"): every game window has a grip in its
   bottom-right corner. Drag it to make the window bigger (never smaller than normal, never past the screen's edge;
