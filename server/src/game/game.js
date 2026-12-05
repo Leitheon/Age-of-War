@@ -174,6 +174,7 @@ class Game {
     this.fame = new Fame(this);
     this.account = new Account(this);
     this.buildQueue = new BuildQueue(this);
+    this.logic.hooks.queueFull = (c, p) => this.buildQueue.fullError(c, p);
     // HungerBuff: the client's "hungry" icon while one of the lord's cities is out of food and eating more than it
     // grows (on Age II nothing deserts, Fox; armies just can't march without food for the road).
     this.items.extraBuffs = (p, now) => { const c = this.hungryCity(p, now); return [...this.effort.buffs(p, now), ...this.charms.lordBuffs(p, now), ...(c ? [{ typeId: 'HungerBuff', endTime: now + 86400000, descName: `Hunger: ${c.name} has run out of food. Its troops can't march without food for the road.` }] : [])]; };

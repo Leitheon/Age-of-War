@@ -24,6 +24,14 @@ class BuildQueue {
   list(c){ return c.buildQ || NONE; }   // (a city gets its list when something is first queued)
   // rules.buildQueue.max a city (10); with perTitle, 1 for a Civilian and one more for each title, at most max.
   limit(p){ const max = this.rules.max ?? 10; return this.rules.perTitle ? Math.min(max, (p?.title || 0) + 1) : max; }
+  // The error when city c's queue has no room left (null while it has, or queues are off). The builders answer with it
+  // too when they're busy, so a full queue is said straight away rather than after offering to queue (Fox, Dec 5 2026:
+  // "I need a notification when the player tries to que a building but the que is full").
+  fullError(c, p){
+    if (!this.enabled()) return null;
+    const max = this.limit(p); if (this.list(c).length < max) return null;
+    return [ERR_QUEUE, this.rules.perTitle ? `Your title lets each city queue ${max} building${max === 1 ? '' : 's'}, and this one's queue is full.` : `A city can queue ${max} building${max === 1 ? '' : 's'}, and this one's queue is full.`];
+  }
 
   // ---------- beans ----------
   seconds(c, p, q){
@@ -63,8 +71,7 @@ class BuildQueue {
     const L = this.logic, list = this.list(c);
     pos = Number(pos); typeId = Number(typeId);
     if (!L.busy(c, p)) return [ERR_QUEUE, 'Your builders are free, so there is nothing to queue behind: build it now.'];
-    const max = this.limit(p);
-    if (list.length >= max) return [ERR_QUEUE, this.rules.perTitle ? `Your title lets each city queue ${max} building${max === 1 ? '' : 's'}, and this one's queue is full.` : `A city can queue ${max} building${max === 1 ? '' : 's'}, and this one's queue is full.`];
+    const full = this.fullError(c, p); if (full) return full;
     const cur = this.projected(c, pos);
     let level, cond = null;
     if (kind === DEMOLISH){

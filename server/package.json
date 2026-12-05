@@ -1,6 +1,6 @@
 {
   "name": "age-of-war-server",
-  "version": "1.10.0",
+  "version": "1.10.1",
   "private": true,
   "description": "Age of War: a self-hosted server for the community web client",
   "main": "src/server.js",

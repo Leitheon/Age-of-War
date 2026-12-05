@@ -211,8 +211,12 @@ class CastleLogic {
   outsideSlots(c){ return this.rules.outsideStart + this.rules.outsideAdd * Math.max(0, this.townHall(c) - 1); }
   // Builders work on one building at a time (two with Gundulf's Compass).
   busy(c, p = null){ return Object.values(c.buildings).filter(b => b.status !== STATUS.NORMAL).length >= this.hooks.buildSlots(p); }
-  // With building queues on, busy builders answer -48, the code on which the client offers to queue the building.
-  busyError(){ return [this.rules.buildQueue?.enabled === false ? ERR.BUSY : ERR.TOWNHALL, 'Your builders are already working on another building.']; }
+  // With building queues on, busy builders answer -48, the code on which the client offers to queue the building; with
+  // the city's queue full, the queue's own error (-201, buildQueue.fullError) instead.
+  busyError(c = null, p = null){
+    const full = c && this.hooks.queueFull?.(c, p); if (full) return full;
+    return [this.rules.buildQueue?.enabled === false ? ERR.BUSY : ERR.TOWNHALL, 'Your builders are already working on another building.'];
+  }
 
   // ConditionBean for building typeId up to level L, with each requirement marked met or not.
   condition(c, p, typeId, L){
@@ -299,7 +303,7 @@ class CastleLogic {
   }
   check(c, p, typeId, L, cond){
     if (L > Math.min(this.maxLevelOf(c, typeId), this.data.buildings[typeId]?.levels.length || this.rules.maxLevel)) return [ERR.MAX_LEVEL, MAX_LEVEL_MSG];
-    if (this.busy(c, p)) return this.busyError();
+    if (this.busy(c, p)) return this.busyError(c, p);
     const miss = cond.buildings.find(b => !b.successFlag);
     const item = (cond.items || []).find(i => !i.successFlag);
     if (item) return [ERR.DEPEND, `Level ${L} needs ${item.num} ${item.name || item.id}.`];
@@ -364,7 +368,7 @@ class CastleLogic {
     if (b.status !== STATUS.NORMAL) return [ERR.STATUS, 'That building is already being worked on.'];
     // (the client shows no Demolish for either; Fox: live never lowers them)
     if (b.typeId === TYPE.TOWN_HALL || b.typeId === TYPE.WALLS) return [ERR.STATUS, `The ${b.typeId === TYPE.WALLS ? 'Walls' : 'Town Hall'} cannot be demolished.`];
-    if (this.busy(c, p)) return this.busyError();
+    if (this.busy(c, p)) return this.busyError(c, p);
     const dc = this.destructCondition(c, p, b.typeId, b.level);
     Object.assign(b, { status: STATUS.DESTRUCTING, startTime: now, endTime: now + dc.destructTime * 1000, cost: null });
     return null;

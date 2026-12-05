@@ -648,6 +648,14 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **A full building queue says so** (1.10.1, Fox, Dec 5 2026: "I need a notification when the player tries to que a
+  building but the que is full"): building, upgrading or demolishing while the builders are busy and the city's queue
+  is full is refused at once with the queue's message (-201) instead of an offer to queue, and the web client pops up
+  a Building queue full notice wherever a queue-full refusal comes back (patch-queue-full-notice.py). Buildings waiting
+  in the queue stand in the construction site too, empty plots queued for a new building included
+  (patch-queued-construction.py), and a city's Heroes tab names each official's post. Checked at the same time: the
+  capital's Mayor, General and Scientist work in every city of the lord's (a test measures food, building, training
+  and research in a city that isn't the capital).
 - **The retail construction animation** (1.10.0, Fox, Dec 5 2026: "is there anyway we can use the construction
   animation from the retail files?"): a building being built, upgraded or demolished, in the town or among the fields,
   stands in the retail client's construction site: paved ground and back fences with workers behind it, front fences

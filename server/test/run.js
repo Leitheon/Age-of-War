@@ -3681,7 +3681,17 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       const q3 = await c.call('castle.newBuildingQueue', { castleId: castle.id, type: 1, level: 1, positionId: plot });
       const q4 = await c.call('castle.demolishBuildingQueue', { castleId: castle.id, type: dem.typeId, level: dem.level - 1, positionId: demPos });
       const full = await c.call('castle.newBuildingQueue', { castleId: castle.id, type: 7, level: farmLv + 3, positionId: farmPos });
+      // A full queue is said straight away when the builders are busy (Fox, Dec 5 2026: "I need a notification when the
+      // player tries to que a building but the que is full"): -201 and the queue's message instead of -48's queue offer.
+      const plot2 = Array.from({ length: 32 }, (_, i) => i).find(i => !city.buildings[i] && i !== plot);
+      const upFull = await c.call('castle.upgradeBuilding', { castleId: castle.id, positionId: farmPos });
+      const newFull = await c.call('castle.newBuilding', { castleId: castle.id, positionId: plot2, buildingType: 1 });
       G.rules.buildQueue.max = maxWas;
+      const upRoom = await c.call('castle.upgradeBuilding', { castleId: castle.id, positionId: farmPos });
+      const pubQ = path.join(__dirname, '..', 'public'), jsQ = fs.readFileSync(path.join(pubQ, 'assets', fs.readFileSync(path.join(pubQ, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
+      ok(upFull.ok === -201 && /queue is full/.test(upFull.errorMsg) && newFull.ok === -201 && /queue is full/.test(newFull.errorMsg) && upRoom.ok === -48
+        && jsQ.includes('function wl(e){aowQueueFull(e);') && jsQ.includes('function Df(e){aowQueueFull(e);') && jsQ.includes('aowNotice("Building queue full"'),
+        `with the builders busy and the queue full, building or upgrading says the queue is full ("${upFull.errorMsg}"), and the client pops up a Building queue full notice; with room, -48 still offers the queue`);
       const list = Q.list(city).map(q => [q.pos, q.level, q.kind]);
       G.items.add(me, 'player.queue.building', 2);
       const sold = G.items.buy(me, 'player.queue.building', 1);
@@ -5612,8 +5622,17 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         const mk = (c, st) => { const h = { ...G.heroes.makeHero(5, null, new Set()), id: G.store.id(), status: 0 }; h.base = { pol: st[0], atk: st[1], int: st[2] }; h.added = { pol: 0, atk: 0, int: 0 }; h.gear = {}; G.heroes.list(c).push(h); return h; };
         const hm = mk(city, [200, 1, 1]), hg = mk(city, [1, 150, 1]), hs = mk(city, [1, 1, 120]), ho = mk(other, [300, 300, 300]);
         const capWas = G.capitalOf(pb);
+        // (what the officials change in a city that isn't the capital: food, building, training and research times)
+        other.buildings[1001] = { typeId: 7, level: 5, status: 0 }; other.buildings[20] = { typeId: 2, level: 5, status: 0 }; other.pop = 3000;
+        const meas = c => { const sp = [G.logic.speed, G.troops.speed, G.research.speed]; G.logic.speed = G.troops.speed = G.research.speed = 1;   // (times at speed 1: this world's are seconds)
+          try { return [Math.round(G.logic.rates(c, pb, G.now(), true).food), G.logic.buildSeconds(pb, 7, 6, c), G.troops.condition(c, pb, 3, 100).time, G.research.condition(c, pb, 1, 1).time]; }
+          finally { [G.logic.speed, G.troops.speed, G.research.speed] = sp; } };
+        const m0 = meas(other);
         const away = askAt(other.id, 'hero.setOfficial', { heroId: ho.id, post: 'mayor' });
         const a1 = ask('hero.setOfficial', { heroId: hm.id, post: 'mayor' }), a2 = ask('hero.setOfficial', { heroId: hg.id, post: 'general' }), a3 = ask('hero.setOfficial', { heroId: hs.id, post: 'scientist' });
+        const m1 = meas(other);
+        ok(m1[0] > m0[0] && m1[1] < m0[1] && m1[2] < m0[2] && m1[3] < m0[3],
+          `the capital's officials work in the lord's other cities too (Fox, Dec 5 2026: "double check that the mayor/general/scientist bonus is properly applying to all cities"): in ${other.name} food ${m0[0]} → ${m1[0]} an hour, a building ${m0[1]} → ${m1[1]}s, 100 troops ${m0[2]} → ${m1[2]}s, a research ${m0[3]} → ${m1[3]}s`);
         const offs = askAt(other.id, 'hero.getOfficials', {}), mine = ask('hero.getOfficials', {});
         const bonus = [G.heroes.mayorBonus(other, 'production'), G.heroes.mayorBonus(other, 'attack'), G.heroes.mayorBonus(other, 'points:int'), G.heroes.mayorBonus(other, 'points:pol')];
         const mv = ask('hero.setOfficial', { heroId: hm.id, post: 'general' });
@@ -5956,7 +5975,10 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         const pub = path.join(__dirname, '..', 'public'), js = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
         { const html = fs.readFileSync(path.join(pub, 'index.html'), 'utf8'), pl = (html.match(/\/assets\/(aow-swf-[0-9a-f]+\.js)/) || [])[1];
           ok(!!pl && fs.existsSync(path.join(pub, 'assets', pl)) && html.indexOf(pl) < html.indexOf('index-aow') && js.includes('aowConstrSites') && js.includes('ConstrctuonFront.swf'),
-            'the town plays the retail construction animation: the SWF player loads before the bundle, which puts it on buildings being built (patch-construction-anim.py)'); }
+            'the town plays the retail construction animation: the SWF player loads before the bundle, which puts it on buildings being built (patch-construction-anim.py)');
+          // (and on the queued ones: Fox, Dec 5 2026, "the building animation should also apply to buildings that are in que")
+          ok(js.includes('function aowQueuedAt(') && js.includes('aowSitesIn(_,n&&n.buildingQueues)') && js.includes('aowSitesOut(k,s&&s.buildingQueues)'),
+            'buildings waiting in the building queue have the construction site too, empty plots queued for a new building included (patch-queued-construction.py)'); }
         ok(js.includes('children:"Waves per target"') && js.includes('H("automation.saveConfig",{castleId:e,valleyWaves:aowV})') && js.includes('aowWs(Number(L.valleyWaves)||1),aowWms(Number(L.maxValleyWaves)||1)'),
           'the Coordinated Attacks window has a Waves per target selector, 1 to the city\'s Rally Spot armies, saved when it changes'); }
       // The Battle Calculator, raising a barbarian city on a held flat, castle skins, mail attachments, the banner.
