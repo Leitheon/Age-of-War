@@ -5954,6 +5954,9 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           clear(); ask('automation.saveConfig', { noReport: false });
           replies.length = 0; G.handle(conn, 'city.giveupCastle', { castleId: other.id, packageId: 1 }); }
         const pub = path.join(__dirname, '..', 'public'), js = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
+        { const html = fs.readFileSync(path.join(pub, 'index.html'), 'utf8'), pl = (html.match(/\/assets\/(aow-swf-[0-9a-f]+\.js)/) || [])[1];
+          ok(!!pl && fs.existsSync(path.join(pub, 'assets', pl)) && html.indexOf(pl) < html.indexOf('index-aow') && js.includes('aowConstrSites') && js.includes('ConstrctuonFront.swf'),
+            'the town plays the retail construction animation: the SWF player loads before the bundle, which puts it on buildings being built (patch-construction-anim.py)'); }
         ok(js.includes('children:"Waves per target"') && js.includes('H("automation.saveConfig",{castleId:e,valleyWaves:aowV})') && js.includes('aowWs(Number(L.valleyWaves)||1),aowWms(Number(L.maxValleyWaves)||1)'),
           'the Coordinated Attacks window has a Waves per target selector, 1 to the city\'s Rally Spot armies, saved when it changes'); }
       // The Battle Calculator, raising a barbarian city on a held flat, castle skins, mail attachments, the banner.

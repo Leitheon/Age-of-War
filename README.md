@@ -648,6 +648,15 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **The retail construction animation** (1.10.0, Fox, Dec 5 2026: "is there anyway we can use the construction
+  animation from the retail files?"): a building being built, upgraded or demolished, in the town or among the fields,
+  stands in the retail client's construction site: paved ground and back fences with workers behind it, front fences
+  in front; the Town Hall has its own bigger site. The fences go up when work starts and come down when it's done
+  (only the view on screen plays them). The art is the retail client's own SWFs from the art server
+  (`/flash/fla/dynamic/ConstrctuonFront.swf`, `ConstrctuonBack.swf`, `ForumConstruction.swf`, placed as its
+  `fla/aniInfo.txt` says), played by our own small SWF player (`public/assets/aow-swf-*.js`: bitmap and colour
+  fills, nested clips, masks, colour transforms and the stop/gotoAndPlay frame scripts); nothing from the game is in
+  the repo or the release. An art server without those files just means no animation (patch-construction-anim.py).
 - **Coordinated Attacks leave NPC cities' loyalty alone** (1.9.3, Fox, Dec 5 2026: "You shouldn't be able to conquer
   a city using the automated attacking. Nor should you be able to capture a hero. Nor should the loyalty of NPC cities
   fall. This is slightly different than the no capture button"): an automated win against an NPC city no longer
