@@ -3,7 +3,12 @@
 //
 // Troop Goals (troopgoal.*): up to 20 batches of target counts, each with a priority. The lowest-numbered batch not
 //   yet met is the running one (with any others of the same priority); each troop type short of the target (in the
-//   city, marching and queued together) gets an even share of what the city can pay for, across its Barracks.
+//   city, marching and queued together) gets an even share of what the city can pay for, spread evenly over all its
+//   Barracks in stacks no longer than the city's max stack time (Fox, Dec 5 2026: "add an option to set the maximum
+//   timer size for a stack, so that if I want my warriors to be built in batches that are 5 minutes and under, it
+//   will do that. It should always evenly distribute my training stacks to all barracks"). Only the population the
+//   resource fields don't need is used, unless Use Working Population is on ("fix the use working population
+//   button": it was saved but training always used the whole population).
 //
 // Coordinated Attacks (automation.*): an attack preset (troops of each type) for each valley level and NPC city
 //   level, shared by all of the lord's cities (p.autoPresets; Fox, Nov 29 2026: "Attack presets for the automated
@@ -26,7 +31,7 @@ const { HERO_STATUS } = require('../heroes');
 
 const ORDER = [2, 3, 4, 5, 6, 7, 9, 10, 8, 11, 12, 13];          // Worker, Warrior, Scout, Pikeman, Swordsman, Archer, Cavalry, Cataphract, Transporter, Ballista, Ram, Catapult
 const VALLEY_TYPES = [1, 2, 3, 4, 5, 6, 10];
-const BATCHES = 20, MAX_TROOPS = 99999999, MAX_PRESET = 9999999;
+const BATCHES = 20, MAX_TROOPS = 99999999, MAX_PRESET = 9999999, MAX_STACK_MINUTES = 24 * 60;
 const OCCUPY = 5;
 
 module.exports = (game, H) => {
@@ -36,7 +41,8 @@ module.exports = (game, H) => {
   const cfg = () => game.rules.automation || {};
 
   // ---------- troop goals ----------
-  const goal = c => c.troopGoal || (c.troopGoal = { batches: [], useWorkingPop: false, enabled: false });
+  const goal = c => c.troopGoal || (c.troopGoal = { batches: [], useWorkingPop: false, enabled: false, maxStackMinutes: 0 });
+  const stackMinutes = v => int(v, MAX_STACK_MINUTES);
   const counts = c => {
     const q = game.troops.queues(c), out = { inCity: [], queued: [], marching: [], training: [] };
     const away = game.armies.fromCastle(c);
@@ -59,37 +65,62 @@ module.exports = (game, H) => {
     const same = live.filter(b => b.priority === first.priority);
     return { priority: first.priority, targets: ORDER.map((_, i) => Math.max(...same.map(b => b.targets[i] || 0))) };
   };
-  // How many of a troop type the city can pay for now.
-  const affordable = (c, p, typeId) => {
+  // How many of a troop type the city can pay for now, with pop people to spare.
+  const affordable = (c, p, typeId, pop) => {
     const one = game.troops.condition(c, p, typeId, 1);
     let n = Infinity;
     for (const k of ['food', 'wood', 'stone', 'iron', 'gold']) if (one[k] > 0) n = Math.min(n, Math.floor((c.res[k] || 0) / one[k]));
-    if (one.population > 0) n = Math.min(n, Math.floor((c.pop || 0) / one.population));
+    if (one.population > 0) n = Math.min(n, Math.floor(Math.max(0, pop) / one.population));
     return Number.isFinite(n) ? n : 0;
   };
-  // Each type short of its target gets an even share of what the city can pay for, spread evenly across the
-  // Barracks with room in their queues (as a manual order with "Distribute evenly" would be).
+  // Seconds of training queued in a Barracks (of the batch in training, what is left of it).
+  const queuedSeconds = (q, now) => q.reduce((s, x, i) => s + (i === 0 && x.endTime ? Math.max(0, (x.endTime - now) / 1000) : x.costTime || 0), 0);
+  // Queue num troops of type t over every Barracks that can train them: each piece goes to the one with the least
+  // training queued (so they all finish together), at most the city's max stack time a stack and an even share of
+  // num at a time. A stack still waiting its turn is topped up before a new one is begun, so a trickle of resources
+  // doesn't fill the queues with small stacks. Returns how many were queued.
+  const place = (c, p, t, num, now) => {
+    const T = game.troops, unit = Math.max(1, Math.floor(T.unitSeconds(c, p, t) + 1e-9));
+    const able = T.barracks(c).filter(b => T.unlocked(T.condition(c, p, t, 1, b.pos)));
+    if (!able.length || !(num > 0)) return 0;
+    const mins = stackMinutes(goal(c).maxStackMinutes), cap = mins > 0 ? Math.max(1, Math.floor(mins * 60 / unit)) : Infinity;
+    const per = Math.max(1, Math.min(cap, Math.ceil(num / able.length)));
+    const Q = T.queues(c), secs = new Map(able.map(b => [b.pos, queuedSeconds(Q[b.pos] || [], now)]));
+    let left = num;
+    while (left > 0){
+      let best = null;
+      for (const b of able){
+        const q = Q[b.pos] || [], open = q.findIndex((x, i) => i > 0 && x.type === t && x.num < cap);
+        const room = open > 0 ? Math.min(per, cap - q[open].num) : q.length < T.queueLimit(c, b.pos) ? per : 0;
+        if (room > 0 && (!best || secs.get(b.pos) < best.secs)) best = { pos: b.pos, secs: secs.get(b.pos), open, room };
+      }
+      if (!best) break;   // every Barracks' queue is full
+      const n = Math.min(left, best.room);
+      if (best.open > 0) T.topUp(c, p, best.pos, best.open, n); else T.enqueue(c, p, best.pos, t, n, now);
+      secs.set(best.pos, best.secs + n * unit); left -= n;
+    }
+    return num - left;
+  };
   const trainTick = (c, p, now) => {
     const g = goal(c);
     if (!g.enabled) return;
     const n = counts(c), b = running(c, n);
     if (!b) return;
+    // (the people the resource fields need stay at work unless Use Working Population is on)
+    const work = g.useWorkingPop ? 0 : game.logic.rates(c, p, now).workNeeded || 0;
     const short = ORDER.map((t, i) => ({ t, need: b.targets[i] - (n.inCity[i] + n.marching[i] + n.queued[i]) })).filter(x => x.need > 0);
     let queued = false;
     for (const [k, x] of short.entries()){
-      const share = Math.floor(affordable(c, p, x.t) / (short.length - k));
+      const share = Math.floor(affordable(c, p, x.t, Math.floor(c.pop || 0) - work) / (short.length - k));
       const num = Math.min(x.need, share);
-      if (num <= 0) continue;
-      const err = game.troops.produce(c, p, 0, x.t, num, now, false);
-      if (err && /full|busy/i.test(err[1])) break;   // every Barracks' queue is full
-      if (!err) queued = true;
+      if (num > 0 && place(c, p, x.t, num, now) > 0) queued = true;
     }
     if (queued){ game.store.touch(); game.pushTroops(c); game.pushResources(c); }   // (an open Barracks window reloads its queue)
   };
 
   const goalReply = c => {
     const g = goal(c), n = counts(c), b = running(c, n);
-    return { batches: g.batches, troopOrder: ORDER, useWorkingPop: !!g.useWorkingPop, enabled: !!g.enabled, running: g.enabled && b ? b.priority : 0, ...n };
+    return { batches: g.batches, troopOrder: ORDER, useWorkingPop: !!g.useWorkingPop, maxStackMinutes: stackMinutes(g.maxStackMinutes), enabled: !!g.enabled, running: g.enabled && b ? b.priority : 0, ...n };
   };
   H['troopgoal.getConfig'] = (conn, d, cmd) => { const c = game.castleOr(conn, cmd, d.castleId); if (c) game.reply(conn, cmd, goalReply(c)); };
   H['troopgoal.saveConfig'] = (conn, d, cmd) => {
@@ -97,9 +128,21 @@ module.exports = (game, H) => {
     if (!Array.isArray(d.batches) || d.batches.length > BATCHES) return game.fail(conn, cmd, -1, `Up to ${BATCHES} batches.`);
     const batches = d.batches.map((b, i) => ({ priority: Math.max(1, Math.min(BATCHES, Math.floor(Number(b?.priority)) || i + 1)), targets: row12(b?.targets, MAX_TROOPS) }));
     const cities = d.applyAll ? game.castlesOf(conn.player) : [c];
-    for (const x of cities){ const g = goal(x); g.batches = batches.map(b => ({ ...b, targets: [...b.targets] })); g.useWorkingPop = !!d.useWorkingPop; }
+    for (const x of cities){
+      const g = goal(x); g.batches = batches.map(b => ({ ...b, targets: [...b.targets] })); g.useWorkingPop = !!d.useWorkingPop;
+      if (d.maxStackMinutes != null) g.maxStackMinutes = stackMinutes(d.maxStackMinutes);
+    }
     game.store.touch();
     game.reply(conn, cmd, { applied: cities.length, ...goalReply(c) });
+  };
+  // The two options on their own, as they're changed (the batches wait for Save Goals).
+  H['troopgoal.setOptions'] = (conn, d, cmd) => {
+    const c = game.castleOr(conn, cmd, d.castleId); if (!c) return;
+    const g = goal(c);
+    if (d.useWorkingPop != null) g.useWorkingPop = !!d.useWorkingPop;
+    if (d.maxStackMinutes != null) g.maxStackMinutes = stackMinutes(d.maxStackMinutes);
+    game.store.touch();
+    game.reply(conn, cmd, { useWorkingPop: !!g.useWorkingPop, maxStackMinutes: stackMinutes(g.maxStackMinutes) });
   };
   H['troopgoal.setEnabled'] = (conn, d, cmd) => {
     const c = game.castleOr(conn, cmd, d.castleId); if (!c) return;

@@ -5772,6 +5772,35 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       ok(off.ok === 1 && off.troopOrder.length === 12 && saved.ok === 1 && on.ok === 1 && on.running === 0 && warriors === 300 && after.queued[1] === 300,
         'Troop Goals: the running batch queues the Warriors still short of the target across the Barracks (queued counts toward it, so it\'s then met)');
       ask('troopgoal.setEnabled', { enabled: false });
+      // Stacks no longer than the max stack time, spread over every Barracks; only the people the fields don't need,
+      // unless Use Working Population is on (Fox, Dec 5 2026).
+      {
+        const T = G.troops, Q = T.queues(city);
+        for (const k of Object.keys(Q)) delete Q[k];
+        for (const pos of [20, 22, 23]) city.buildings[pos] = { typeId: 2, level: 10, status: 0, startTime: 0, endTime: 0 };
+        for (let i = 0; i < 4; i++) city.buildings[1001 + i] = { typeId: 7, level: 10, status: 0, startTime: 0, endTime: 0 };   // Farms
+        const work = G.logic.rates(city, pa, G.now()).workNeeded;
+        city.pop = work + 100; city.troops.militia = 0;   // (the server's own ticks can move the population a little meanwhile)
+        const target = [0, 600, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        const opt = ask('troopgoal.setOptions', { maxStackMinutes: 1, useWorkingPop: false });
+        const sv = ask('troopgoal.saveConfig', { batches: [{ priority: 1, targets: target }], useWorkingPop: false, maxStackMinutes: 1 });
+        ask('troopgoal.setEnabled', { enabled: true });
+        const total = () => Object.values(Q).flat().filter(x => x.type === 3).reduce((s, x) => s + x.num, 0);
+        const spareOnly = total(), popLeft = city.pop;
+        const opt2 = ask('troopgoal.setOptions', { useWorkingPop: true });
+        ask('troopgoal.setEnabled', { enabled: true });   // (runs it again)
+        const unit = Math.max(1, Math.floor(T.unitSeconds(city, pa, 3) + 1e-9)), cap = Math.floor(60 / unit);
+        const per = [20, 22, 23].map(pos => (Q[pos] || []).reduce((s, x) => s + x.num, 0)), stacks = Object.values(Q).flat();
+        const cfg2 = ask('troopgoal.getConfig', {});
+        ok(work >= 500 && opt.ok === 1 && opt.maxStackMinutes === 1 && sv.ok === 1 && spareOnly >= 90 && spareOnly <= 100 && Math.abs(popLeft - work) < 10 && opt2.useWorkingPop === true
+          && total() === 600 && stacks.every(x => x.num <= cap && x.num * unit <= 60) && per.every(n => n > 0) && Math.max(...per) - Math.min(...per) <= cap
+          && cfg2.maxStackMinutes === 1 && cfg2.useWorkingPop === true,
+          `Troop Goals: stacks of at most the max stack time (1 minute here) spread evenly over all three Barracks; with Use Working Population off only the people the fields don't need train, on it draws on the workers too [${per.join(', ')}; spare ${spareOnly}]`);
+        ask('troopgoal.setEnabled', { enabled: false });
+        for (const k of Object.keys(Q)) delete Q[k];
+        for (const pos of [22, 23, 1001, 1002, 1003, 1004]) delete city.buildings[pos];
+        city.buildings[20].level = 5; city.pop = 5000;
+      }
       // Coordinated Attacks: a level 1 NPC city preset of 100 Warriors, sent with the free hero to the nearest one.
       city.troops.militia = 1000;
       const hero = { ...G.heroes.makeHero(5, null, new Set()), id: G.store.id(), status: 0 }; G.heroes.list(city).push(hero);

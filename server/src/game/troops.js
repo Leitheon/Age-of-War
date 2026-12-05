@@ -115,6 +115,18 @@ class TroopLogic {
     q.push(item);
     if (q.length === 1){ item.startTime = now; item.endTime = now + item.costTime * 1000; }
   }
+  // Add num troops to a batch still waiting its turn (place i > 0 in the Barracks at pos), paying for them: Troop
+  // Goals (handlers/webauto.js) tops up its stacks rather than queueing small new ones.
+  topUp(c, p, pos, i, num){
+    const item = this.queues(c)[pos]?.[i];
+    if (!item || !(i > 0) || !(num > 0)) return false;
+    const cond = this.condition(c, p, item.type, num), was = item.cost || {};
+    this.castle.pay(c, cond);
+    c.pop -= cond.population;
+    item.num += num; item.total = (item.total || 0) + num; item.costTime += cond.time;
+    item.cost = { ...cond, ...Object.fromEntries(['food', 'wood', 'stone', 'iron', 'gold', 'population', 'time'].map(k => [k, (Number(was[k]) || 0) + (Number(cond[k]) || 0)])) };
+    return true;
+  }
   // Call off a batch: what is still to come is paid back (the troops already trained stay).
   cancel(c, pos, queueId, now){
     const q = this.queues(c)[pos]; const i = q ? q.findIndex(x => x.queueId === queueId) : -1;

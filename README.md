@@ -648,6 +648,15 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Troop Goals: max stack time, even spread, Use Working Population** (1.8.12, Fox, Dec 5 2026: "add an option to set
+  the maximum timer size for a stack, so that if I want my warriors to be built in batches that are 5 minutes and
+  under, it will do that. It should always evenly distribute my training stacks to all barracks, and fix the use
+  working population button"): a Max stack time (minutes, 0 for no limit) beside Use Working Population; an order is
+  split into stacks no longer than that, each going to the Barracks with the least training queued, so all of the
+  city's Barracks get an even share and finish together. A stack still waiting its turn is topped up before a new one
+  is begun, so a trickle of resources doesn't fill the queues with tiny stacks. Use Working Population now works:
+  off, training uses only the people the resource fields don't need; on, the workers too (it was saved but ignored).
+  Both options save as soon as they change (`troopgoal.setOptions`; patch-troop-goal-options.py).
 - **Free building queues, 10 a city** (1.8.11, `rules.buildQueue`, `rules.retiredItems`; Fox, Dec 5 2026: "remove the
   Bernini's Hammer item and make it so that players can always que up to 10 buildings at a time. Gundalf's compass and
   beginner double building will remain the same"): every city queues up to 10 buildings behind its builders whatever
