@@ -4604,6 +4604,39 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       js.close(); await sleep(150);
       ok(lr?.data.ok === 1 && lr.data.player.playerInfo.userName === 'Jsonny' && list?.data.ok === 1 && Array.isArray(list.data.builingList) && dbJ && !srv.game.online.has(dbJ.id),
         'the new client\'s /json socket: a lord logs in and gets replies as JSON, and closing it logs him out' + (list ? '' : ` [${got.map(m => m.cmd).join(', ')}]`));
+      // permessage-deflate (1.10.2; Fox, Dec 5 2026: "I and a couple other players just started noticing some lag
+      // today"): agreed with a client that offers it, as Node's WebSocket did above; a compressed message from the client
+      // is read, a big reply comes compressed (RSV1) and inflates to the JSON, a small one as it is; a client that didn't
+      // agree to it and sends one anyway is closed.
+      {
+        const unmasked = buf => { const out = []; let p = 0; while (buf.length - p >= 2){ const b0 = buf[p], b1 = buf[p + 1]; let len = b1 & 0x7f, q = p + 2;
+          if (len === 126){ if (buf.length - q < 2) break; len = buf.readUInt16BE(q); q += 2; } else if (len === 127){ if (buf.length - q < 8) break; len = Number(buf.readBigUInt64BE(q)); q += 8; }
+          if (buf.length - q < len) break; out.push({ rsv1: !!(b0 & 0x40), opcode: b0 & 15, data: Buffer.from(buf.subarray(q, q + len)) }); p = q + len; } return [out, buf.subarray(p)]; };
+        const masked = (payload, rsv1) => { const key = crypto.randomBytes(4), n = payload.length, b0 = 0x80 | (rsv1 ? 0x40 : 0) | 1;
+          const head = n < 126 ? Buffer.from([b0, 0x80 | n]) : Buffer.from([b0, 0x80 | 126, n >> 8, n & 255]), d = Buffer.from(payload); for (let i = 0; i < d.length; i++) d[i] ^= key[i & 3]; return Buffer.concat([head, key, d]); };
+        const packed = msg => { const z = zlib.deflateRawSync(Buffer.from(JSON.stringify(msg)), { finishFlush: zlib.constants.Z_SYNC_FLUSH }); return z.subarray(0, z.length - 4); };
+        const raw = offer => new Promise(res => {
+          const sk = net.connect(PORTS.httpPort, '127.0.0.1', () => sk.write(`GET /json HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: ${crypto.randomBytes(16).toString('base64')}\r\nSec-WebSocket-Version: 13\r\n${offer ? 'Sec-WebSocket-Extensions: permessage-deflate; client_max_window_bits\r\n' : ''}\r\n`));
+          const st = { sk, head: null, frames: [], closed: false }; let buf = Buffer.alloc(0);
+          sk.on('data', d => { buf = Buffer.concat([buf, d]); if (!st.head){ const i = buf.indexOf('\r\n\r\n'); if (i < 0) return; st.head = buf.subarray(0, i).toString(); buf = buf.subarray(i + 4); res(st); } const [f, rest] = unmasked(buf); st.frames.push(...f); buf = rest; });
+          sk.on('close', () => { st.closed = true; }); sk.on('error', () => {});
+        });
+        const z = await raw(true);
+        z.sk.write(masked(packed({ cmd: 'gameClient.version', data: '091103_11' }), true));
+        z.sk.write(masked(packed({ cmd: 'login', data: { user: 'Zippy', pwd: sha1('zip') } }), true));
+        z.sk.write(masked(Buffer.from(JSON.stringify({ cmd: 'common.serverTime', data: { packageId: 3 } })), false));
+        const read = f => { try { return JSON.parse((f.rsv1 ? zlib.inflateRawSync(Buffer.concat([f.data, Buffer.from([0, 0, 255, 255])]), { finishFlush: zlib.constants.Z_SYNC_FLUSH }) : f.data).toString()); } catch (e){ return null; } };
+        let login = null, small = null;
+        for (let i = 0; i < 80 && !(login && small); i++){ await sleep(50); for (const f of z.frames){ const m = read(f); if (m?.cmd === 'server.LoginResponse') login = { f, m }; if (m?.cmd === 'common.serverTime') small = { f, m }; } }
+        z.sk.destroy();
+        const n = await raw(false);
+        n.sk.write(masked(packed({ cmd: 'common.serverTime', data: {} }), true)); await sleep(300);
+        ok(/permessage-deflate; server_no_context_takeover; client_no_context_takeover/.test(z.head) && js.extensions?.includes('permessage-deflate')
+          && login?.f.rsv1 === true && login.m.data.ok === 1 && login.m.data.player.playerInfo.userName === 'Zippy' && small && small.f.rsv1 === false
+          && !/Sec-WebSocket-Extensions/i.test(n.head) && n.closed,
+          `/json compresses (permessage-deflate) for a client that offers it: its compressed messages are read, the sign-in (${login ? login.f.data.length + ' bytes for ' + JSON.stringify(login.m).length : 'none'}) comes compressed, a small reply as it is; one that didn't agree to it is closed for sending one`);
+        n.sk.destroy();
+      }
       const play = await get('/play/');
       ok(play.status === 404 || /<html/i.test(play.body.toString()), '/play serves the new client (or says it isn\'t built)');
     }
@@ -5979,6 +6012,26 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           // (and on the queued ones: Fox, Dec 5 2026, "the building animation should also apply to buildings that are in que")
           ok(js.includes('function aowQueuedAt(') && js.includes('aowSitesIn(_,n&&n.buildingQueues)') && js.includes('aowSitesOut(k,s&&s.buildingQueues)'),
             'buildings waiting in the building queue have the construction site too, empty plots queued for a new building included (patch-queued-construction.py)'); }
+        // Updates that carry a whole state go at most once a second for each city or hero (rules.pushEveryMs, 1.10.2; Fox,
+        // Dec 5 2026: "I and a couple other players just started noticing some lag today"): the first at once, the
+        // latest at the end of the second; a hero added or removed drops his held update; the web client takes army
+        // lists and hero updates without reloading the whole game, and reloads at most every 2.5 s for the rest.
+        { const sent = [], was = G.online.get(pa.id), fc = { id: 'push-test', player: pa, ip: 'test', closed: false, send: (cmd, data) => sent.push({ cmd, data, at: Date.now() }), close(){} };
+          G.online.set(pa.id, fc);
+          const other = G.createCastle(pa, { name: 'Push Two' }), h = G.heroes.list(city)[0], t0 = Date.now();
+          for (let i = 0; i < 3; i++){ G.pushArmies(pa); city.res.food = 1000 + i; G.pushResources(city); G.pushHero(city, h, 2); }
+          G.pushResources(other); G.pushHero(city, h, 1);
+          const now1 = sent.map(x => x.cmd);
+          await sleep(1300);
+          const later = sent.slice(now1.length);
+          G.online.set(pa.id, was); if (!was) G.online.delete(pa.id);
+          replies.length = 0; G.handle(conn, 'city.giveupCastle', { castleId: other.id, packageId: 1 });
+          const cnt = (list, c) => list.filter(x => x === c || x.cmd === c).length;
+          ok(cnt(now1, 'server.SelfArmysUpdate') === 1 && cnt(now1, 'server.ResourceUpdate') === 2 && cnt(now1, 'server.HeroUpdate') === 2
+            && cnt(later, 'server.SelfArmysUpdate') === 1 && cnt(later, 'server.ResourceUpdate') === 1 && later.find(x => x.cmd === 'server.ResourceUpdate').data.castleId === city.id
+            && later.find(x => x.cmd === 'server.ResourceUpdate').data.resource.food.amount >= 1002 && cnt(later, 'server.HeroUpdate') === 0 && later.every(x => x.at - t0 >= 900)
+            && js.includes('z==="server.SelfArmysUpdate"&&Array.isArray(Q.armys)?(x(Q.armys.filter(Boolean)),!0)') && js.includes('Math.max(400,aowStepAt+2500-Date.now())'),
+            `the same update three times in a moment goes once at once and once, as it then is, a second later (each city its own); a hero removed drops his held update [${now1.join(', ')} | ${later.map(x => x.cmd).join(', ')}]`); }
         ok(js.includes('children:"Waves per target"') && js.includes('H("automation.saveConfig",{castleId:e,valleyWaves:aowV})') && js.includes('aowWs(Number(L.valleyWaves)||1),aowWms(Number(L.maxValleyWaves)||1)'),
           'the Coordinated Attacks window has a Waves per target selector, 1 to the city\'s Rally Spot armies, saved when it changes'); }
       // The Battle Calculator, raising a barbarian city on a held flat, castle skins, mail attachments, the banner.

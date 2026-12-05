@@ -456,7 +456,39 @@ class Game {
     if (ids.length){ conn.send('server.ItemUpdate', { ok: OK, packageId: 0, items: ids.map(id => this.items.itemBean(p, id)) }); for (const id of ids) t.sent[id] = p.items?.[id] || 0; }
     if ((t.coins || 0) !== (p.coins || 0)){ this.pushPlayerInfo(p); t.sentCoins = p.coins || 0; }
   }
-  push(playerId, cmd, data){ const conn = this.online.get(playerId); if (conn) conn.send(cmd, { ok: OK, packageId: 0, ...data }); }
+  push(playerId, cmd, data){
+    const conn = this.online.get(playerId); if (!conn) return;
+    const key = this.heldKey(playerId, cmd, data), every = key ? Number(this.rules.pushEveryMs) || 0 : 0;
+    if (cmd === 'server.HeroUpdate' && data?.updateType !== 2){ const t = this.held?.get(`${playerId}|${cmd}|${data?.hero?.id}`); if (t) t.data = null; }   // (a hero added or removed: an update held back would come after it)
+    if (every > 0){
+      const held = (this.held ??= new Map()), now = Date.now(), t = held.get(key);
+      if (playerId === this.acting){ if (t) t.data = null; }   // (his own command's: at once, ahead of its reply, as always)
+      else if (t && now < t.until){ t.data = data; return; }   // (sent when its time is up: release)
+      else held.set(key, { playerId, cmd, data: null, until: now + every, timer: this.later(() => this.release(key), every) });
+    }
+    conn.send(cmd, { ok: OK, packageId: 0, ...data });
+  }
+  // The updates game.push holds back (rules.pushEveryMs): one at a time for each lord and kind, and for each city or
+  // hero where the update is for one. Others (null) always go at once, as do those a lord's own command causes
+  // (this.acting: what he did shows straight away); it's what goes on without him (armies, Troop Goals, other lords)
+  // that's held back.
+  heldKey(playerId, cmd, data){
+    switch (cmd){
+      case 'server.SelfArmysUpdate': case 'server.EnemyArmysUpdate': case 'server.FriendArmysUpdate': case 'server.PlayerInfoUpdate': return `${playerId}|${cmd}`;
+      case 'server.ResourceUpdate': case 'server.TroopUpdate': case 'server.InjuredTroopUpdate': case 'server.FortificationsUpdate': return `${playerId}|${cmd}|${data?.castleId ?? data?.caslteId}`;
+      case 'server.HeroUpdate': return data?.updateType === 2 && data.hero?.id != null ? `${playerId}|${cmd}|${data.hero.id}` : null;
+      default: return null;
+    }
+  }
+  // The end of a held update's wait: the latest one (if anything changed meanwhile) goes, and the next waits again.
+  release(key){
+    const t = this.held?.get(key); if (!t) return;
+    if (!t.data){ this.held.delete(key); return; }
+    const data = t.data, every = Number(this.rules.pushEveryMs) || 0;
+    t.data = null; t.until = Date.now() + every; t.timer = this.later(() => this.release(key), every);
+    const conn = this.online.get(t.playerId); if (conn) conn.send(t.cmd, { ok: OK, packageId: 0, ...data });
+  }
+  later(fn, ms){ const h = setTimeout(fn, Math.max(1, ms)); h.unref?.(); return h; }
   pushBuilding(c, pos){
     const b = c.buildings[pos]; if (!b) return;
     this.push(c.playerId, 'server.BuildComplate', { castleId: c.id, buildingBean: this.beans.building(pos, b) });
@@ -899,7 +931,8 @@ class Game {
     const isRead = v => READ_VERB.test(v) || IS_VERB.test(v);
     if (p && cmd !== 'furlough.cancelFurlought' && !isRead(cmd.split('.').pop()) && this.account.vacation(p, this.now())) return this.fail(conn, cmd, -1, 'You are on vacation: no operation of the game is allowed.');
     conn.tracking = p ? { cmd, data, items: { ...(p.items || {}) }, coins: p.coins || 0, sent: {}, flushed: false } : null;
-    const started = this.perf?.now();
+    const started = this.perf?.now(), actingWas = this.acting;
+    this.acting = p?.id ?? null;
     try {
       if (h) return h(conn, data || {}, cmd);
       return this.unhandled(conn, cmd, data);
@@ -913,6 +946,7 @@ class Game {
         try { this.questNotice(p, this.castleFor(conn, data?.castleId)); } catch (e){ this.log.error(`quest check after ${cmd}: ${e.stack || e.message}`); }
       }
       if (this.perf) this.perf.record('cmd', cmd, this.perf.now() - started);
+      this.acting = actingWas;
     }
   }
   // A lord's own limit for one kind of thing (chat lines, mails, bug reports): true when he has done it max times in

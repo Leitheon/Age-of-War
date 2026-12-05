@@ -740,6 +740,13 @@ const DEFAULTS = {
   // Coordinated Attacks (handlers/webauto.js): how far out it looks for targets (tiles), the share of treasure it finds
   // (of what the lord's own attack would), and how often it runs (ms).
   automation: { radius: 25, dropShare: 0.5, tickMs: 5000 },
+  // Updates that carry a whole state (a lord's army lists, a city's resources, troops, wounded and fortifications, his
+  // info, a hero's details) go to his client at most once every pushEveryMs for each city or hero: the first at once,
+  // what changes in between in one update at the end, with everything as it then is (game.push). A lord whose
+  // Coordinated Attacks keep dozens of armies coming and going was sent his whole army list each time any of them
+  // moved, close to 1 MB a second (Fox, Dec 5 2026: "I and a couple other players just started noticing some lag
+  // today"). 0 sends every one.
+  pushEveryMs: 1000,
   // Valleys: UNVERIFIED estimates. Troops: field -> [per level^2, from level].
   // Valley (and flat) garrisons. Levels 1-5: base + perLevel x level troops, split by `mix`. Fox's live scout
   // reports (Oct 2026): level 1 35 warriors and 12 pikemen, level 2 51 and 17, level 3 90 pikemen, level 4 pikemen

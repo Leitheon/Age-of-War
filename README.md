@@ -648,6 +648,16 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Much less to download** (1.10.2, Fox, Dec 5 2026: "I and a couple other players just started noticing some lag
+  today"; he guessed the request limit, but a lord with 8 cities farming and training on automation sends ~3 commands
+  a second, against 50): the server was sending such a lord close to 1 MB a second, his whole army list (~47 KB with
+  80 armies) each time any army moved and, through the web client's reloads, his whole game (~200 KB) up to 2.5 times
+  a second. Now: the /json socket compresses (permessage-deflate, which every browser offers; the game's JSON shrinks
+  5 to 20 times; `wsDeflate: false` in config.json turns it off); updates that carry a whole state (army lists, a city's resources, troops, wounded and
+  fortifications, a lord's info, a hero's details) go at most once a second for each city or hero, the first at once
+  and the latest at the end of the second, except those a lord's own command causes (`rules.pushEveryMs`, 0 sends
+  every one); and the web client takes army lists and hero updates as they come instead of reloading, and reloads at
+  most every 2.5 s for the rest (patch-push-updates.py). The same lord, in the same test, now gets ~45 KB a second.
 - **A full building queue says so** (1.10.1, Fox, Dec 5 2026: "I need a notification when the player tries to que a
   building but the que is full"): building, upgrading or demolishing while the builders are busy and the city's queue
   is full is refused at once with the queue's message (-201) instead of an offer to queue, and the web client pops up

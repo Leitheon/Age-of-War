@@ -464,7 +464,7 @@ function startHttp(cfg, root, log, pages = {}, faces = null, art = null, perf = 
   // Ruffle (no Flash needed): /ruffle.html runs the client in any modern browser, its game socket over /ws.
   // (in live mode the Ruffle bridge goes to the official server too)
   // (security review, Nov 28 2026: the bridge only when the Flash client is on, or in live mode)
-  require('./ws').attachSocketBridge(srv, cfg.bridge?.host || '127.0.0.1', cfg.bridge?.port || cfg.gamePort, log, json ? { ...json, perf, flashBridge: !!(cfg.flashClient || cfg.live || cfg.mode === 'live') } : null);
+  require('./ws').attachSocketBridge(srv, cfg.bridge?.host || '127.0.0.1', cfg.bridge?.port || cfg.gamePort, log, json ? { ...json, perf, flashBridge: !!(cfg.flashClient || cfg.live || cfg.mode === 'live'), deflate: cfg.wsDeflate !== false } : null);   // (wsDeflate: false in config.json turns /json's compression off)
   srv.listen(cfg.httpPort, () => log.info(`${cfg.serverName || 'Age of War'} is running: players open ${cfg.publicUrl || `http://${cfg.host}:${cfg.httpPort}`}/ in a browser; the admin page is /admin (user admin, password in config.json)`));
   return srv;
 }
