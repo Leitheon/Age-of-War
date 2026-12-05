@@ -4096,7 +4096,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         ok(is(fx(at(1, 5), 'Population cap'), L.levelData(1, 5).limit, L.levelData(1, 6).limit) && is(fx(at(1, 10, true), 'Population cap'), L.levelData(1, 10).limit, null)
           && is(fx(inn, 'Heroes for hire'), 3, 4) && is(fx(inn, 'Highest hero level'), 3 * R.innMaxLevelPerInnLevel, 4 * R.innMaxLevelPerInnLevel)
           && is(fx(at(23, 2), 'Trade orders at once'), 2 * per, 3 * per) && is(fx(at(24, 3), 'Speed of marches to your other cities'), G.armies.stationAt(3), G.armies.stationAt(4), '×')
-          && G.armies.stationAt(3) === 2 && G.armies.stationAt(4) === 3 && is(fx(at(25, 5), 'Highest research level'), 5, 6) && is(fx(at(27, 4), 'Heroes the city can keep'), 4, 5)
+          && G.armies.stationAt(3) === 2 && G.armies.stationAt(4) === 3 && is(fx(at(25, 5), 'Highest research level'), 5, 6) && is(fx(at(27, 4), 'Heroes the city can keep'), R.feastingHallSeats[4], R.feastingHallSeats[5])
           && is(fx(em, 'Allied armies it can host'), 2, 3) && (R.alliances.memberCap > 0 ? !fx(em, 'Alliance size, if you lead one') : true) && is(fx(em0, 'Alliance size, if you lead one'), 20, 30)
           && is(fx(rally, 'Armies out at once'), 5 * ra, 6 * ra) && is(fx(rally, 'Troops per army'), G.armies.troopLimitAt(city, me, 5), G.armies.troopLimitAt(city, me, 6))
           && is(fx(th, 'Plots outside the walls'), R.outsideStart + 3 * R.outsideAdd, R.outsideStart + 4 * R.outsideAdd) && is(fx(th, 'Highest resource field level'), 5, 6)
@@ -5574,15 +5574,58 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         delete city.buildings[25]; }
       // Abandoning a city from the web client needs no password (its window asks for a confirmation).
       { const extra = G.castlesOf(pb).find(x => x !== city), n0 = G.castlesOf(pb).length;
-        const gave = ask('city.giveupCastle', { castleId: extra.id });
-        ok(gave.ok === 1 && G.castlesOf(pb).length === n0 - 1, 'a web lord abandons a city without a password'); }
-      // Mayor XP (rules.mayorExp): the city's mayor gains 0.1622 x (resources + build seconds) for what the city finishes.
+        replies.length = 0; G.handle(conn, 'city.giveupCastle', { castleId: extra.id, packageId: 1 });   // (not ask(): it names the first city)
+        const gave = replies.find(r => r.cmd === 'city.giveupCastle')?.data;
+        ok(gave.ok === 1 && G.castlesOf(pb).length === n0 - 1 && !G.castlesOf(pb).includes(extra) && G.castlesOf(pb).includes(city), 'a web lord abandons a city without a password'); }
+      // Officials' XP (rules.mayorExp): 0.1622 x (resources + seconds) for what the lord's cities finish: the General for
+      // troops, the Mayor for wall defences (and buildings), the Scientist for research.
       { G.rules.mayorExp = 0.1622; const lvl = G.rules.heroAutoLevel; G.rules.heroAutoLevel = false;
-        const m = { ...G.heroes.makeHero(5, null, new Set()), id: G.store.id(), status: 1, level: 1, exp: 0 }; G.heroes.list(city).push(m);
+        const m = { ...G.heroes.makeHero(5, null, new Set()), id: G.store.id(), status: 1, post: 'general', level: 1, exp: 0 }; G.heroes.list(city).push(m);
         G.troops.onDone(city, 3, 100); const afterTroops = m.exp;                    // 100 Warriors: 41.36 each
+        G.forts.onDone(city, 14, 10); const asGeneral = m.exp - afterTroops;
+        m.post = 'mayor'; G.troops.onDone(city, 3, 100); const asMayor = m.exp - afterTroops;
         G.forts.onDone(city, 14, 10); const afterTraps = m.exp - afterTroops;        // 10 Traps: (50+500+100+50+60) x 0.1622 = 123.27 each
+        m.post = 'scientist'; const e0 = m.exp, lv1 = G.data.techs[1]?.levels[0]; G.officialExp(city, lv1);
+        const research = m.exp - e0, want = Math.floor(0.1622 * ['food', 'wood', 'stone', 'iron', 'time'].reduce((a, k) => a + (Number(lv1?.[k]) || 0), 0));
         G.rules.mayorExp = 0; G.rules.heroAutoLevel = lvl; city.heroes = G.heroes.list(city).filter(h => h !== m);
-        ok(afterTroops === 4136 && afterTraps === 1232, `a mayor gains XP for what the city finishes: 100 Warriors ${afterTroops}, 10 Traps ${afterTraps}`); }
+        ok(afterTroops === 4136 && asGeneral === 0 && asMayor === 0 && afterTraps === 1232 && research > 0 && Math.abs(research - want) <= 1,
+          `officials gain XP for what the cities finish: the General for 100 Warriors ${afterTroops}, the Mayor for 10 Traps ${afterTraps}, the Scientist ${research} for a research level`); }
+      // The capital (1.9.0; Fox, Dec 5 2026: "Designate 1 city as the "capital" and house those 3 heroes there, set them,
+      // and they buff the whole account"): the top city of the city list; its Mayor, General and Scientist boost all.
+      {
+        const askAt = (cid, cmd, data) => { replies.length = 0; G.handle(conn, cmd, { ...data, castleId: cid, packageId: 1 }); return replies.find(r => r.cmd === cmd)?.data; };
+        const order0 = pb.cityOrder; pb.cityOrder = '';
+        const other = G.createCastle(pb, { name: 'Second Seat', now: G.now() });
+        const mk = (c, st) => { const h = { ...G.heroes.makeHero(5, null, new Set()), id: G.store.id(), status: 0 }; h.base = { pol: st[0], atk: st[1], int: st[2] }; h.added = { pol: 0, atk: 0, int: 0 }; h.gear = {}; G.heroes.list(c).push(h); return h; };
+        const hm = mk(city, [200, 1, 1]), hg = mk(city, [1, 150, 1]), hs = mk(city, [1, 1, 120]), ho = mk(other, [300, 300, 300]);
+        const capWas = G.capitalOf(pb);
+        const away = askAt(other.id, 'hero.setOfficial', { heroId: ho.id, post: 'mayor' });
+        const a1 = ask('hero.setOfficial', { heroId: hm.id, post: 'mayor' }), a2 = ask('hero.setOfficial', { heroId: hg.id, post: 'general' }), a3 = ask('hero.setOfficial', { heroId: hs.id, post: 'scientist' });
+        const offs = askAt(other.id, 'hero.getOfficials', {}), mine = ask('hero.getOfficials', {});
+        const bonus = [G.heroes.mayorBonus(other, 'production'), G.heroes.mayorBonus(other, 'attack'), G.heroes.mayorBonus(other, 'points:int'), G.heroes.mayorBonus(other, 'points:pol')];
+        const mv = ask('hero.setOfficial', { heroId: hm.id, post: 'general' });
+        const moved = !G.heroes.official(city, 'mayor') && G.heroes.official(city, 'general') === hm && hg.status === 0 && !hg.post;
+        const rm = ask('hero.removeOfficial', { post: 'general' }), removed = hm.status === 0 && !hm.post && !G.heroes.official(other, 'general');
+        ask('hero.setOfficial', { heroId: hm.id, post: 'mayor' }); ask('hero.setOfficial', { heroId: hg.id, post: 'general' });
+        const bean = G.heroes.bean(hg);
+        // A new capital: another city dragged to the top; the old capital's officials step down.
+        const ord = ask('common.setCityOrder', { order: `${other.id},${city.id}` });
+        const released = [hm, hg, hs].every(h => h.status === 0 && !h.post), capNow = G.capitalOf(pb);
+        const a4 = askAt(other.id, 'hero.setOfficial', { heroId: ho.id, post: 'scientist' });
+        const after = [G.heroes.mayorBonus(city, 'production'), Math.floor(G.heroes.mayorBonus(city, 'points:int'))];
+        // A save from before 1.9.0 (each city its mayor, no posts): the capital's is its Mayor, the others step down.
+        ho.status = 1; delete ho.post; hm.status = 1; delete hm.post;
+        const off = G.syncOfficials(pb, false), legacy = ho.post === 'mayor' && ho.status === 1 && hm.status === 0 && off.length === 1 && off[0][1] === hm;
+        ok(capWas === city && away.ok < 0 && /capital/.test(away.errorMsg) && a1.ok === 1 && a2.ok === 1 && a3.ok === 1
+          && offs.ok === 1 && offs.isCapital === false && offs.capitalId === city.id && offs.posts.mayor.heroId === hm.id && offs.posts.general.value === 150 && /\+200% resource production/.test(offs.posts.mayor.effects[0])
+          && mine.isCapital === true && JSON.stringify(bonus) === JSON.stringify([200, 150, 120, 200])
+          && mv.ok === 1 && moved && rm.ok === 1 && removed && bean.post === 'general' && bean.status === 1
+          && ord.ok === 1 && ord.capitalId === other.id && ord.released.length === 3 && released && capNow === other && a4.ok === 1 && after[0] === 0 && after[1] === 300 && legacy,
+          `the capital (the top of the city list) holds a Mayor, General and Scientist whose politics, attack and intelligence count in every city (${bonus.join(', ')}); a hero holds one post; a new capital's predecessor's officials step down, as do other cities' mayors from before`);
+        for (const h of [hm, hg, hs]) city.heroes = G.heroes.list(city).filter(x => x !== h);
+        pb.cityOrder = order0; G.syncOfficials(pb, false);
+        askAt(other.id, 'city.giveupCastle', {});
+      }
       // National Flag: up to 4 characters.
       pb.items['consume.changeflag.1'] = 2;
       const f5 = ask('city.modifyFlag', { newFlag: 'ABCDE' }), f4 = ask('city.modifyFlag', { newFlag: 'AB12' });

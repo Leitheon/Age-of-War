@@ -648,6 +648,23 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **The capital and its officials** (1.9.0; Fox, Dec 5 2026: "Could we make the General/Scientist/Mayor positions
+  affect all cities? Designate 1 city as the "capital" and house those 3 heroes there, set them, and they buff the
+  whole account", "could we make it so that the city on top is the "capital" city? and the city would get a
+  border/frame around the icon", "could we put a crown there, and a tooltip when hovering over the crown that
+  explains the capital city mechanic?"): a lord's capital is the top city of his city list (`game.capitalOf`), shown
+  with a gold frame and a crown whose tooltip explains it (patch-capital-crown.py). Its Feasting Hall holds three
+  officials whose bonuses count in every city he owns: the Mayor (politics: production, construction, wall defences
+  and population growth), the General (attack: troop training) and the Scientist (intelligence: research, and his
+  cities' Scouts against enemy Scouts). A hero holds one post and stays home; each official gains the XP the old
+  mayor did for his kind of work in all the lord's cities (the Mayor for buildings and walls, the General for troops,
+  the Scientist for research). The hall shows a card for each post with its hero and what it gives, Appoint, Change
+  and Remove, and a list of the capital's heroes by that attribute, the best first; another city's hall names the
+  capital's officials; a hero's window offers Appoint Official with his attribute for each post; dragging another
+  city to the top asks first, as the officials step down (`hero.getOfficials`, `hero.setOfficial`,
+  `hero.removeOfficial`; patch-capital-officials.py). Saves from before: the capital's mayor is its Mayor and the
+  other cities' step down, with a report to the lord. The Feasting Hall's "Heroes the city can keep" now shows its
+  seats (rules.feastingHallSeats), not its level.
 - **Troop Goals: max stack time, even spread, Use Working Population** (1.8.12, Fox, Dec 5 2026: "add an option to set
   the maximum timer size for a stack, so that if I want my warriors to be built in batches that are 5 minutes and
   under, it will do that. It should always evenly distribute my training stacks to all barracks, and fix the use

@@ -78,8 +78,18 @@ module.exports = (game, H) => {
   // A released historic hero goes back to an NPC city somewhere else; another lord's hero goes home (captives.js).
   H['hero.releaseHero'] = heroAct((c, d) => { const r = heroes.release(c, d.heroId); return Array.isArray(r) ? r : { ...r, deleted: true }; },
     (c, p, r) => { if (r.hero.capturedFrom) game.captives.releaseHome(r.hero); else if (r.hero.historic) game.hh.release(r.hero.historic); }, true);
-  H['hero.promoteToChief'] = heroAct((c, d) => heroes.promote(c, d.heroId));
-  H['hero.dischargeChief'] = heroAct(c => heroes.discharge(c));
+  // The capital's officials (game.capitalOf): their bonuses count in every city, so all the lord's cities are settled
+  // first (what was produced so far at the old rates) and their resources sent after.
+  const settleAll = p => { const now = game.now(); for (const x of game.castlesOf(p)) game.logic.settle(x, p, now); };
+  const officialAct = fn => heroAct((c, d, p) => { settleAll(p); return fn(c, d, p); }, (c, p) => { for (const x of game.castlesOf(p)) if (x !== c) game.pushResources(x); });
+  H['hero.promoteToChief'] = officialAct((c, d) => heroes.promote(c, d.heroId));
+  H['hero.dischargeChief'] = officialAct((c, d) => heroes.discharge(c, d.heroId));
+  H['hero.setOfficial'] = officialAct((c, d) => heroes.appoint(c, d.heroId, String(d.post || '')));
+  H['hero.removeOfficial'] = officialAct((c, d) => {
+    const h = heroes.capital(c) === c ? heroes.official(c, String(d.post || '')) : null;
+    return h ? heroes.discharge(c, h.id) : [-1, 'No one holds that post in this city.'];
+  });
+  H['hero.getOfficials'] = (conn, d, cmd) => { const c = game.castleOr(conn, cmd, d.castleId); if (c) game.reply(conn, cmd, game.officialsBean(conn.player, c)); };
   H['hero.addPoint'] = heroAct((c, d) => heroes.addPoints(c, d.heroId, d.management, d.power, d.stratagem));
   H['hero.addPoint2'] = H['hero.addPoint'];
   H['hero.levelUp'] = heroAct((c, d) => heroes.levelUp(c, d.heroId));

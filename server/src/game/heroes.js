@@ -4,6 +4,9 @@
 // shows N heroes and a Feasting Hall of level N holds N heroes.
 const INN = 21, FEASTING_HALL = 27;
 const STATUS = { FREE: 0, CHIEF: 1, GUARD: 2, SENT: 3, SEIZED: 4, BACK: 5 };
+// The capital's officials (Fox, Dec 5 2026: "Designate 1 city as the "capital" and house those 3 heroes there, set
+// them, and they buff the whole account"): the post, its name and the attribute that counts.
+const POSTS = { mayor: { name: 'Mayor', stat: 'pol', label: 'Politics' }, general: { name: 'General', stat: 'atk', label: 'Attack' }, scientist: { name: 'Scientist', stat: 'int', label: 'Intelligence' } };
 
 // Ordinary heroes have a single name and one of the client's generic portraits (the same ones lords pick
 // from). Two-part names and the numbered images/icon/hero/N.png portraits belong to historic heroes.
@@ -33,7 +36,14 @@ class HeroLogic {
 
   list(c){ return c.heroes || (c.heroes = []); }
   find(c, id){ return this.list(c).find(h => h.id === id) || null; }
-  chief(c){ return this.list(c).find(h => h.status === STATUS.CHIEF) || null; }
+  // The capital system: a lord's officials serve from his capital (capitalOf, set by Game: the top city of his city
+  // list) and their bonuses count in all his cities. Each holds one post and stays home (status CHIEF). An official
+  // from before posts (a city's mayor) is its Mayor.
+  postOf(h){ return h && h.status === STATUS.CHIEF ? (POSTS[h.post] ? h.post : 'mayor') : null; }
+  postName(h){ return POSTS[this.postOf(h)]?.name || ''; }
+  capital(c){ return (this.capitalOf && c && this.capitalOf(c)) || c; }
+  official(c, post){ const cap = c && this.capital(c); return cap ? this.list(cap).find(h => this.postOf(h) === post) || null : null; }
+  chief(c){ return this.official(c, 'mayor'); }
   innLevel(c){ return this.castle.level(c, INN); }
   // A city's seats for heroes: rules.feastingHallSeats by its Feasting Hall's level (one a level without it).
   hallSize(c){ const L = this.castle.level(c, FEASTING_HALL), t = this.rules.feastingHallSeats; return Array.isArray(t) && t.length ? Number(t[Math.min(L, t.length - 1)]) || 0 : L; }
@@ -67,13 +77,27 @@ class HeroLogic {
     const lv = Math.max(1, Math.min(this.maxLevel(h), h.level || 1));
     return h.leadership != null ? h.leadership + (h.historic || h.king ? lv - 1 : 0) : lv;
   }
-  // Bonuses, in %, that a city's mayor gives.
+  // What the lord's officials give city c: the Mayor's politics (production in %, and the points for construction,
+  // wall defences and population growth), the General's attack (points: troop training, TroopLogic.unitSeconds) and
+  // the Scientist's intelligence (points: research, and the city's scouts against enemy scouts).
   mayorBonus(c, kind){
-    const m = this.chief(c); if (!m) return 0;
-    if (kind.startsWith('points:')) return this.effective(m, kind.slice(7));   // the attribute itself (build, research speed)
-    if (kind === 'production') return this.effective(m, 'pol') * this.rules.mayorProductionPerPolitics;
-    if (kind === 'attack') return this.effective(m, 'atk');   // points: training speed (TroopLogic.unitSeconds)
+    const of = (post, k) => { const h = this.official(c, post); return h ? this.effective(h, k) : 0; };
+    if (kind === 'production') return of('mayor', 'pol') * this.rules.mayorProductionPerPolitics;
+    if (kind === 'points:pol') return of('mayor', 'pol');
+    if (kind === 'attack' || kind === 'points:atk') return of('general', 'atk');
+    if (kind === 'points:int') return of('scientist', 'int');
     return 0;
+  }
+  // What an official with v points gives, as the Feasting Hall lists it.
+  postEffects(post, v){
+    const R = this.rules, step = R.mayorStepPerPoint ?? 0.9986, pts = Math.floor(v), less = n => Math.round((1 - Math.pow(step, n)) * 1000) / 10;
+    if (post === 'mayor'){
+      const pop = Math.floor(pts / Math.max(1, Number(R.populationGrowthMayorStep) || 10)) * (Number(R.populationGrowthMayor) || 0);
+      return [`+${Math.floor(pts * (R.mayorProductionPerPolitics ?? 1))}% resource production`, `Buildings and wall defences take ${less(pts)}% less time`, ...(pop ? [`Population grows ${pop}% faster`] : [])];
+    }
+    if (post === 'general') return [`Troops take ${less(pts)}% less time to train`];
+    if (post === 'scientist'){ const s = this.rules.scouting?.perIntelligence ?? 0.01; return [`Research takes ${less(pts)}% less time`, `Scouts at home ${Math.round(pts * s * 1000) / 10}% stronger against enemy scouts`]; }
+    return [];
   }
 
   // ---------- the Inn ----------
@@ -262,15 +286,29 @@ class HeroLogic {
     c.heroes = this.list(c).filter(x => x !== h);
     return { hero: h };
   }
-  promote(c, id){
+  // Appoint hero id, at home in the capital c, to post: whoever held it steps down, and a hero moving from another
+  // post leaves that one empty.
+  appoint(c, id, post){
+    if (!POSTS[post]) return [-1, 'There is no such post.'];
+    const cap = this.capital(c);
+    if (cap !== c) return [-1, `Officials serve from your capital, ${cap?.name || 'the top city in your city list'}. Appoint them in its Feasting Hall.`];
     const h = this.find(c, id); if (!h) return [-1, 'No such hero.'];
-    if (h.status === STATUS.SENT) return [-1, 'That hero is away leading an army.'];
-    const old = this.chief(c), changed = [];
-    if (old && old !== h){ old.status = STATUS.FREE; changed.push(old); }
-    h.status = STATUS.CHIEF; changed.push(h);
+    if (h.status === STATUS.SEIZED) return [-1, `${h.name} is a captive.`];
+    if (h.status !== STATUS.FREE && h.status !== STATUS.CHIEF) return [-1, `${h.name} is away. Only heroes at home in your capital can be appointed.`];
+    if (this.postOf(h) === post) return { changed: [] };
+    const old = this.official(c, post), changed = [];
+    if (old){ old.status = STATUS.FREE; delete old.post; changed.push(old); }
+    h.status = STATUS.CHIEF; h.post = post; changed.push(h);
     return { changed };
   }
-  discharge(c){ const m = this.chief(c); if (!m) return [-1, 'This city has no mayor.']; m.status = STATUS.FREE; return { changed: [m] }; }
+  promote(c, id){ return this.appoint(c, id, 'mayor'); }   // (hero.promoteToChief, the Flash client's: the Mayor)
+  // A hero of city c leaves his post (no hero named: c's Mayor).
+  discharge(c, id){
+    const h = id != null ? this.find(c, id) : this.list(c).find(x => this.postOf(x) === 'mayor');
+    if (!h || !this.postOf(h)) return [-1, id != null ? 'That hero holds no post.' : 'This city has no mayor.'];
+    h.status = STATUS.FREE; delete h.post;
+    return { changed: [h] };
+  }
   addPoints(c, id, pol, atk, int){
     const h = this.find(c, id); if (!h) return [-1, 'No such hero.'];
     const v = [pol, atk, int].map(x => Math.max(0, Math.floor(Number(x) || 0)));
@@ -369,11 +407,11 @@ class HeroLogic {
       management: this.total(h, 'pol'), power: this.total(h, 'atk'), stratagem: this.total(h, 'int'), politics: r1(g.pol), attack: r1(g.atk), intelligence: r1(g.int),
       managementAdded: h.added.pol, powerAdded: h.added.atk, stratagemAdded: h.added.int,
       managementBuffAdded: shown('pol'), powerBuffAdded: shown('atk'), stratagemBuffAdded: shown('int'),
-      remainPoint: h.points, logoUrl: portraitUrl(h.face), isHero: h.king ? 2 : h.historic ? 1 : h.ringHero ? 4 : 0, npc_id: h.historic || 0, sex: !!h.sex, speed: r1(g.speed), stamina: 100, maxStrength: 100, morale: 100,
+      remainPoint: h.points, post: this.postOf(h) || '', logoUrl: portraitUrl(h.face), isHero: h.king ? 2 : h.historic ? 1 : h.ringHero ? 4 : 0, npc_id: h.historic || 0, sex: !!h.sex, speed: r1(g.speed), stamina: 100, maxStrength: 100, morale: 100,
       leadership: this.leadership(h), leadershipAdded: this.leadership(h) * 10, ability: h.historic ? 1 : 0, defence: 0, fieldtype: 1, itemAmount: this.persuadeNeed(h)[1], itemId: this.persuadeNeed(h)[0], infro: h.infro || '', facebook_id: '', fbFriendName: '',
       buffs, equipmentbean: this.gearBeans ? this.gearBeans(h) : [] };
   }
   offerBean(o, i){ return this.bean({ id: -(i + 1), status: STATUS.FREE, ...o }); }
 }
 
-module.exports = { HeroLogic, HERO_STATUS: STATUS, INN, FEASTING_HALL, portraitUrl, HERO_BUFF_OF, HERO_BUFF_NAMES, MALE, FEMALE };
+module.exports = { HeroLogic, HERO_STATUS: STATUS, POSTS, INN, FEASTING_HALL, portraitUrl, HERO_BUFF_OF, HERO_BUFF_NAMES, MALE, FEMALE };

@@ -412,7 +412,7 @@ class QuestLogic {
       // city's spot only when it was taken from the NPCs; a Historic City taken counts as level 10, as the map shows it)
       case 'npcCity': return { cur: Math.max(s.max.npcCity || 0, maxOver(x => { if (world.historicAt(x.fieldId) && (x.powerLevel ?? 4) < 4) return 10; const n = world.naturalTile(g.store.db.seed, x.fieldId, now); return n.type === world.T.NPC ? n.level || 0 : 0; })), need: t.level };
       case 'cities': return { cur: castles.length, need: t.n };
-      case 'mayor': return { cur: castles.some(x => g.heroes.chief(x)) ? 1 : 0, need: 1 };
+      case 'mayor': return { cur: castles.some(x => g.heroes.list(x).some(h => g.heroes.postOf(h) === 'mayor')) ? 1 : 0, need: 1 };
       case 'labor': return { cur: castles.some(x => Object.values(L.commence(x)).every(v => v >= 100)) ? 1 : 0, need: 1 };
       case 'taxRate': return { cur: castles.some(x => x.taxRate === t.n) ? 1 : 0, need: 1 };
       case 'rank': return { cur: this.rank(p), need: t.n };
@@ -446,7 +446,7 @@ class QuestLogic {
       case 'flat': return 'Conquer a flat';
       case 'npcCity': return t.text || `Conquer a level ${t.level} NPC city`;
       case 'cities': return `Rule ${t.n} cities`;
-      case 'mayor': return 'Appoint a hero as mayor in the Feasting Hall';
+      case 'mayor': return "Appoint a Mayor in your capital's Feasting Hall";
       case 'labor': return 'Set every resource\'s production rate to 100% (Town Hall, Production)';
       case 'taxRate': return `Set a city's tax rate to ${t.n}%`;
       case 'rank': return `Rank reaches ${RANK_NAMES[t.n]}`;

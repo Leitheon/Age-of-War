@@ -7,7 +7,8 @@ const { TroopLogic } = require('./troops');
 const { ResearchLogic } = require('./research');
 const { Items } = require('./items');
 const { Beans } = require('./beans');
-const { HeroLogic, HERO_STATUS } = require('./heroes');
+const { HeroLogic, HERO_STATUS, POSTS } = require('./heroes');
+const { REPORT_TYPE } = require('./reports');
 const { ArmyLogic, DIR } = require('./armies');
 const { Combat } = require('./combat');
 const { NpcLogic } = require('./npc');
@@ -128,7 +129,9 @@ class Game {
     this.combat.playerBuff = p => ({ ...this.items.battleBuff(p), life: this.charms.lifeBonus(p) });
     this.heroes.charmFactor = (h, now) => this.charms.heroFactor(h, now);
     this.heroes.charmBuffs = (h, now) => this.charms.heroBuffs(h, now);
-    this.research.mayorBonus = c => this.heroes.mayorBonus(c, 'points:int');
+    this.research.mayorBonus = c => this.heroes.mayorBonus(c, 'points:int');   // (the Scientist's)
+    // Officials serve from the lord's capital (capitalOf); a city without a lord is its own.
+    this.heroes.capitalOf = c => { const p = this.playerOf(c); return (p && this.capitalOf(p)) || c; };
     const hist = historic.build(data.historicNames || [], rules);
     // (the field window's description; one the client wraps in quotation marks, as Babylon's, without them)
     const tidy = t => String(t || '').trim().replace(/^"([^"]*)"$/, '$1').trim();
@@ -188,10 +191,11 @@ class Game {
     this.quests = new QuestLogic(this);
     // Prestige for what is built, researched and trained (quests.prestigeFor).
     const gain = (c, cost, n = 1) => { const p = this.playerOf(c); if (p) p.prestige = (p.prestige || 0) + this.quests.prestigeFor(cost, n, p); };
-    // Mayor XP (rules.mayorExp, DoA's Hero Experience page): the city's mayor gains mayorExp x (food + wood + stone +
-    // iron + build seconds) for every building level, troop and wall defence the city finishes (the fractions kept).
-    const mayor = (c, cost, n = 1) => {
-      const rate = Number(this.rules.mayorExp) || 0, h = rate > 0 && cost && this.heroes.chief(c);
+    // Officials' XP (rules.mayorExp, DoA's Hero Experience page): mayorExp x (food + wood + stone + iron + seconds) for
+    // what any of the lord's cities finishes (the fractions kept): the Mayor for each building level and wall defence,
+    // the General for each troop, the Scientist for each research level.
+    const mayor = (c, cost, n = 1, post = 'mayor') => {
+      const rate = Number(this.rules.mayorExp) || 0, h = rate > 0 && cost && this.heroes.official(c, post);
       if (!h) return;
       const total = (h.mayorFrac || 0) + rate * n * ['food', 'wood', 'stone', 'iron', 'time'].reduce((a, k) => a + (Number(cost[k]) || 0), 0), whole = Math.floor(total);
       h.mayorFrac = total - whole;
@@ -210,7 +214,7 @@ class Game {
         if (whole > 0){ p.prestige = (p.prestige || 0) + whole; p.trainPrestige -= whole; }
       }
       this.effort.note(p, `train:${t?.field}`, num);
-      mayor(c, t, num);
+      mayor(c, t, num, 'general');
     };
     this.troops.costCut = (p, typeId) => this.effort.bonus(p, { foot: 'infantry', mounted: 'cavalry', siege: 'machine' }[CLASS[typeId]] || 'none');
     this.items.onAdd = (p, id, n) => { if (/^hero\.loyalty\.\d$/.test(id)) this.effort.note(p, `medal:${id}`, n); };
@@ -227,6 +231,7 @@ class Game {
       }
       mayor(c, f, num);
     };
+    this.officialExp = (c, cost) => mayor(c, cost, 1, 'scientist');
     for (const f of HANDLER_FILES) require('./handlers/' + f)(this, this.handlers);
     this.migrate();
     { const n = this.security.scrubProbes(); if (n) log.warn(`Removed ${n} kept line${n === 1 ? '' : 's'} with a security scanner's address (chat history, mail, alliance texts)`); }
@@ -249,6 +254,15 @@ class Game {
       // (gear research is instant: one started under timed research finishes on the first tick)
       if (p.gearResearch && this.equipment?.instant() && p.gearResearch.endTime > this.now()){ p.gearResearch.endTime = this.now(); this.store.touch?.(); }
       p.items = p.items || {}; p.buffs = p.buffs || {}; p.techs = p.techs || {};
+      // 1.9.0: officials serve from the capital; other cities' mayors step down (the lord is told once).
+      { const off = this.syncOfficials(p, false);
+        if (off.length && !p.capitalNotice){
+          const cap = this.capitalOf(p), list = off.map(([c, h]) => `${h.name} (${c.name})`).join(', ');
+          this.reports?.add(p, { type: REPORT_TYPE.OTHER, title: 'Your capital and its officials',
+            content: `Your capital is now the city at the top of your city list, ${cap?.name || ''}: drag a city to the top to make it your capital. Three officials serve from its Feasting Hall and boost every city you own: the Mayor (politics: production, construction, wall defences and population), the General (attack: troop training) and the Scientist (intelligence: research and defence against scouts). ${off.length === 1 ? 'This mayor has' : 'These mayors have'} stepped down: ${list}.` });
+          this.log.info(`${p.name}: ${off.length} mayor${off.length === 1 ? '' : 's'} outside the capital stepped down (1.9.0)`);
+        }
+        if (!p.capitalNotice){ p.capitalNotice = 1; this.store.touch?.(); } }
       // (items taken out of the game, rules.retiredItems: Bernini's Hammer, 1.8.11)
       for (const id of this.rules.retiredItems || []) if (id in p.items){ this.log.info(`${p.name}: ${p.items[id]} ${this.items.name(id)} removed (retired)`); delete p.items[id]; this.store.touch?.(); }
       this.research.all(p);   // (p.researches; an older save's p.research moves into it)
@@ -323,6 +337,35 @@ class Game {
   get db(){ return this.store.db; }
   now(){ return Date.now(); }
   castlesOf(p){ return p.castles.map(id => this.db.castles[id]).filter(Boolean); }
+  // A lord's capital: the top city of his city list (common.setCityOrder, as the client shows it), else his first.
+  capitalOf(p){
+    const mine = p ? this.castlesOf(p) : []; if (!mine.length) return null;
+    for (const id of String(p.cityOrder || '').split(',')){ const c = mine.find(x => x.id === Number(id)); if (c) return c; }
+    return mine[0];
+  }
+  // Officials serve only from the capital: those in the lord's other cities (a new capital, or a save from before
+  // 1.9.0, when each city had a mayor) step down. A lord's capital Mayor from then keeps his post. Returns them.
+  syncOfficials(p, push = true){
+    const cap = this.capitalOf(p), out = [];
+    for (const c of this.castlesOf(p)) for (const h of this.heroes.list(c)){
+      if (h.status !== HERO_STATUS.CHIEF) continue;
+      if (c !== cap){ h.status = HERO_STATUS.FREE; delete h.post; out.push([c, h]); }
+      else if (!POSTS[h.post] && !this.heroes.list(c).some(x => x !== h && x.status === HERO_STATUS.CHIEF && x.post === 'mayor')) h.post = 'mayor';
+      else if (!POSTS[h.post]){ h.status = HERO_STATUS.FREE; out.push([c, h]); }
+    }
+    if (out.length){ this.store.touch?.(); if (push) for (const [c, h] of out) this.pushHero(c, h, 2); }
+    return out;
+  }
+  // The capital's officials, for the Feasting Hall (hero.getOfficials).
+  officialsBean(p, c){
+    const cap = this.capitalOf(p), posts = {};
+    for (const [k, P] of Object.entries(POSTS)){
+      const h = cap && this.heroes.official(cap, k), v = h ? Math.floor(this.heroes.effective(h, P.stat)) : 0;
+      posts[k] = h ? { heroId: h.id, name: h.name, level: h.level, value: v, effects: this.heroes.postEffects(k, v) } : null;
+    }
+    return { capitalId: cap?.id || 0, capitalName: cap?.name || '', isCapital: !!cap && cap === c, posts,
+      roles: Object.entries(POSTS).map(([k, P]) => ({ post: k, name: P.name, stat: P.label })) };
+  }
   playerOf(c){ return this.db.players[c.playerId]; }
   castleFor(conn, id){
     const p = conn.player; if (!p) return null;
@@ -774,6 +817,7 @@ class Game {
       p.prestige = (p.prestige || 0) + this.quests.prestigeFor(this.data.techs[r.techId]?.levels[r.level - 1], 1, p);
       this.push(p.id, 'server.ResearchCompleteUpdate', { castleId: r.castleId, typeId: r.techId, level: r.level });
       this.giftLinks.researched(p, r.techId, r.level);
+      { const rc = this.db.castles[r.castleId] || this.castlesOf(p)[0]; if (rc) this.officialExp?.(rc, this.data.techs[r.techId]?.levels[r.level - 1]); }
       const rc = this.db.castles[r.castleId];
       if (rc) this.push(p.id, 'server.AcademyResearchUpdate', { castleId: rc.id, researchBean: this.research.bean(rc, p, r.techId) });
     }

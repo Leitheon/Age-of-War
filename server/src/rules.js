@@ -304,7 +304,7 @@ const DEFAULTS = {
   heroAwardGoldPerLevel: 100,      // UNVERIFIED: gold for "Reward" = this x hero level, +heroAwardLoyalty
   heroAwardLoyalty: 5,
   // What attributes do, in % per point. UNVERIFIED but in line with how Evony described them.
-  mayorProductionPerPolitics: 1,   // the city's mayor raises resource production
+  mayorProductionPerPolitics: 1,   // the capital's Mayor raises resource production in every city
   // Building, research and training speed: each whole point of the mayor's politics, intelligence or attack takes
   // this share off what is left (live for building: Fox's captures; training: the guide's 0.87 a hundred points).
   mayorStepPerPoint: 0.9986,
@@ -603,8 +603,8 @@ const DEFAULTS = {
     // Amounts as words, [up to, word]; the last has no limit. The wiki's "Troops Amount" table.
     words: [[24, 'Few'], [49, 'Pack'], [99, 'Lots'], [249, 'Horde'], [499, 'Throng'], [999, 'Swarm'], [2499, 'Zounds'], [4999, 'Legion'], [9999, 'Bulk'], [null, 'Giga']],
     // A lord's city: your Scouts fight its Scouts. Strength = scouts x (1 + Informatics x perInformatics) x
-    // (1 + intelligence x perIntelligence), with the leading hero's intelligence for you and the mayor's for
-    // them. The weaker side's Scouts die, and the winner loses the same share of strength. UNVERIFIED.
+    // (1 + intelligence x perIntelligence), with the leading hero's intelligence for you and their lord's
+    // Scientist's (an official of his capital) for them. The weaker side's Scouts die, and the winner loses the same share of strength. UNVERIFIED.
     perInformatics: 0.1, perIntelligence: 0.01,
   },
   // Defenses rebuilt right after a battle (dxcalc). NPC: destroyed x (Machinery + 1) x npcRepair;

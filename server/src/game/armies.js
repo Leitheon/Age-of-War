@@ -139,7 +139,7 @@ class ArmyLogic {
     if (heroId > 0){
       hero = g.heroes.find(c, heroId);
       if (!hero) return [-1, 'That hero is not in this city.'];
-      if (hero.status === HERO_STATUS.CHIEF) return [-1, `${hero.name} is the mayor. Relieve them before sending them out.`];
+      if (hero.status === HERO_STATUS.CHIEF) return [-1, `${hero.name} is your ${this.g.heroes.postName(hero) || 'Mayor'}. Remove them from the post before sending them out.`];
       if (hero.status === HERO_STATUS.SEIZED) return [-1, `${hero.name} is a captive. Persuade the hero first.`];
       if (hero.status !== HERO_STATUS.FREE) return [-1, `${hero.name} is busy.`];
       // (a Historic City's ruler is bound to his city: he marches out to attack, scout or transport, and comes back)
@@ -523,7 +523,7 @@ class ArmyLogic {
       // Scouts against Scouts. With none at home the city's army catches them, and loses (as on valleys). With the gates
       // closed the city's scouts stay in (the Age I guide: "Defendin' cities scouts (with open gates, ofc) will take
       // the initiative and attack enemy scouts invadin' them").
-      const theirs = this.gateOpen(dc, now) ? dc.troops.scouter || 0 : 0, ours = a.troops.scouter || 0, mayor = g.heroes.chief(dc);
+      const theirs = this.gateOpen(dc, now) ? dc.troops.scouter || 0 : 0, ours = a.troops.scouter || 0, mayor = g.heroes.official(dc, 'scientist');   // (the lord's Scientist)
       const strength = (n, pl, h) => n * (1 + g.logic.techLevel(pl, TECH.INFORMATICS) * (cfg.perInformatics ?? 0.1)) * (1 + (h ? g.heroes.effective(h, 'int', now) : 0) * (cfg.perIntelligence ?? 0.01));
       const atk = strength(ours, p, hero), def = strength(theirs, dp, mayor);
       if (!theirs){ outcome = { isAttack: true, isFound: false, isSuccess: true }; battle = { unNomal: 'No defending troops found.', back: [{ typeId: 4, remain: ours }] }; }

@@ -74,7 +74,14 @@ module.exports = (game, H) => {
     const p = conn.player, mine = new Set(game.castlesOf(p).map(c => c.id));
     const order = String(d.order || '');
     if (order && (!ORDER.test(order) || order.split(',').some(id => !mine.has(Number(id))))) return game.fail(conn, cmd, -1, 'That isn\'t a list of your cities.');
+    // (a new capital: the officials of the old one step down, game.syncOfficials; all cities settled first, as their
+    // production changes)
+    const was = game.capitalOf(p), before = p.cityOrder;
+    p.cityOrder = order; const next = game.capitalOf(p); p.cityOrder = before;
+    if (next !== was){ const now = game.now(); for (const x of game.castlesOf(p)) game.logic.settle(x, p, now); }
     p.cityOrder = order; game.store.touch();
-    game.reply(conn, cmd, { cityOrder: order });
+    const off = next !== was ? game.syncOfficials(p) : [];
+    game.reply(conn, cmd, { cityOrder: order, capitalId: game.capitalOf(p)?.id || 0, released: off.map(([, h]) => h.id) });
+    if (off.length) for (const x of game.castlesOf(p)) game.pushResources(x);
   };
 };

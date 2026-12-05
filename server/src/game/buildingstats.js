@@ -53,7 +53,7 @@ class BuildingStats {
       case 23: return { effects: [line('Trade orders at once', lv => lv * (R.market?.ordersPerLevel ?? 1))] };
       case 24: return { effects: [line('Speed of marches to your other cities', lv => this.g.armies.stationAt(lv), '×')] };
       case 25: return { effects: [line('Highest research level', lv => lv)] };
-      case 27: return { effects: [line('Heroes the city can keep', lv => lv)] };
+      case 27: { const t = R.feastingHallSeats; return { effects: [line('Heroes the city can keep', lv => Array.isArray(t) && t.length ? Number(t[Math.min(lv, t.length - 1)]) || 0 : lv)] }; }
       case 28: {
         const fx = [line('Allied armies it can host', lv => lv)];
         const A = R.alliances || {}, per = A.membersPerEmbassyLevel ?? 10, max = A.maxMembers ?? 100;
