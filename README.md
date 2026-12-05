@@ -648,6 +648,12 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **A queued building's window acts like one being built** (1.10.4, Fox, Dec 5 2026: "buildings that are in que should
+  act like a building being built and only have the speedup and cancel option available"): it shows "Queued" with the
+  level(s) waiting and their time, and only Speed Up (the speed-up window for the first queued level, as the
+  construction list's SPEEDUP) and Cancel (takes the last queued level out of the queue, cost refunded, so no later
+  level waits on one that's gone); no Upgrade, no Demolish. An empty plot queued for a new building opens that
+  building's window instead of the build list, in the town and among the fields (patch-queued-building-window.py).
 - **A queued building keeps its time** (1.10.3, Fox, Dec 5 2026: "When a building is qued it should consume the
   resources it needs to build and it should use the current build time. If I que a building and then remove the
   mayor, the build time should remain the same"): queuing pays the building's cost there and then, as before (it

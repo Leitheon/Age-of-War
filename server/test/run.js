@@ -6035,7 +6035,12 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
             'the town plays the retail construction animation: the SWF player loads before the bundle, which puts it on buildings being built (patch-construction-anim.py)');
           // (and on the queued ones: Fox, Dec 5 2026, "the building animation should also apply to buildings that are in que")
           ok(js.includes('function aowQueuedAt(') && js.includes('aowSitesIn(_,n&&n.buildingQueues)') && js.includes('aowSitesOut(k,s&&s.buildingQueues)'),
-            'buildings waiting in the building queue have the construction site too, empty plots queued for a new building included (patch-queued-construction.py)'); }
+            'buildings waiting in the building queue have the construction site too, empty plots queued for a new building included (patch-queued-construction.py)');
+          // (and their windows act like a building being built: Fox, Dec 5 2026, "buildings that are in que should act
+          // like a building being built and only have the speedup and cancel option available")
+          ok(js.includes('function aowQueuedOf(') && js.includes('children:!I&&aowQ.length?') && js.includes('H("castle.cancelBuildingQueue",{castleId:l,queueId:q.id})')
+            && js.includes('t.jsx(Bs,{kind:"queue",castleId:l,queueId:q.id') && js.includes('!I&&!aowQ.length&&oe&&') && js.includes('aowQueuedAt(n&&n.buildingQueues).has(N)?t.jsx(zs,{positionId:N})'),
+            'a queued building\'s window shows it queued with only Speed Up and Cancel (no Upgrade or Demolish), and a queued empty plot opens its building\'s window (patch-queued-building-window.py)'); }
         // Updates that carry a whole state go at most once a second for each city or hero (rules.pushEveryMs, 1.10.2; Fox,
         // Dec 5 2026: "I and a couple other players just started noticing some lag today"): the first at once, the
         // latest at the end of the second; a hero added or removed drops his held update; the web client takes army
