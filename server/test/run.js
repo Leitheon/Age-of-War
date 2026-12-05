@@ -3723,6 +3723,25 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       delete city.buildings[plot]; Object.assign(bb, bbWas); Object.assign(dem, demWas); farm.level = farmLv;
       Object.assign(city.res, resWas); me.title = titleWas; me.coins = coinsWas;
     }
+    // Complete All in the Quests window (1.10.5; Fox, Dec 5 2026: "add a "complete all" button for quests at the top
+    // right of the quest ui. That will claim all currently completed quests"): quest.awardAll claims every finished
+    // Routine Quest and those claiming opens, but not promotions (they use up gold and medals).
+    {
+      const G = srv.game, acct = { name: 'Claimer', createdAt: G.now(), playerId: null }; G.db.accounts.claimer = acct;
+      const pq = G.createPlayer(acct), cq = G.castlesOf(pq)[0], rq = [], cn = { id: 'claim-test', player: pq, ip: 'test', closed: false, send: (cmd, data) => rq.push({ cmd, data }), close(){} };
+      const askQ = (cmd, data) => { rq.length = 0; G.handle(cn, cmd, { ...data, castleId: cq.id, packageId: 1 }); return rq.find(r => r.cmd === cmd)?.data; };
+      cq.buildings[-1].level = 3; cq.res.gold = 50000; for (const k of ['food', 'wood', 'stone', 'iron']) cq.res[k] = 1e6;
+      cq.buildings[0] = { typeId: 1, level: 3, status: 0, startTime: 0, endTime: 0 }; cq.buildings[1] = { typeId: 1, level: 2, status: 0, startTime: 0, endTime: 0 };
+      const before = G.quests.finishedIds(pq, cq, G.now()).map(id => G.quests.defs.get(id).name), gold0 = cq.res.gold, prestige0 = pq.prestige || 0;
+      const all = askQ('quest.awardAll', {}), again = askQ('quest.awardAll', {});
+      const left = G.quests.finishedIds(pq, cq, G.now()).map(id => G.quests.defs.get(id).name);
+      const pubA = path.join(__dirname, '..', 'public'), jsA = fs.readFileSync(path.join(pubA, 'assets', fs.readFileSync(path.join(pubA, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
+      ok(all.ok === 1 && all.claimed.length > before.length - 1 && ['Cottage Building', 'Town Hall Upgrade', 'Daily Amulet'].every(n => all.claimed.includes(n)) && !all.claimed.includes('Lieutenant')
+        && JSON.stringify(all.skipped) === '["Lieutenant"]' && !(pq.rank > 0) && cq.res.gold >= gold0 && (pq.prestige || 0) > prestige0 && JSON.stringify(left) === '["Lieutenant"]'
+        && again.ok === 1 && again.claimed.length === 0 && jsA.includes('H("quest.awardAll",{castleId:n})') && jsA.includes('children:"Complete All"'),
+        `Complete All claims every finished quest and those it opens (${all.claimed.join(', ')}), not the promotion (Lieutenant: it uses up gold), and the Quests window has the button`);
+      G.abandonCastle?.(pq, cq);
+    }
     // A queued building keeps the time it had when it was queued, and pays its cost then (1.10.3; Fox, Dec 5 2026:
     // "When a building is qued it should consume the resources it needs to build and it should use the current build
     // time. If I que a building and then remove the mayor, the build time should remain the same").

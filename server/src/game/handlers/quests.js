@@ -64,6 +64,33 @@ module.exports = (game, H) => {
     const what = r.def.promo === 'rank' ? ` and is now a ${q.rankName(p)}` : r.def.promo === 'title' ? ` and is now ${['a', 'an'][/^[AEIOU]/.test(game.quests.titleName(p)) ? 1 : 0]} ${game.quests.titleName(p)}` : '';
     game.log.info(`${p.name} completed the quest ${r.def.name}${what}`);
   };
+  // Complete All (the web Quests window; Fox, Dec 5 2026: "add a "complete all" button for quests at the top right of
+  // the quest ui. That will claim all currently completed quests"): every finished Routine Quest is claimed, then any
+  // that claiming opens and are finished too. Not promotions: a rank or title uses up gold and medals, so the lord
+  // claims those himself (they're named in the reply's skipped).
+  H['quest.awardAll'] = (conn, d, cmd) => {
+    const c = game.castleOr(conn, cmd, d.castleId); if (!c) return;
+    const p = conn.player, now = game.now(), claimed = [], skipped = new Set(), changed = { player: false, forts: false };
+    for (let pass = 0; pass < 50; pass++){
+      const ids = q.finishedIds(p, c, now).filter(id => { const def = q.defs.get(id); if (def?.promo){ skipped.add(def.name); return false; } return true; });
+      let any = false;
+      for (const id of ids){
+        const r = q.award(p, c, id, now);
+        if (!r || Array.isArray(r)) continue;
+        any = true; claimed.push(r.def.name);
+        if (r.changed.player) changed.player = true;
+        if (r.changed.forts) changed.forts = true;
+      }
+      if (!any) break;
+    }
+    if (claimed.length) game.store.touch();
+    game.reply(conn, cmd, { claimed, skipped: [...skipped] });
+    if (!claimed.length) return;
+    if (changed.player) game.pushPlayerInfo(p);
+    if (changed.forts) game.push(p.id, 'server.FortificationsUpdate', { castleId: c.id, fortification: game.beans.forts(c) });
+    game.pushResources(c);
+    game.log.info(`${p.name} completed ${claimed.length} quest${claimed.length === 1 ? '' : 's'} at once: ${claimed.join(', ')}`);
+  };
   H['quest.abandon'] = (conn, d, cmd) => {
     const id = d.questid ?? d.questId;
     if (Number(id) === HERO_GUIDE) return game.reply(conn, cmd, {});

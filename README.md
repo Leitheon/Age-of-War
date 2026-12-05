@@ -648,6 +648,12 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Complete All in the Quests window** (1.10.5, Fox, Dec 5 2026: "Let's add a "complete all" button for quests at the
+  top right of the quest ui. That will claim all currently completed quests"): a Complete All button at the top right,
+  level with the tabs, claims every finished Routine Quest at once, and any that claiming opens and are finished too
+  (`quest.awardAll`); the notice line says how many. Promotions (a rank or title uses up gold and medals) are left for
+  the lord to claim himself and named there. Greyed out while no category has a finished quest
+  (patch-quests-complete-all.py).
 - **A queued building's window acts like one being built** (1.10.4, Fox, Dec 5 2026: "buildings that are in que should
   act like a building being built and only have the speedup and cancel option available"): it shows "Queued" with the
   level(s) waiting and their time, and only Speed Up (the speed-up window for the first queued level, as the
