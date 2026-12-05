@@ -34,11 +34,15 @@ class BuildQueue {
   }
 
   // ---------- beans ----------
-  seconds(c, p, q){
+  // How long the entry will take: the time it had when it was queued (q.secs; Fox, Dec 5 2026: "it should use the
+  // current build time. If I que a building and then remove the mayor, the build time should remain the same"), less
+  // speed-ups. (An entry from before 1.10.3 has no q.secs: the time as it is now.)
+  fullSeconds(c, p, q){
+    if (q.secs != null) return q.secs;
     const L = this.logic;
-    const full = q.kind === DEMOLISH ? L.destructCondition(c, p, q.typeId, q.level + 1).destructTime : L.buildSeconds(p, q.typeId, q.level, c);
-    return Math.max(0, Math.round(full - (q.saved || 0)));
+    return q.kind === DEMOLISH ? L.destructCondition(c, p, q.typeId, q.level + 1).destructTime : L.buildSeconds(p, q.typeId, q.level, c);
   }
+  seconds(c, p, q){ return Math.max(0, Math.round(this.fullSeconds(c, p, q) - (q.saved || 0))); }
   bean(c, q, status = EV.ADD){
     const p = this.g.playerOf(c);
     return { id: q.id, positionId: q.pos, typeId: q.typeId, level: q.level, queueType: q.kind, costTime: this.seconds(c, p, q), name: this.logic.typeName(q.typeId), status };
@@ -110,9 +114,11 @@ class BuildQueue {
         p.coins -= price; bought = price;
       }
     } else items.take(p, HAMMER);
+    // (the cost is paid now, and comes back if the entry is called off or dropped; the time is fixed now too)
     if (cond) L.pay(c, cond, -1, 1, p);
     c.buildQSeq = (c.buildQSeq || 0) + 1;
-    const q = { id: c.buildQSeq, pos, typeId, level, kind, cost: cond ? { food: cond.food, wood: cond.wood, stone: cond.stone, iron: cond.iron } : null, saved: 0, at: now };
+    const secs = kind === DEMOLISH ? L.destructCondition(c, p, typeId, level + 1).destructTime : cond.time;
+    const q = { id: c.buildQSeq, pos, typeId, level, kind, cost: cond ? { food: cond.food, wood: cond.wood, stone: cond.stone, iron: cond.iron } : null, secs, saved: 0, at: now };
     (c.buildQ = c.buildQ || []).push(q);
     this.g.store.touch();
     return { q, bought, items: [...(hammer ? [HAMMER] : []), ...((cond?.items || []).map(i => i.id))] };
@@ -174,8 +180,7 @@ class BuildQueue {
     const L = this.logic, b = c.buildings[q.pos];
     if (q.kind === DEMOLISH){
       if (!b || b.typeId !== q.typeId || b.status !== STATUS.NORMAL || b.level !== q.level + 1) return 'the building changed';
-      const dc = L.destructCondition(c, p, b.typeId, b.level);
-      Object.assign(b, { status: STATUS.DESTRUCTING, startTime: at, endTime: at + Math.max(0, dc.destructTime - (q.saved || 0)) * 1000, cost: null });
+      Object.assign(b, { status: STATUS.DESTRUCTING, startTime: at, endTime: at + this.seconds(c, p, q) * 1000, cost: null });
       return null;
     }
     const fresh = q.level === 1 && (!b || (b.level === 0 && b.status === STATUS.NORMAL));
@@ -186,7 +191,7 @@ class BuildQueue {
       if (cap != null && others.size >= cap) return `the city has its ${cap} already`;
     } else if (!b || b.typeId !== q.typeId || b.status !== STATUS.NORMAL || b.level !== q.level - 1) return 'the building changed';
     const miss = this.missing(c, p, q.typeId, q.level); if (miss) return miss;
-    const secs = Math.max(0, L.buildSeconds(p, q.typeId, q.level, c) - (q.saved || 0));
+    const secs = this.seconds(c, p, q);
     const work = { status: STATUS.UPGRADING, startTime: at, endTime: at + secs * 1000, cost: q.cost ? { ...q.cost, items: [] } : null };
     if (fresh) c.buildings[q.pos] = { typeId: q.typeId, level: 0, ...work };
     else Object.assign(b, work);

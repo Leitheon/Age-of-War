@@ -3723,6 +3723,30 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       delete city.buildings[plot]; Object.assign(bb, bbWas); Object.assign(dem, demWas); farm.level = farmLv;
       Object.assign(city.res, resWas); me.title = titleWas; me.coins = coinsWas;
     }
+    // A queued building keeps the time it had when it was queued, and pays its cost then (1.10.3; Fox, Dec 5 2026:
+    // "When a building is qued it should consume the resources it needs to build and it should use the current build
+    // time. If I que a building and then remove the mayor, the build time should remain the same").
+    {
+      const G = srv.game, Q = G.buildQueue, L = G.logic, city = G.db.castles[castle.id], now0 = Date.now(), spWas = L.speed;
+      const resWas = { ...city.res }; for (const k of ['food', 'wood', 'stone', 'iron']) city.res[k] = 1e6;
+      const entries = () => Object.entries(city.buildings).map(([pos, b]) => [Number(pos), b]);
+      const [busyPos, bb] = entries().find(([, b]) => b.status === 0 && b.level >= 1 && b.typeId !== 31 && b.typeId !== 32);
+      const [upPos, up] = entries().find(([pos, b]) => pos !== busyPos && b.status === 0 && b.level >= 1 && b.level < 9 && b.typeId !== 31 && b.typeId !== 32);
+      const bbWas = { ...bb }, upWas = { ...up }, hookWas = L.hooks.mayor, qWas = city.buildQ;
+      L.speed = 1;   // (this world's times are seconds)
+      Object.assign(bb, { status: 1, startTime: now0, endTime: now0 + 3600000, cost: null });   // the builders are busy
+      L.hooks.mayor = (c, kind) => kind === 'points:pol' ? 300 : hookWas(c, kind);               // a Mayor with 300 politics
+      const withMayor = L.buildSeconds(me, up.typeId, up.level + 1, city), cost = L.condition(city, me, up.typeId, up.level + 1).food, food0 = city.res.food;
+      const qd = await c.call('castle.newBuildingQueue', { castleId: castle.id, type: up.typeId, level: up.level + 1, positionId: upPos });
+      const paid = food0 - city.res.food;
+      L.hooks.mayor = hookWas;                                                                      // the Mayor removed
+      const without = L.buildSeconds(me, up.typeId, up.level + 1, city), q = Q.list(city).find(x => x.pos === upPos), shown = q && Q.seconds(city, me, q);
+      bb.endTime = Date.now() - 1000; G.completeDue(city, true);
+      const took = Math.round((up.endTime - up.startTime) / 1000), started = up.status === 1;
+      L.speed = spWas; Object.assign(bb, bbWas); Object.assign(up, upWas); city.buildQ = qWas || []; Object.assign(city.res, resWas);
+      ok(qd.ok === 1 && withMayor < without && shown === withMayor && started && took === withMayor && Math.abs(paid - cost) <= cost * 0.02 + 5,
+        `a queued building pays its cost when it's queued (${Math.round(paid)} food of ${cost}) and keeps the time it had then: queued with a Mayor at ${withMayor}s, it still takes ${took}s after he's removed (${without}s without him)`);
+    }
     // Chat: the World channel (a Speaker a message, not for beginners), the Beginners' channel, whispers, the Governor.
     {
       const G = srv.game, F = G.fame, SP = 'consume.1.a', speakersWas = me.items[SP] || 0;

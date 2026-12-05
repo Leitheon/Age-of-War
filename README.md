@@ -648,6 +648,12 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **A queued building keeps its time** (1.10.3, Fox, Dec 5 2026: "When a building is qued it should consume the
+  resources it needs to build and it should use the current build time. If I que a building and then remove the
+  mayor, the build time should remain the same"): queuing pays the building's cost there and then, as before (it
+  comes back if the entry is cancelled or dropped), and now fixes its build (or demolish) time too, with the Mayor and
+  research as they are at that moment; the queue shows that time and the building takes it when it starts, less any
+  speed-ups. Entries queued before 1.10.3 take the time as it is when they start.
 - **Much less to download** (1.10.2, Fox, Dec 5 2026: "I and a couple other players just started noticing some lag
   today"; he guessed the request limit, but a lord with 8 cities farming and training on automation sends ~3 commands
   a second, against 50): the server was sending such a lord close to 1 MB a second, his whole army list (~47 KB with
