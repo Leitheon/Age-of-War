@@ -648,6 +648,13 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Your own clicks show at once again** (1.11.2, Fox, Dec 6 2026: "server response is slowing down again. when I click
+  speed up on a 5min or less building it is taking 2-3 seconds to complete"): the server answered at once, but
+  1.10.2's web client spaced its reloads of the game 2.5 s apart, so a free speed-up's finished building showed up to
+  2.5 s later (measured: 0.17 to 2.5 s). For 3 seconds after any command of the lord's own the client now reloads
+  0.12 s after an update (at most once a second), about 0.2 s from the click; the 2.5 s spacing is kept for what comes
+  in while he does nothing (patch-quick-refresh.py). The journal (1.11.0) now goes to disk in batches every 2 seconds
+  instead of a write per line, so the game never waits on the disk for it.
 - **Wild historic heroes are level 30** (1.11.1, Fox, Dec 5 2026: "Wild Historic heroes that are not the leaders of
   capital cities should always be level 30. Then when captured will be level 1"): a historic hero waiting in a
   barbarian city defends it at level 30, with his sheet's stats and 29 points spread at random

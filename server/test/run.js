@@ -6110,7 +6110,9 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           ok(cnt(now1, 'server.SelfArmysUpdate') === 1 && cnt(now1, 'server.ResourceUpdate') === 2 && cnt(now1, 'server.HeroUpdate') === 2
             && cnt(later, 'server.SelfArmysUpdate') === 1 && cnt(later, 'server.ResourceUpdate') === 1 && later.find(x => x.cmd === 'server.ResourceUpdate').data.castleId === city.id
             && later.find(x => x.cmd === 'server.ResourceUpdate').data.resource.food.amount >= 1002 && cnt(later, 'server.HeroUpdate') === 0 && later.filter(x => /^server\.(SelfArmys|Resource|Hero)Update$/.test(x.cmd)).every(x => x.at - t0 >= 900)
-            && js.includes('z==="server.SelfArmysUpdate"&&Array.isArray(Q.armys)?(x(Q.armys.filter(Boolean)),!0)') && js.includes('Math.max(400,aowStepAt+2500-Date.now())'),
+            && js.includes('z==="server.SelfArmysUpdate"&&Array.isArray(Q.armys)?(x(Q.armys.filter(Boolean)),!0)') && js.includes('Math.max(400,aowStepAt+2500-Date.now())')
+            // (and right after his own commands it reloads at once, as before: Fox, Dec 6 2026, a free speed-up took 2-3 s to show)
+            && js.includes('e!=="common.step"&&(aowCmdAt=Date.now())') && js.includes('Date.now()-aowCmdAt<3e3?Math.max(120,aowStepAt+1e3-Date.now()):'),
             `the same update three times in a moment goes once at once and once, as it then is, a second later (each city its own); a hero removed drops his held update [${now1.join(', ')} | ${later.map(x => x.cmd).join(', ')}]`); }
         ok(js.includes('children:"Waves per target"') && js.includes('H("automation.saveConfig",{castleId:e,valleyWaves:aowV})') && js.includes('aowWs(Number(L.valleyWaves)||1),aowWms(Number(L.maxValleyWaves)||1)'),
           'the Coordinated Attacks window has a Waves per target selector, 1 to the city\'s Rally Spot armies, saved when it changes'); }

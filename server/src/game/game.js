@@ -712,10 +712,11 @@ class Game {
     fs.writeFileSync(backup, JSON.stringify(this.db));
     const fresh = this.freshWorld(this.db, { newMap, now });
     this.store.replaceAndHold(fresh);
+    this.journal.flush();
     // (the lords' journals go with the old world, kept beside its copy: journal.js)
     { const jd = this.dataDir && path.join(this.dataDir, 'journal');
       if (jd && fs.existsSync(jd)) try { fs.renameSync(jd, path.join(dir, `journal-before-wipe-${new Date(now).toISOString().slice(0, 16).replace(/[:T]/g, '-')}`)); } catch (e){ this.log.warn(`The journals couldn't be moved: ${e.message}`); }
-      this.journal.counts.clear(); this.journal.mem.clear(); }
+      this.journal.pending.clear(); this.journal.counts.clear(); this.journal.mem.clear(); }
     this.log.warn(`Fresh start: the world was wiped (${Object.keys(fresh.accounts).length} accounts kept${newMap ? ', a new map' : ''}); the old one is in ${backup}`);
     for (const conn of [...this.online.values()]) try { conn.send('kickout', { reason: 'The server is starting a fresh world. Sign in again in a minute to found your new city.' }); conn.close(); } catch (e){}
     return backup;

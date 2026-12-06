@@ -30,8 +30,28 @@ const SKIP = new Set(['common.step', 'common.mapDelta', 'common.serverTime', 'co
   'automation.setHeroExcluded', 'hero.setHeroOrder', 'tutorial.step', 'common.setReturnReport']);
 const MISSION_NAME = { 1: 'transport', 2: 'reinforcements', 3: 'scouts', 4: 'settlers', 5: 'attack', 7: 'colonizing attack', 10: 'anti-colonization march' };
 
+const JOURNALS = new Set();   // (each server's, written out when the process stops)
 class Journal {
-  constructor(game){ this.g = game; this.seq = 0; this.counts = new Map(); this.mem = new Map(); }
+  constructor(game){
+    this.g = game; this.seq = 0; this.counts = new Map(); this.mem = new Map();
+    // (lines wait here and go to disk together every 2 seconds, so the game never waits on the disk for them: Fox,
+    // Dec 6 2026, "server response is slowing down again"; and when the server stops)
+    this.pending = new Map();
+    this.timer = setInterval(() => this.flush(), 2000); this.timer.unref?.();
+    if (!JOURNALS.size) process.once('exit', () => { for (const j of JOURNALS) j.flush(); });
+    JOURNALS.add(this);
+  }
+  flush(){
+    if (!this.pending.size) return;
+    const all = [...this.pending]; this.pending.clear();
+    for (const [file, lines] of all){
+      try {
+        fs.appendFileSync(file, lines.join(''));
+        const n = this.counts.get(file) || 0, keep = this.keep(path.basename(file, '.jsonl'));
+        if (n > keep * 1.25){ const rest = fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).slice(-keep); fs.writeFileSync(file, rest.join('\n') + '\n'); this.counts.set(file, rest.length); }
+      } catch (e){ this.g.log.warn(`The journal couldn't be written: ${e.message}`); }
+    }
+  }
   get rules(){ return this.g.rules.journal || {}; }
   enabled(){ return this.rules.enabled !== false; }
   keep(kind){ return Number(this.rules.keep?.[kind]) || KEEP[kind] || 3000; }
@@ -48,15 +68,14 @@ class Journal {
     const file = path.join(dir, kind + '.jsonl');
     try {
       if (!this.counts.has(file)){ fs.mkdirSync(dir, { recursive: true }); this.counts.set(file, fs.existsSync(file) ? fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).length : 0); }
-      fs.appendFileSync(file, JSON.stringify(line) + '\n');
-      const n = this.counts.get(file) + 1, keep = this.keep(kind);
-      if (n > keep * 1.25){ const rest = fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).slice(-keep); fs.writeFileSync(file, rest.join('\n') + '\n'); this.counts.set(file, rest.length); }
-      else this.counts.set(file, n);
-    } catch (e){ this.g.log.warn(`The journal couldn't be written: ${e.message}`); }
+    } catch (e){ this.g.log.warn(`The journal couldn't be written: ${e.message}`); return line; }
+    (this.pending.get(file) || this.pending.set(file, []).get(file)).push(JSON.stringify(line) + '\n');
+    this.counts.set(file, this.counts.get(file) + 1);
     return line;
   }
   // The newest lines first: of kinds (all), of city id cityId (all), at most max.
   list(pid, { kinds = null, cityId = null, max = 300 } = {}){
+    this.flush();
     const dir = this.dir(pid); let lines = [];
     if (!dir) lines = [...(this.mem.get(pid) || [])];
     else if (fs.existsSync(dir)){
@@ -68,7 +87,7 @@ class Journal {
     return lines.filter(l => (!kinds || kinds.includes(l.k)) && (cityId == null || l.c === cityId)).sort((x, y) => y.t - x.t || y.n - x.n).slice(0, max);
   }
   // A lord gone for good (deleted, restarted): his journal goes too.
-  drop(pid){ const dir = this.dir(pid); this.mem.delete(pid); if (dir) try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e){} }
+  drop(pid){ const dir = this.dir(pid); this.mem.delete(pid); if (dir){ for (const f of [...this.pending.keys()]) if (f.startsWith(dir + path.sep)) this.pending.delete(f); try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e){} } }
 
   // ---------- words ----------
   n(v){ return Math.floor(Number(v) || 0).toLocaleString('en-US'); }
