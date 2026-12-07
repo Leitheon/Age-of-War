@@ -2527,7 +2527,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         const A = G.armies, names = (kind, level, x = 0) => A.treasure(kind, level, () => x).map(f => G.items.name(f.id)).sort().join(', ');
         const want = (list) => list.slice().sort().join(', ');
         const n1 = names('npc', 1), n10 = names('npc', 10), v1 = names('valley', 1), v10 = names('valley', 10), h14 = names('historic', 14), h13 = names('historic', 13), pvp = names('pvp', 0);
-        ok(n1 === want(['Cross Medal', 'Rose Medal', 'Delicate gem', 'Flawless gem'])
+        ok(n1 === want(['Cross Medal', 'Rose Medal', 'Delicate gem', 'Flawless gem', 'Taurus Amulet'])
           && n10 === want(['Courage Medal', 'Wisdom Medal', 'Freedom Medal', 'Justice Medal', 'Nation Medal', 'Delicate gem', 'Flawless gem', 'The Lost Armor Script', "Michelangelo's Script", 'Taurus Amulet', 'Pisces Amulet'])
           // (no gems at valleys: Fox, Dec 7 2026, "only npc cities should be dropping gems based on our drop table")
           && v1 === want(['Cross Medal', 'Rose Medal', 'Iron Ore', 'Wood', 'Crude Gemstone', 'Fabric', 'Thoroughbred', 'Aquarius Amulet'])
@@ -2536,11 +2536,13 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           && pvp === want(['Aries Amulet', 'Adv City Teleporter', 'War Teleporter', 'Stygandr’s Tools of the Destroyer']),
           `the drop table: NPC 1 ${n1}; NPC 10 ${n10}; valley 1 ${v1}; valley 10 ${v10}; Historic 14 ${h14}; lords ${pvp}`);
         // The chances themselves: at NPC 10 a roll of 0.55 finds only what has more than 55% (Delicate gem and, since
-        // Fox doubled it on Dec 3 2026, The Lost Armor Script, 60%); the achievements' treasure bonus raises them.
+        // Fox doubled it on Dec 3 2026, The Lost Armor Script, 60%, and the Taurus Amulet, 100% since Dec 7 2026); the
+        // achievements' treasure bonus raises them.
         // Amulets only from their own kinds of valley (Fox, Nov 29 2026), those of the resources it gives (Dec 3 2026):
         // Virgo (food) lakes and grasslands, Cancer (lumber) forests and swamps, Leo (stone) deserts and grasslands,
         // Gemini (iron) hills and swamps, a Grassland's or Swamp's two one at a time; Aquarius any valley, alongside;
-        // Taurus and Pisces NPC cities 5 and up.
+        // Taurus NPC cities of every level, 12% to 100% (Fox, Dec 7 2026: "Farming NPC cities should on average be 50-75%
+        // better than valley"), and Pisces 5 and up.
         const AMU = id => /Amulet/.test(G.items.name(id));
         // (every roll 0, so all that can turn up does; the pick among a oneOf's finds, the last roll, x)
         const at = (v, lv = 10, x = 0) => { let calls = 0; A.treasure('valley', lv, () => (calls++, 0), 0, v); let i = 0;
@@ -2556,13 +2558,16 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         ok(at('lake') === 'Aquarius Amulet, Virgo Amulet' && at('forest') === 'Aquarius Amulet, Cancer Amulet'
           && at('desert') === 'Aquarius Amulet, Leo Amulet' && at('hill') === 'Aquarius Amulet, Gemini Amulet' && at('flat') === 'Aquarius Amulet'
           && A.treasure('valley', 1, () => 0.099, 0, 'hill').filter(f => AMU(f.id)).length === 2 && A.treasure('valley', 1, () => 0.1, 0, 'hill').filter(f => AMU(f.id)).length === 0
-          && !A.treasure('npc', 4, () => 0).some(f => AMU(f.id)) && A.treasure('npc', 5, () => 0.049).filter(f => AMU(f.id)).length === 2 && A.treasure('npc', 5, () => 0.05).filter(f => AMU(f.id)).length === 0,
-          'amulets drop from their own kinds of valley (10% at level 1 to 100% at 10), Taurus and Pisces from NPC cities 5-10 (5% to 30%)');
+          && names('npc', 1, 0.119).split(', ').filter(x => /Amulet/.test(x)).join() === 'Taurus Amulet' && !A.treasure('npc', 1, () => 0.12).some(f => AMU(f.id))
+          && names('npc', 4, 0.469).split(', ').filter(x => /Amulet/.test(x)).join() === 'Taurus Amulet' && !A.treasure('npc', 4, () => 0.47).some(f => AMU(f.id))
+          && A.treasure('npc', 5, () => 0.049).filter(f => AMU(f.id)).length === 2 && names('npc', 5, 0.05).split(', ').filter(x => /Amulet/.test(x)).join() === 'Taurus Amulet'
+          && !A.treasure('npc', 5, () => 0.58).some(f => AMU(f.id)) && names('npc', 10, 0.999).split(', ').filter(x => /Amulet/.test(x)).join() === 'Taurus Amulet',
+          'amulets drop from their own kinds of valley (10% at level 1 to 100% at 10), Taurus from NPC cities of every level (12% to 100%) and Pisces from 5 (5% to 30%)');
         // Coordinated Attacks (automation) find half as much: each thing found is kept half the time (Fox, Nov 29 2026).
         { const many = Array.from({ length: 4000 }, () => ({ id: 'player.box.gambling.1', n: 1 })), kept = A.autoShare({ auto: {} }, many).length, own = A.autoShare({}, many).length;
           ok(kept > 1800 && kept < 2200 && own === 4000, `a Coordinated Attack keeps about half of what it finds (${kept} of 4,000), a lord's own attack all of it`); }
-        ok(names('npc', 10, 0.55) === 'Delicate gem, The Lost Armor Script' && names('npc', 10, 0.999) === '' && names('pvp', 0, 0.099) === 'Aries Amulet' && names('pvp', 0, 0.1) === ''
-          && A.treasure('npc', 10, () => 0.59, 10).length === 2 && A.treasure('npc', 10, () => 0.65, 10).length === 2 && A.treasure('npc', 10, () => 0.67, 10).length === 0
+        ok(names('npc', 10, 0.55) === 'Delicate gem, Taurus Amulet, The Lost Armor Script' && names('npc', 10, 0.999) === 'Taurus Amulet' && names('pvp', 0, 0.099) === 'Aries Amulet' && names('pvp', 0, 0.1) === ''
+          && A.treasure('npc', 10, () => 0.59, 10).length === 3 && A.treasure('npc', 10, () => 0.65, 10).length === 3 && A.treasure('npc', 10, () => 0.67, 10).length === 1
           && names('npc', 7, 0.04) === names('npc', 7, 0) && /Justice Medal/.test(names('npc', 7, 0.049)) && !/Justice Medal/.test(names('npc', 7, 0.05)) && !/Justice Medal|Nation Medal/.test(names('npc', 6, 0)),
           'each item drops at its own chance from the table, raised by the treasure bonus');
         // Only a won battle that killed at least a tenth of the place's full troops: the waves that wear down a city
@@ -5903,9 +5908,9 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           && /Jackpot: 250,001 food, lumber, stone, iron or gold 5% 250,000 food, lumber, stone, iron or gold 20% 200,000 food, lumber, stone, iron or gold 25% .* On average 175,000/.test(plain(block('Taurus Amulet')))
           && /Ultimate Guidelines/.test(block('Pisces Amulet')) && ['Troop Banners', 'Resources', 'Speed Ups', 'Hero Items', 'General Items', 'Support Items'].every(t => block('Aries Amulet').includes(t))
           && /Wheel of Fortune/.test(amu) && /Libra Amulet|Scorpius Amulet|Sagittarius Amulet|Capricorn Amulet/.test(amu)
-          && rowOf('Valleys', 'Aquarius Amulet') === '10% 20% 30% 40% 50% 60% 70% 80% 90% 100%' && rowOf('Barbarian cities', 'Taurus Amulet') === '— — — — 5% 10% 15% 20% 25% 30%'
+          && rowOf('Valleys', 'Aquarius Amulet') === '10% 20% 30% 40% 50% 60% 70% 80% 90% 100%' && rowOf('Barbarian cities', 'Taurus Amulet') === '12% 24% 36% 47% 58% 68% 79% 88% 98% 100%'
           && rowOf('Valleys', 'Cross Medal') === '5% 10% — — — — — — — —',
-          `the Drop Table lists every amulet's prizes (${names.length} amulets, and the shared Wheel of Fortune), with valley amulets at 10% to 100% and the Taurus at 5% to 30%`);
+          `the Drop Table lists every amulet's prizes (${names.length} amulets, and the shared Wheel of Fortune), with valley amulets at 10% to 100% and the Taurus at 12% to 100% (every NPC level since 1.11.8)`);
         // ...also at /droptables; and the treasure achievements, each named with its bonus.
         const alias = await get('/droptables');
         ok(alias.status === 200 && alias.body.toString() === drops && !drops.includes('Boxes and helms')

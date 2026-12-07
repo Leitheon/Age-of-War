@@ -1119,7 +1119,13 @@ const DEFAULTS = {
     'player.box.gambling.6': { valley: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100], valleyTypes: ['forest', 'swamp'], oneOf: 'valleyAmulet' },    // Cancer Amulet
     'player.box.gambling.7': { valley: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100], valleyTypes: ['desert', 'grassland'], oneOf: 'valleyAmulet' }, // Leo Amulet
     'player.box.gambling.5': { valley: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100], valleyTypes: ['hill', 'swamp'], oneOf: 'valleyAmulet' },      // Gemini Amulet
-    'player.box.gambling.4': { npc: [0, 0, 0, 0, 5, 10, 15, 20, 25, 30] },                                     // Taurus Amulet: NPC cities 5+
+    // Taurus Amulet: NPC cities of every level (Fox, Dec 7 2026: "NPC city farming might need to be buffed, it should
+    // give more resources on average than valley farming"; "Farming NPC cities should on average be 50-75% better than
+    // valley"; 5% to 30% at NPC 5 to 10 before 1.11.8). The chances make a won NPC city's Taurus (175,000 on average)
+    // worth about 1.6 to 1.7 times the amulets of a valley of the same level (all seven kinds, flats too, on average;
+    // 1.46 to 1.57 times the six that give resources), level 10 at 100% a little under (1.57). The city's stores
+    // come on top.
+    'player.box.gambling.4': { npc: [12, 24, 36, 47, 58, 68, 79, 88, 98, 100] },
     'player.box.gambling.2': { npc: [0, 0, 0, 0, 5, 10, 15, 20, 25, 30] },                                     // Pisces Amulet: NPC cities 5+
   } },
   // Hero gear research in the Workshop, minutes of game time for levels 1-10. UNVERIFIED: the client has

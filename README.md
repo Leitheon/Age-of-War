@@ -649,6 +649,13 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Taurus Amulets from barbarian cities of every level** (1.11.8, Fox, Dec 7 2026: "NPC city farming might need to be
+  buffed, it should give more resources on average than valley farming"; "Farming NPC cities should on average be
+  50-75% better than valley"): 12%, 24%, 36%, 47%, 58%, 68%, 79%, 88%, 98% and 100% at NPC 1 to 10 (5% to 30% at NPC 5
+  to 10 before). A won barbarian city's Taurus (175,000 on average) is then worth 1.57 to 1.70 times the amulets of a
+  valley of the same level, on average over all seven kinds (1.46 to 1.57 times over the six that give resources;
+  level 10, at 100%, is the lowest), Coordinated Attacks or not (they halve both). The city's stores come on top: a
+  fresh one's are far more, and those of one the waves before emptied come back over an hour.
 - **The valley and amulet changes undone** (1.11.7, Fox, Dec 7 2026: "The players responded very negatively to the
   valley and amulet changes, let's revert those"): 1.11.5's are put back as they were in 1.11.4. Valleys find their
   medals, gear materials and amulets as often as before (the amulets 10% at level 1 to 100% at level 10), the Taurus
