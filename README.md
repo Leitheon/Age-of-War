@@ -648,6 +648,17 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Fox's amulet tables, and valleys find half as much** (1.11.5, Fox, Dec 7 2026: "I think we are giving out too
+  many resources"; "Halve the base drop rate of everything from valley farming. Double drop rate of Taurus amulet"):
+  each resource amulet has its own prize table (`rules.amulets[id].prizes`: a count and a chance each, the jackpot
+  first). Virgo, Cancer, Leo and Gemini 25,000 (50%), 50,000 (25%), 75,000 (20%) or the 100,000 jackpot (5%), on
+  average 45,000 (was 60,000); Aquarius 25,000 (40%), 50,000 (40%), 75,000 (14%) or 100,000 (4%) of food, lumber,
+  stone or iron, or the 100,000 gold jackpot (2%), on average 46,500 (was 60,000); Taurus 100,000 (40%), 150,000
+  (40%), 200,000 (14%) or 250,000 (5%), or the 250,000 gold jackpot (1%), on average 143,000 (was 175,000). Gold is
+  now only the jackpot (it was one prize in five). Every valley drop (medals, materials, amulets) is halved; the
+  Taurus Amulet drops twice as often (10% at NPC 5 to 60% at NPC 10). The Drop Table page (`/droptable`) has an
+  Amulets section: every amulet's prizes and chances (the Aries Amulet's six tables, each table's prizes and their
+  overall chance; Pisces; the shared Wheel of Fortune's tiers for Libra, Scorpius, Sagittarius and Capricorn).
 - **Fox's star table** (1.11.4, Fox, Dec 7 2026, his own chances for the 9th to the 15th stars): from 8 stars up
   each star's chance is set by gem kind and count (`rules.gear.starRates`): 4 Flawless 75, 70, 65, 60, 55, 55, 55%;
   3 Flawless 60, 55, 50, 45, 40, 40, 40%; 2 Flawless 45, 40, 35, 30, 25, 25, 25%; 1 Flawless 30, 25, 20, 15, 10, 10,

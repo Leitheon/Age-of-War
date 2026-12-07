@@ -1084,7 +1084,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       // The Wheel of Fortune's amulet picker is told what each amulet gives, for its tooltips (Fox, Dec 3 2026: "Tooltips
       // should function in the wheel of fortune menu so players can know which amulets give which resources").
       const tips = win.AOW_AMULET_TIPS || {}, own = Object.keys(G.rules.amulets || {});
-      ok(own.length > 0 && own.every(id => tips[id] === G.data.items[id]?.desc) && /100,000 food, or the 100,001 jackpot \(4%\)\. Found in battles won at lakes/.test(tips['player.box.gambling.8'] || '')
+      ok(own.length > 0 && own.every(id => tips[id] === G.data.items[id]?.desc) && /75,000 \(20%\) food, or the 100,000 food jackpot \(5%\)\. Found in battles won at lakes/.test(tips['player.box.gambling.8'] || '')
         && /lumber/.test(tips['player.box.gambling.6'] || '') && /stone/.test(tips['player.box.gambling.7'] || '') && /iron/.test(tips['player.box.gambling.5'] || ''),
         `welcome.js tells the Wheel of Fortune what each of the ${own.length} amulets with their own prizes gives, for its tooltips (Virgo: "${tips['player.box.gambling.8']}")`);
     }
@@ -1882,39 +1882,41 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         const kinds = b => [1, 2, 3, 4].map(k => b.filter(t => t.kind === k).length).join();
         let shapes = true; for (let i = 0; i < 100; i++){ const x = G.itemUse.spin(), y = G.itemUse.amuletSpin(G.rules.amulets['player.box.gambling.1']); shapes = shapes && kinds(x.board) === '1,3,4,16' && kinds(y.board) === '1,3,4,16' && x.board.includes(x.won) && y.board.includes(y.won); }
         ok(shapes, 'every wheel board has 1 grand prize, 3 middle, 4 corner and 16 other tiles, the prize won among them');
-        ok(v.r.ok === 1 && vb.length === 24 && vb.every(t => t.id === 'player.box.gambling.food' && (t.count % 20000 === 0 && t.count >= 20000 && t.count <= 100000 || t.count === 100001)) && vw?.id === 'player.box.gambling.food' && Math.abs(vPaid - vw.count) <= 5
-          && a.r.ok === 1 && ab.length === 24 && ab.every(t => /^player\.box\.gambling\.(food|wood|stone|iron|gold)$/.test(t.id) && t.count <= 100001) && new Set(ab.map(t => t.id)).size === 5
+        ok(v.r.ok === 1 && vb.length === 24 && vb.every(t => t.id === 'player.box.gambling.food' && [25000, 50000, 75000, 100000].includes(t.count)) && vw?.id === 'player.box.gambling.food' && Math.abs(vPaid - vw.count) <= 5
+          && a.r.ok === 1 && ab.length === 24 && ab.every(t => /^player\.box\.gambling\.(food|wood|stone|iron|gold)$/.test(t.id) && [25000, 50000, 75000, 100000].includes(t.count)) && new Set(ab.map(t => t.id)).size === 5
           && p2.r.ok === 1 && pb.every(t => GUIDE.includes(t.id) && t.count === 1) && GUIDE.includes(pw2?.id) && (me.items[pw2.id] || 0) === (p2.i0[pw2.id] || 0) + 1
-          && tb.every(t => [100000, 150000, 200000, 250000, 250001].includes(t.count)) && key === 0
-          && /20,000, 40,000, 60,000, 80,000 or 100,000 food, or the 100,001 jackpot \(4%\)\. Found in battles won at lakes and grasslands\./.test(G.data.items['player.box.gambling.8'].desc),
+          && tb.every(t => [100000, 150000, 200000, 250000].includes(t.count)) && key === 0
+          && /25,000 \(50%\), 50,000 \(25%\) or 75,000 \(20%\) food, or the 100,000 food jackpot \(5%\)\. Found in battles won at lakes and grasslands\./.test(G.data.items['player.box.gambling.8'].desc),
           `the Virgo, Aquarius, Taurus and Pisces Amulets spin their own prizes (Virgo: ${vw?.count} food; Pisces: ${pw2 && G.data.items[pw2.id]?.name}); the shared wheel never offers a Bronze Key`);
-        // Aquarius and Taurus, the amulets of any resource, give gold too (Fox, Nov 29 2026), paid to the city as the
-        // wheel's gold is. Aquarius has 25 prizes for 24 tiles: the board shows the one won and 23 of the others.
-        const goldOf = id => { give(id, 1); const g0 = city.res.gold, out = G.itemUse.use(me, city, id, Date.now(), () => 0.999); return { out, paid: Math.round(city.res.gold - g0) }; };
+        // Aquarius and Taurus, the amulets of any resource, pay gold only as their jackpot, 1 in 50 and 1 in 100 (100,000
+        // and 250,000 gold; Fox, Dec 7 2026), to the city as the wheel's gold is; their other prizes are food, lumber, stone or iron.
+        // (The jackpot is first in the table, so a spin of 0.001 wins it.)
+        const goldOf = id => { give(id, 1); const g0 = city.res.gold, out = G.itemUse.use(me, city, id, Date.now(), () => 0.001); return { out, paid: Math.round(city.res.gold - g0) }; };
         const aq = goldOf('player.box.gambling.1'), ta = goldOf('player.box.gambling.4');
-        let aqGold = 0, taGold = 0, onBoard = true;
-        for (let i = 0; i < 400; i++){
+        let aqGold = 0, taGold = 0, onBoard = true, goldJp = true;
+        for (let i = 0; i < 4000; i++){
           const x = G.itemUse.amuletSpin(G.rules.amulets['player.box.gambling.1']), y = G.itemUse.amuletSpin(G.rules.amulets['player.box.gambling.4']);
           aqGold += x.won.id === 'player.box.gambling.gold'; taGold += y.won.id === 'player.box.gambling.gold';
-          onBoard = onBoard && x.board.length === 24 && y.board.length === 24 && x.board.includes(x.won) && y.board.includes(y.won) && x.board.some(t => t.id === 'player.box.gambling.gold');
+          for (const s of [x, y]) goldJp = goldJp && (s.won.id === 'player.box.gambling.gold') === s.jackpot;
+          onBoard = onBoard && x.board.length === 24 && y.board.length === 24 && x.board.includes(x.won) && y.board.includes(y.won)
+            && x.board.some(t => t.id === 'player.box.gambling.gold' && t.kind === 1) && y.board.some(t => t.id === 'player.box.gambling.gold' && t.kind === 1);
         }
-        ok(aq.paid === 100001 && ta.paid === 250001 && aq.out.awards?.[0]?.id === 'player.box.gambling.gold' && onBoard && aqGold > 40 && aqGold < 130 && taGold > 40 && taGold < 130
-          && /of food, lumber, stone, iron or gold, or the 100,001 jackpot \(4%\)\. Found in battles won at valleys/.test(G.data.items['player.box.gambling.1'].desc) && /250,000 of food, lumber, stone, iron or gold, or the 250,001 jackpot \(5%\)/.test(G.data.items['player.box.gambling.4'].desc),
-          `the Aquarius and Taurus Amulets can give gold, paid to the city (${aq.paid.toLocaleString('en-US')} and ${ta.paid.toLocaleString('en-US')} on their top tiles; gold won ${aqGold} and ${taGold} times in 400 spins, about a fifth); every board 24 tiles with the prize won on it`);
-        // Each resource amulet has a jackpot, 1 above its top amount, at half the top amount's chance (100,000 and 100,001
-        // at 10% each), in the top place; only it offers a gift link (Fox, Dec 4 2026: "add a jackpot to each resource
-        // amulet that is only 1 resource higher, but has a 50% less chance than current. I feel like 1/2 the jackpot
-        // popups would be good").
+        ok(aq.paid === 100000 && ta.paid === 250000 && aq.out.awards?.[0]?.id === 'player.box.gambling.gold' && aq.out.jackpot === true && onBoard && goldJp && aqGold > 50 && aqGold < 115 && taGold > 15 && taGold < 75
+          && /25,000 \(40%\), 50,000 \(40%\), 75,000 \(14%\) or 100,000 \(4%\) of food, lumber, stone or iron, or the 100,000 gold jackpot \(2%\)\. Found in battles won at valleys/.test(G.data.items['player.box.gambling.1'].desc)
+          && /100,000 \(40%\), 150,000 \(40%\), 200,000 \(14%\) or 250,000 \(5%\) of food, lumber, stone or iron, or the 250,000 gold jackpot \(1%\)\. Found in battles won at NPC cities of level 5 and higher/.test(G.data.items['player.box.gambling.4'].desc),
+          `the Aquarius and Taurus Amulets pay gold only as their jackpot (${aq.paid.toLocaleString('en-US')} and ${ta.paid.toLocaleString('en-US')}, to the city; won ${aqGold} and ${taGold} times in 4,000 spins, about 1 in 50 and 1 in 100), in the top place of every board`);
+        // A resource amulet's prize table (Fox, Dec 7 2026): Virgo, Cancer, Leo and Gemini 25,000 (50%), 50,000 (25%),
+        // 75,000 (20%) or the 100,000 jackpot (5%), in the top place; only the jackpot offers a gift link.
         { const V = G.rules.amulets['player.box.gambling.8'], N = 4000, n = {}; let jpTop = true, jpFlag = 0;
-          for (let i = 0; i < N; i++){ const s = G.itemUse.amuletSpin(V); n[s.won.count] = (n[s.won.count] || 0) + 1; if (s.won.count === 100001){ jpTop = jpTop && s.won.kind === 1 && s.jackpot === true; jpFlag++; } else jpTop = jpTop && s.won.kind !== 1 && s.jackpot === false; }
+          for (let i = 0; i < N; i++){ const s = G.itemUse.amuletSpin(V); n[s.won.count] = (n[s.won.count] || 0) + 1; if (s.jackpot){ jpTop = jpTop && s.won.kind === 1 && s.won.count === 100000; jpFlag++; } else jpTop = jpTop && s.won.kind !== 1 && s.jackpot === false && s.won.count < 100000; }
           const near = (k, pct) => Math.abs((n[k] || 0) / N * 100 - pct) < 2.5;
           const links = () => Object.values(G.giftLinks.db).filter(x => x.playerId === me.id && x.kind === 'wheel').length;
           const l0 = links(); give('player.box.gambling.8', 2);
-          const hit = G.itemUse.use(me, city, 'player.box.gambling.8', Date.now(), () => 0.99), l1 = links();
-          const near100k = G.itemUse.use(me, city, 'player.box.gambling.8', Date.now(), () => 0.85), l2 = links();
-          ok(near(20000, 20) && near(80000, 20) && near(100000, 16) && near(100001, 4) && jpTop && hit.awards?.[0]?.count === 100001 && hit.jackpot === true && l1 === l0 + 1
-            && near100k.awards?.[0]?.count === 100000 && !near100k.jackpot && l2 === l1,
-            `a resource amulet's 100,001 jackpot comes up about 1 in 25 (${((n[100001] || 0) / N * 100).toFixed(1)}%: 60% fewer gift links than 1 in 10, Fox, Dec 7 2026), 100,000 about 16% (${((n[100000] || 0) / N * 100).toFixed(1)}%), the rest about 1 in 5; the jackpot holds the top place and only it offers a gift link`); }
+          const hit = G.itemUse.use(me, city, 'player.box.gambling.8', Date.now(), () => 0.01), l1 = links();
+          const plain = G.itemUse.use(me, city, 'player.box.gambling.8', Date.now(), () => 0.6), l2 = links();
+          ok(near(25000, 50) && near(50000, 25) && near(75000, 20) && near(100000, 5) && jpTop && hit.awards?.[0]?.count === 100000 && hit.jackpot === true && l1 === l0 + 1
+            && plain.awards?.[0]?.count === 25000 && !plain.jackpot && l2 === l1,
+            `a resource amulet pays 25,000 about half the time (${((n[25000] || 0) / N * 100).toFixed(1)}%), 50,000 a quarter (${((n[50000] || 0) / N * 100).toFixed(1)}%), 75,000 a fifth (${((n[75000] || 0) / N * 100).toFixed(1)}%) and the 100,000 jackpot 1 in 20 (${((n[100000] || 0) / N * 100).toFixed(1)}%); the jackpot holds the top place and only it offers a gift link`); }
       }
       {
         // The Pisces Amulet by weight (Fox, Nov 30 2026: "Beginner guidelines most of the time. 8/10, Primary guidelines
@@ -2536,33 +2538,38 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           && pvp === want(['Aries Amulet', 'Adv City Teleporter', 'War Teleporter', 'Stygandr’s Tools of the Destroyer']),
           `the drop table: NPC 1 ${n1}; NPC 10 ${n10}; valley 1 ${v1}; valley 10 ${v10}; Historic 14 ${h14}; lords ${pvp}`);
         // The chances themselves: at NPC 10 a roll of 0.55 finds only what has more than 55% (Delicate gem and, since
-        // Fox doubled it on Dec 3 2026, The Lost Armor Script, 60%); the achievements' treasure bonus raises them.
+        // Fox doubled it on Dec 3 2026, The Lost Armor Script, and since Dec 7 2026 the Taurus Amulet, 60%); the
+        // achievements' treasure bonus raises them.
         // Amulets only from their own kinds of valley (Fox, Nov 29 2026), those of the resources it gives (Dec 3 2026):
         // Virgo (food) lakes and grasslands, Cancer (lumber) forests and swamps, Leo (stone) deserts and grasslands,
         // Gemini (iron) hills and swamps, a Grassland's or Swamp's two one at a time; Aquarius any valley, alongside;
         // Taurus and Pisces NPC cities 5 and up.
-        const AMU = id => /Amulet/.test(G.items.name(id));
+        const AMU = id => /Amulet/.test(G.items.name(id)), AMUN = n => /Amulet/.test(n);
         // (every roll 0, so all that can turn up does; the pick among a oneOf's finds, the last roll, x)
         const at = (v, lv = 10, x = 0) => { let calls = 0; A.treasure('valley', lv, () => (calls++, 0), 0, v); let i = 0;
           return A.treasure('valley', lv, () => (++i < calls ? 0 : x), 0, v).filter(f => AMU(f.id)).map(f => G.items.name(f.id)).sort().join(', '); };
         // (a Grassland or Swamp: both roll, one is kept, the last roll picking which)
         const pickLow = v => at(v, 10, 0), pickHigh = v => at(v, 10, 0.99), seen = { grassland: new Set(), swamp: new Set() };
-        for (const v of ['grassland', 'swamp']) for (let n = 0; n < 200; n++) seen[v].add(A.treasure('valley', 10, Math.random, 0, v).filter(f => AMU(f.id) && f.id !== 'player.box.gambling.1').map(f => G.items.name(f.id)).join('+'));
+        for (const v of ['grassland', 'swamp']) for (let n = 0; n < 200; n++) seen[v].add(A.treasure('valley', 10, Math.random, 0, v).filter(f => AMU(f.id) && f.id !== 'player.box.gambling.1').map(f => G.items.name(f.id)).join('+') || 'none');
         ok(at('lake') === 'Aquarius Amulet, Virgo Amulet' && at('forest') === 'Aquarius Amulet, Cancer Amulet' && at('desert') === 'Aquarius Amulet, Leo Amulet' && at('hill') === 'Aquarius Amulet, Gemini Amulet' && at('flat') === 'Aquarius Amulet'
           && [pickLow('grassland'), pickHigh('grassland')].sort().join(' / ') === 'Aquarius Amulet, Leo Amulet / Aquarius Amulet, Virgo Amulet'
           && [pickLow('swamp'), pickHigh('swamp')].sort().join(' / ') === 'Aquarius Amulet, Cancer Amulet / Aquarius Amulet, Gemini Amulet'
-          && [...seen.grassland].sort().join(',') === 'Leo Amulet,Virgo Amulet' && [...seen.swamp].sort().join(',') === 'Cancer Amulet,Gemini Amulet',
+          // (since Dec 7 2026 a level 10 valley's amulets are 50%, so some wins find none)
+          && [...seen.grassland].sort().join(',') === 'Leo Amulet,Virgo Amulet,none' && [...seen.swamp].sort().join(',') === 'Cancer Amulet,Gemini Amulet,none',
           `a Grassland drops a Virgo (food) or a Leo (stone) Amulet and a Swamp a Cancer (lumber) or a Gemini (iron), one at a time, with an Aquarius alongside; a Lake drops Virgo (Fox, Dec 3 2026)`);
         ok(at('lake') === 'Aquarius Amulet, Virgo Amulet' && at('forest') === 'Aquarius Amulet, Cancer Amulet'
           && at('desert') === 'Aquarius Amulet, Leo Amulet' && at('hill') === 'Aquarius Amulet, Gemini Amulet' && at('flat') === 'Aquarius Amulet'
-          && A.treasure('valley', 1, () => 0.099, 0, 'hill').filter(f => AMU(f.id)).length === 2 && A.treasure('valley', 1, () => 0.1, 0, 'hill').filter(f => AMU(f.id)).length === 0
-          && !A.treasure('npc', 4, () => 0).some(f => AMU(f.id)) && A.treasure('npc', 5, () => 0.049).filter(f => AMU(f.id)).length === 2 && A.treasure('npc', 5, () => 0.05).filter(f => AMU(f.id)).length === 0,
-          'amulets drop from their own kinds of valley (10% at level 1 to 100% at 10), Taurus and Pisces from NPC cities 5-10 (5% to 30%)');
+          && A.treasure('valley', 1, () => 0.049, 0, 'hill').filter(f => AMU(f.id)).length === 2 && A.treasure('valley', 1, () => 0.05, 0, 'hill').filter(f => AMU(f.id)).length === 0
+          && A.treasure('valley', 10, () => 0.499, 0, 'hill').filter(f => AMU(f.id)).length === 2 && A.treasure('valley', 10, () => 0.5, 0, 'hill').filter(f => AMU(f.id)).length === 0
+          && !A.treasure('npc', 4, () => 0).some(f => AMU(f.id)) && A.treasure('npc', 5, () => 0.049).filter(f => AMU(f.id)).length === 2
+          && names('npc', 5, 0.05).split(', ').filter(AMUN).join() === 'Taurus Amulet' && names('npc', 5, 0.099).split(', ').filter(AMUN).join() === 'Taurus Amulet' && A.treasure('npc', 5, () => 0.1).filter(f => AMU(f.id)).length === 0
+          && names('npc', 10, 0.599).split(', ').filter(AMUN).join() === 'Taurus Amulet' && !A.treasure('npc', 10, () => 0.6).some(f => AMU(f.id)),
+          'amulets drop from their own kinds of valley (5% at level 1 to 50% at 10: halved, Fox, Dec 7 2026), Taurus from NPC cities 5-10 (10% to 60%: doubled) and Pisces (5% to 30%)');
         // Coordinated Attacks (automation) find half as much: each thing found is kept half the time (Fox, Nov 29 2026).
         { const many = Array.from({ length: 4000 }, () => ({ id: 'player.box.gambling.1', n: 1 })), kept = A.autoShare({ auto: {} }, many).length, own = A.autoShare({}, many).length;
           ok(kept > 1800 && kept < 2200 && own === 4000, `a Coordinated Attack keeps about half of what it finds (${kept} of 4,000), a lord's own attack all of it`); }
-        ok(names('npc', 10, 0.55) === 'Delicate gem, The Lost Armor Script' && names('npc', 10, 0.999) === '' && names('pvp', 0, 0.099) === 'Aries Amulet' && names('pvp', 0, 0.1) === ''
-          && A.treasure('npc', 10, () => 0.59, 10).length === 2 && A.treasure('npc', 10, () => 0.65, 10).length === 2 && A.treasure('npc', 10, () => 0.67, 10).length === 0
+        ok(names('npc', 10, 0.55) === 'Delicate gem, Taurus Amulet, The Lost Armor Script' && names('npc', 10, 0.999) === '' && names('pvp', 0, 0.099) === 'Aries Amulet' && names('pvp', 0, 0.1) === ''
+          && A.treasure('npc', 10, () => 0.59, 10).length === 3 && A.treasure('npc', 10, () => 0.65, 10).length === 3 && A.treasure('npc', 10, () => 0.67, 10).length === 0
           && names('npc', 7, 0.04) === names('npc', 7, 0) && /Justice Medal/.test(names('npc', 7, 0.049)) && !/Justice Medal/.test(names('npc', 7, 0.05)) && !/Justice Medal|Nation Medal/.test(names('npc', 6, 0)),
           'each item drops at its own chance from the table, raised by the treasure bonus');
         // Only a won battle that killed at least a tenth of the place's full troops: the waves that wear down a city
@@ -5527,6 +5534,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         // and should not be able to be instantly finished. Similar to how troop ques can only be sped up by Napolian's
         // Diary and can't be instantly finished."): no free finish under 5 minutes, no coins, gold or Guidelines. The
         // web client's speed-up window offers neither Free nor Pay with Gold for them.
+        // (the city's gold, give or take what its taxes bring in meanwhile: it was a flake, 2,000,001.12)
         for (const x of cities) x.res.gold = 0; city.res.gold = 2e6;
         pb.coins = 1000; G.items.add(pb, 'consume.2.a', 2); G.items.add(pb, 'player.fort.1.c', 2); G.items.add(pb, 'player.troop.1.b', 2);
         const had = id => pb.items[id] || 0, h0 = { g: had('consume.2.a'), n: had('player.fort.1.c'), d: had('player.troop.1.b') };
@@ -5544,7 +5552,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         const welcome = String((await get('/welcome')).body);
         const checks = { fNo: fNo.every(r => r?.ok < 0 && /only be sped up with Archimedes' Note/.test(r.errorMsg)), note: note?.ok === 1 && Math.abs(cut - 0.7) < 0.01, again: again?.ok < 0 && /already sped up this batch/.test(again.errorMsg),
           tNo: tNo.every(r => r?.ok < 0 && /only be sped up with Napoleon's Diary/.test(r.errorMsg)), diary: diary?.ok === 1 && diary2?.ok < 0 && /already sped up this batch/.test(diary2.errorMsg),
-          spent: had('player.fort.1.c') === h0.n - 1 && had('player.troop.1.b') === h0.d - 1 && had('consume.2.a') === h0.g && pb.coins === 1000 && Math.floor(city.res.gold) === 2e6 && fq.includes(it),
+          spent: had('player.fort.1.c') === h0.n - 1 && had('player.troop.1.b') === h0.d - 1 && had('consume.2.a') === h0.g && pb.coins === 1000 && Math.abs(city.res.gold - 2e6) < 100 && fq.includes(it),
           client: /window\.AOW_FREE_SPEED_OFF=\["troop","fort"\]/.test(welcome) && /window\.AOW_GOLD_FINISH_OFF=\["troop","fort"\]/.test(welcome) };
         const bad = Object.keys(checks).filter(k => !checks[k]);
         if (!checks.spent) bad.push(JSON.stringify({ notes: [had('player.fort.1.c'), h0.n - 1], diaries: [had('player.troop.1.b'), h0.d - 1], guidelines: [had('consume.2.a'), h0.g], coins: pb.coins, gold: city.res.gold, queued: fq.includes(it) }));
@@ -5888,6 +5896,23 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         // (sorted by ID too, each card showing it: Fox, Dec 2 2026)
         && html.includes('data-sort="id">ID</button>') && html.includes("sortKey==='id' ? a.id-b.id") && html.includes('class="hid">#'),
         `the Heroes page (sorts by name, ID or a stat; ${heroes.length} heroes, ${states.filter(k => k === 'barb').length} in barbarian cities, none placed), the NPCs page and the Drop Table from this server's data`);
+      {
+        // The Drop Table's Amulets: every amulet's prizes and chances, from rules.amulets (Fox, Dec 7 2026: "Add all the
+        // drop table information for every amulet type and table to the droptable webpage"), and the valley amulets
+        // halved and the Taurus doubled in its tables.
+        const amu = drops.slice(drops.indexOf('<h2>Amulets</h2>')), block = name => { const i = amu.indexOf(`<h3>${name}</h3>`); return i < 0 ? '' : amu.slice(i, amu.indexOf('<div class="amu">', i + 1) > 0 ? amu.indexOf('<div class="amu">', i + 1) : undefined); };
+        const plain = x => x.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+        const rowOf = (sec, n) => { const t = drops.slice(drops.indexOf(sec)); return [...((t.match(new RegExp(`<tr><td>${n}</td>(.*?)</tr>`)) || [])[1] || '').matchAll(/<td>([^<]*)<\/td>/g)].map(m => m[1]).join(' '); };
+        const names = ['Virgo Amulet', 'Cancer Amulet', 'Leo Amulet', 'Gemini Amulet', 'Aquarius Amulet', 'Taurus Amulet', 'Pisces Amulet', 'Aries Amulet'];
+        ok(drops.includes('<h2>Amulets</h2>') && names.every(n => block(n))
+          && /Jackpot: 100,000 food 5% 75,000 food 20% 50,000 food 25% 25,000 food 50% On average 45,000/.test(plain(block('Virgo Amulet')))
+          && /Jackpot: 100,000 gold 2% 100,000 food, lumber, stone or iron 4% 75,000 food, lumber, stone or iron 14% 50,000 food, lumber, stone or iron 40% 25,000 food, lumber, stone or iron 40%/.test(plain(block('Aquarius Amulet')))
+          && /Jackpot: 250,000 gold 1% 250,000 food, lumber, stone or iron 5% 200,000 food, lumber, stone or iron 14% 150,000 food, lumber, stone or iron 40% 100,000 food, lumber, stone or iron 40%/.test(plain(block('Taurus Amulet')))
+          && /Ultimate Guidelines/.test(block('Pisces Amulet')) && ['Troop Banners', 'Resources', 'Speed Ups', 'Hero Items', 'General Items', 'Support Items'].every(t => block('Aries Amulet').includes(t))
+          && /Wheel of Fortune/.test(amu) && /Libra Amulet|Scorpius Amulet|Sagittarius Amulet|Capricorn Amulet/.test(amu)
+          && rowOf('Valleys', 'Aquarius Amulet') === '5% 10% 15% 20% 25% 30% 35% 40% 45% 50%' && rowOf('Barbarian cities', 'Taurus Amulet') === '— — — — 10% 20% 30% 40% 50% 60%',
+          `the Drop Table lists every amulet's prizes (${names.length} amulets, and the shared Wheel of Fortune), with valley amulets at 5% to 50% and the Taurus at 10% to 60%`);
+      }
       {
         // The Battle Calculator page (Fox, Dec 3 2026: "the calculator webpage", linked in the game's banner with the
         // Heroes and Drop Table pages): the game's own calculator for anyone, POST /calc.json; and the game window's

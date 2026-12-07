@@ -96,7 +96,60 @@ module.exports = game => {
       const body = rows.map(([id, cs]) => `<tr><td>${esc(game.items.name(id))}</td>${cs.map(c => `<td>${c ? c + '%' : '—'}</td>`).join('')}</tr>`).join('');
       return `<div class="sec-head"><h2>${title}</h2><span class="bar"></span></div><div class="tblwrap"><table><thead><tr><th>Item</th>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
     }).join('');
-    return { body: fill(template('droptable.html'), { MIN_KILL: `${Math.round((cfg.minKillShare ?? 0) * 100)}%`, TABLES: tables }), type: HTML };
+    return { body: fill(template('droptable.html'), { MIN_KILL: `${Math.round((cfg.minKillShare ?? 0) * 100)}%`, TABLES: tables, NOTES: dropNotes(cfg), AMULETS: amuletTables() }), type: HTML };
+  };
+  // (who finds less or more: Coordinated Attacks, the treasure achievements; and which valleys drop which amulet)
+  const dropNotes = cfg => {
+    const share = R().automation?.dropShare, kinds = { lake: 'lakes', grassland: 'grasslands', swamp: 'swamps', forest: 'forests', desert: 'deserts', hill: 'hills', flat: 'flats' };
+    const where = Object.entries(cfg.items || {}).filter(([, t]) => Array.isArray(t.valleyTypes)).map(([id, t]) => `<b>${esc(game.items.name(id))}</b> at ${t.valleyTypes.map(k => kinds[k] || k).join(' and ')}`);
+    const groups = [...new Set(Object.values(cfg.items || {}).map(t => t.oneOf).filter(Boolean))];
+    return `<p class="sec-sub">${share != null && share < 1 ? `Coordinated Attacks find ${Math.round(share * 100)}% of these chances. ` : ''}The treasure achievements raise them all.${where.length ? ` Valley amulets: ${where.join(', ')}${groups.length ? '; a battle keeps one of them at most' : ''}.` : ''}</p>`;
+  };
+  // Every amulet's prizes (rules.amulets; Fox, Dec 7 2026: "Add all the drop table information for every amulet type and
+  // table to the droptable webpage"): a resource amulet's prize table with its chances and average, the Pisces Amulet's
+  // weights, the Aries Amulet's tables and their prizes, and the shared Wheel of Fortune for any other amulet.
+  const amuletTables = () => {
+    const items = game.data.items || {}, A = R().amulets || {}, RESN = { food: 'food', wood: 'lumber', stone: 'stone', iron: 'iron', gold: 'gold' };
+    const n = v => Number(v).toLocaleString('en-US'), pc = v => `${v >= 10 ? Math.round(v * 10) / 10 : v >= 1 ? Math.round(v * 10) / 10 : Math.round(v * 100) / 100}%`;
+    const list = rs => rs.length < 2 ? rs.join('') : `${rs.slice(0, -1).join(', ')} or ${rs.at(-1)}`;
+    const name = id => /^player\.box\.gambling\.(food|wood|stone|iron|gold)$/.test(id) ? RESN[id.split('.').pop()][0].toUpperCase() + RESN[id.split('.').pop()].slice(1) : game.items.name(id);
+    const table = (heads, rows, cls = '') => `<div class="tblwrap"><table${cls ? ` class="${cls}"` : ''}><thead><tr>${heads.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    const found = id => { const t = (R().battleDrops?.items || {})[id]; if (!t) return ''; const out = [];
+      const first = row => Array.isArray(row) ? row.findIndex(x => x > 0) + 1 : 0;
+      const kinds = { lake: 'lakes', grassland: 'grasslands', swamp: 'swamps', forest: 'forests', desert: 'deserts', hill: 'hills', flat: 'flats' };
+      if (t.valley) out.push(`${Array.isArray(t.valleyTypes) ? t.valleyTypes.map(k => kinds[k] || k).join(' and ') : 'valleys'}${first(t.valley) > 1 ? ` of level ${first(t.valley)} and up` : ''}`); if (t.npc) out.push(`barbarian cities${first(t.npc) > 1 ? ` of level ${first(t.npc)} and up` : ''}`);
+      if (t.historic) out.push('Historic Cities'); if (t.pvp) out.push("lords' cities"); return out.length ? `Found in battles won at ${out.join(' and ')} (the tables above).` : ''; };
+    const blocks = Object.entries(A).filter(([id]) => items[id]).map(([id, a]) => {
+      let body = '';
+      if (a.res && Array.isArray(a.prizes)){
+        const ps = a.prizes.filter(x => Number(x.count) > 0 && Number(x.pct) > 0), tot = ps.reduce((s2, x) => s2 + Number(x.pct), 0);
+        const avg = ps.reduce((s2, x) => s2 + Number(x.count) * Number(x.pct), 0) / (tot || 1);
+        body = table(['Prize', 'Chance'], ps.slice().sort((x, y) => (y.jackpot ? 1 : 0) - (x.jackpot ? 1 : 0) || y.count - x.count)
+          .map(x => [`${x.jackpot ? '<b>Jackpot:</b> ' : ''}${n(x.count)} ${esc(list((x.res ? [].concat(x.res) : a.res).map(r => RESN[r])))}`, pc(Number(x.pct) / tot * 100)]))
+          + `<p class="sec-sub">On average ${n(Math.round(avg))} resources. ${a.res.length > 1 ? 'A prize of several resources is one of them, each as likely. ' : ''}Only the jackpot offers a gift link.</p>`;
+      } else if (a.res && Array.isArray(a.amounts)){
+        body = table(['Prize', 'Chance'], a.amounts.map(v => [`${n(v)} ${esc(list(a.res.map(r => RESN[r])))}`, pc(100 / a.amounts.length)]));
+      } else if (Array.isArray(a.items)){
+        const W = Array.isArray(a.weights) ? a.weights : null, rows = a.items.map((x, i) => [x, W ? Math.max(0, Number(W[i]) || 0) : 1]).filter(([x, w]) => items[x] && w > 0), tot = rows.reduce((s2, [, w]) => s2 + w, 0);
+        body = table(['Prize', 'Chance'], rows.map(([x, w]) => [esc(game.items.name(x)), pc(w / tot * 100)]));
+      } else if (Array.isArray(a.tables)){
+        const odds = game.itemUse.tableOdds(a);
+        body = `<p class="sec-sub">One of ${odds.length} tables, then one of its prizes.</p>` + table(['Table', 'Chance'], odds.map(t => [esc(t.name), pc(t.pct)]))
+          + odds.map(t => `<h3 class="amu-sub">${esc(t.name)} <span class="muted">(${pc(t.pct)})</span></h3>` + table(['Prize', 'In this table', 'Overall'],
+            t.prizes.slice().sort((x, y) => y.pct - x.pct).map(x => [`${x.count > 1 ? n(x.count) + ' ' : ''}${esc(name(x.id))}`, pc(x.pct), pc(x.pct * t.pct / 100)]))).join('');
+      }
+      return `<div class="amu"><h3>${esc(game.items.name(id))}</h3>${found(id) ? `<p class="sec-sub">${found(id)}</p>` : ''}${body}</div>`;
+    });
+    // the shared Wheel of Fortune: any other amulet
+    const others = Object.keys(items).filter(id => /^player\.box\.gambling\.\d+$/.test(id) && !A[id]).map(id => game.items.name(id));
+    if (others.length && game.itemUse.wheelPool){
+      const TIERS = [[1, 'Grand prize', 2], [2, 'Second', 8], [3, 'Third', 30], [4, 'Fourth', 60]];
+      const rows = TIERS.map(([t, label, odds]) => { const pool = game.itemUse.wheelPool(t), seen = new Map();
+        for (const [x, lo, hi] of pool){ const k = `${x}|${lo}|${hi}`; if (!seen.has(k)) seen.set(k, `${lo === hi ? (lo > 1 ? n(lo) + ' ' : '') : `${n(lo)}-${n(hi)} `}${esc(name(x))}`); }
+        return [`${label} <span class="muted">(${odds}%)</span>`, [...seen.values()].join(', ')]; });
+      blocks.push(`<div class="amu"><h3>Wheel of Fortune</h3><p class="sec-sub">${esc(others.join(', '))} spin the shared wheel: a tier by its chance, then one of the prizes on the board from that tier, each as likely.</p>${table(['Tier', 'Prizes'], rows, 'wl')}</div>`);
+    }
+    return blocks.length ? `<div class="sec-head"><h2>Amulets</h2><span class="bar"></span></div><p class="sec-sub">What each amulet gives when opened.</p>${blocks.join('')}` : '';
   };
 
   // A battle or scout report a lord shared by its link (reports.js: share ids). Only what the report itself says,

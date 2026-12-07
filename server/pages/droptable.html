@@ -208,6 +208,10 @@
 
   tr.hi td{color:var(--gold-bright); font-weight:600}
 
+  .amu{margin:18px 0 26px}
+  .amu h3{margin:0 0 6px;font-size:18px}
+  .amu h3.amu-sub{font-size:15px;margin:14px 0 6px}
+  table.wl td{text-align:left;vertical-align:top}
   .muted{color:var(--muted)}
 
 
@@ -249,6 +253,8 @@
   <section class="panel on">
     <p class="sec-sub">A battle drops treasure only when the attacker wins and kills at least <b>{{MIN_KILL}}</b> of the place's troops. Each item is rolled on its own, so one battle can turn up several. The numbers are each item's chance in percent.</p>
     {{TABLES}}
+    {{NOTES}}
+    {{AMULETS}}
   </section>
 
   <footer><p>Age of War · Drop table.</p></footer>
