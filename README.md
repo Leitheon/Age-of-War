@@ -648,6 +648,14 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Fox's star table** (1.11.4, Fox, Dec 7 2026, his own chances for the 9th to the 15th stars): from 8 stars up
+  each star's chance is set by gem kind and count (`rules.gear.starRates`): 4 Flawless 75, 70, 65, 60, 55, 55, 55%;
+  3 Flawless 60, 55, 50, 45, 40, 40, 40%; 2 Flawless 45, 40, 35, 30, 25, 25, 25%; 1 Flawless 30, 25, 20, 15, 10, 10,
+  10%; 4 Delicate 55, 50, 45, 40, 35, 35, 35%; 3 Delicate 45, 40, 35, 30, 25, 25, 25%; 2 Delicate 35, 30, 25, 20, 15,
+  15, 15%; 1 Delicate 25, 20, 15, 10, 5, 5, 5%. Below the 9th star the chances are live's as before. It replaces the
+  33% boost from 11 stars (Nov 25) and 1.11.3's lift of the 10th and 11th; the star window shows the same
+  (patch-star-table.py). And gems come only from NPC cities (Fox: "are valleys dropping gems? only npc cities should
+  be dropping gems based on our drop table"): Delicate gems no longer drop at valleys (they did, 2% to 20% by level).
 - **Gear stars only get harder, and fewer amulet gift links** (1.11.3, Fox, Dec 7 2026: "Star system from 10-11 is 50%
   then 11-12 is a 66% then 60% from 13-15 why is 10-11 the lowest?"; "the resource amulets still produces too many
   Facebook links. Reduce them by 60%"): the 33% star boost starts at the 12th star, which left the 10th and 11th less

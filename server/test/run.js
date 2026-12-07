@@ -2232,13 +2232,14 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         ok(s11.ok === 1 && s11.enhancedstarlv === 11 && at11 === online.length && online.every(id => sent.some(x => x.to === id)) && sent.length === at11
           && /has raised level 10 Weaponry to 11 stars/.test(sent[0]?.data.msg) && sent[0]?.data.world === true && /11 stars/.test(news?.msg),
           `raising gear to 11 stars tells everyone online (${at11} lords) and the Newsboard: "${sent[0]?.data.msg}"; 6 stars says nothing`); }
-      { // Fox (Nov 25 2026): from 11 stars up the chance is 33% better than live's; (Dec 7 2026) the 10th and 11th are lifted
-        // so that a star is never likelier than the one before it (4 Flawless: 70, 70, 68, 66.5, 59.9 ...).
+      { // Fox (Dec 7 2026): his own table for the 9th to the 15th stars (rules.gear.starRates), by gem kind and count;
+        // below the 9th live's (base + 10 a Delicate, 15 a Flawless gem).
         const E = G.equipment, F = 'enhanced.star.2', D = 'enhanced.star.1';
-        const rates = [[10, F], [11, F], [12, F], [14, F], [11, D], [12, D]].map(([st, g]) => E.starRate(st, g, 4));
-        const curve = Array.from({ length: 15 }, (_, st) => E.starRate(st, F, 4)), down = curve.every((r, i) => i === 0 || r <= curve[i - 1]);
-        ok(rates.join() === '68,66.5,59.9,59.9,39.9,33.3' && E.starRate(9, F, 4) === 70 && E.starRate(8, F, 4) === 70 && down && E.starRate(0, F, 4) === 100 && E.starRate(12, D, 1) < 0,
-          `stars above 11 are 33% likelier: four Flawless gems give 11 -> 12 ${rates[1]}% (was 50), 12 -> 13 ${rates[2]}% (was 45); four Delicate ${rates[4]}% and ${rates[5]}% (were 30, 25); 9 -> 10 and 10 -> 11 ${E.starRate(9, F, 4)}% and ${rates[0]}% (were 60, 55), so the chances only fall: ${curve.slice(6).join(', ')}`); }
+        const row = (st, g) => [1, 2, 3, 4].map(n => E.starRate(st, g, n)).join(',');
+        const f4 = Array.from({ length: 15 }, (_, st) => E.starRate(st, F, 4)), d4 = Array.from({ length: 15 }, (_, st) => E.starRate(st, D, 4));
+        ok(row(8, D) === '25,35,45,55' && row(11, D) === '10,20,30,40' && row(14, D) === '5,15,25,35' && row(8, F) === '30,45,60,75' && row(11, F) === '15,30,45,60' && row(14, F) === '10,25,40,55'
+          && row(7, F) === '35,50,65,80' && row(0, F) === '70,85,100,100' && f4.every((r, i) => i === 0 || r <= f4[i - 1]) && d4.every((r, i) => i === 0 || r <= d4[i - 1]),
+          `the star chances are Fox's table from the 9th star (4 Flawless ${f4.slice(8).join(', ')}; 4 Delicate ${d4.slice(8).join(', ')}) and live's below it (4 Flawless ${f4.slice(4, 8).join(', ')})`); }
       { // Fox's tester Nap (Nov 25 2026): "mount has stars, that's not normal": the mount holds none, a save's are dropped, the star set skips it.
         const E = G.equipment, savedGear = me.gear; give('enhanced.star.2', 4);
         me.gear = {}; for (const t of E.types()) me.gear[t] = { lv: 10, star: 12 }; me.gear[3].star = 9;
@@ -2528,8 +2529,9 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         const n1 = names('npc', 1), n10 = names('npc', 10), v1 = names('valley', 1), v10 = names('valley', 10), h14 = names('historic', 14), h13 = names('historic', 13), pvp = names('pvp', 0);
         ok(n1 === want(['Cross Medal', 'Rose Medal', 'Delicate gem', 'Flawless gem'])
           && n10 === want(['Courage Medal', 'Wisdom Medal', 'Freedom Medal', 'Justice Medal', 'Nation Medal', 'Delicate gem', 'Flawless gem', 'The Lost Armor Script', "Michelangelo's Script", 'Taurus Amulet', 'Pisces Amulet'])
-          && v1 === want(['Cross Medal', 'Rose Medal', 'Iron Ore', 'Wood', 'Crude Gemstone', 'Fabric', 'Thoroughbred', 'Delicate gem', 'Aquarius Amulet'])
-          && v10 === want(['Courage Medal', 'Wisdom Medal', 'Freedom Medal', 'Iron Ore', 'Wood', 'Crude Gemstone', 'Fabric', 'Thoroughbred', 'Delicate gem', 'Aquarius Amulet'])
+          // (no gems at valleys: Fox, Dec 7 2026, "only npc cities should be dropping gems based on our drop table")
+          && v1 === want(['Cross Medal', 'Rose Medal', 'Iron Ore', 'Wood', 'Crude Gemstone', 'Fabric', 'Thoroughbred', 'Aquarius Amulet'])
+          && v10 === want(['Courage Medal', 'Wisdom Medal', 'Freedom Medal', 'Iron Ore', 'Wood', 'Crude Gemstone', 'Fabric', 'Thoroughbred', 'Aquarius Amulet'])
           && h14 === want(['Justice Medal', 'Nation Medal', 'The Lost Armor Script', "Michelangelo's Script"]) && h13 === names('historic', 12)
           && pvp === want(['Aries Amulet', 'Adv City Teleporter', 'War Teleporter', 'Stygandr’s Tools of the Destroyer']),
           `the drop table: NPC 1 ${n1}; NPC 10 ${n10}; valley 1 ${v1}; valley 10 ${v10}; Historic 14 ${h14}; lords ${pvp}`);
@@ -3447,7 +3449,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           && js.includes('t.jsx(c,{title:"Neutral",list:e.middle||[]})') && js.includes('v&&o&&t.jsx("div",{className:"al-bottom"+(C?"":" aow-subnote")')
           && js.includes('function aowRedReports(') && js.includes('aowRedReports()},[])')
           && js.includes('!m&&t.jsx("div",{className:"ws-stars"') && js.includes('aowGearUp&&t.jsxs("span",{className:"ws-sub aow-ws-up",children:[" · Researching Lv.",i+1," ",It(aowLeft)]})')
-          && js.includes('Q.world&&F("world",{ts:V,sys:!0,parts:FC(Q.msg).parts,kind:"system"})') && js.includes('Math.round(r*(e>=11?1.33:e===10?1.23636:e===9?1.16667:1)*10)/10') && js.includes('aowCmd:"equipmenttech.speedUpResearch"') && (js.match(/H\(aowCmd\|\|ic\[e\],/g) || []).length === 3 && js.includes('H("equipmenttech.cancelResearch",{castleId:e.castleId})') && js.includes('title:"Build time for one",children:["⏱ ",It(Number(ne.time))]') && js.includes('It(Number(k.conditionBean.time)*w)')
+          && js.includes('Q.world&&F("world",{ts:V,sys:!0,parts:FC(Q.msg).parts,kind:"system"})') && js.includes('const aowStarTable={d:{8:[25,35,45,55]') && js.includes('function X1(e,n,s){const T=aowStarTable[s?"f":"d"][e];') && js.includes('aowCmd:"equipmenttech.speedUpResearch"') && (js.match(/H\(aowCmd\|\|ic\[e\],/g) || []).length === 3 && js.includes('H("equipmenttech.cancelResearch",{castleId:e.castleId})') && js.includes('title:"Build time for one",children:["⏱ ",It(Number(ne.time))]') && js.includes('It(Number(k.conditionBean.time)*w)')
           && /\.mm-btn:has\(>\.mm-alarm\)::after\{[^}]*var\(--aow-report-red[^}]*animation:aow-report-flash/.test(fs.readFileSync(path.join(pub, 'assets', html.match(/index-aow[0-9a-f]+\.css/)[0]), 'utf8')),
           'the city panel\'s troop icons open the Barracks\' Disband window for their troop, and its troop counts are fitted to their cells; the alliance window\'s Military tab is War Reports, its Manage pages show their messages and Diplomacy lists Neutral alliances; the Reports scroll flashes red under attack; the Workshop shows no stars on the mount; the Walls window shows build times; a Workshop tile under research shows its time left, Speed Up and Cancel; announcements to everyone show in World chat too'); }
       // Fox's live capture of a Ring hero (Jessica): an On War book, then level-ups to 13 with 2,500 left over.
@@ -5545,6 +5547,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           spent: had('player.fort.1.c') === h0.n - 1 && had('player.troop.1.b') === h0.d - 1 && had('consume.2.a') === h0.g && pb.coins === 1000 && Math.floor(city.res.gold) === 2e6 && fq.includes(it),
           client: /window\.AOW_FREE_SPEED_OFF=\["troop","fort"\]/.test(welcome) && /window\.AOW_GOLD_FINISH_OFF=\["troop","fort"\]/.test(welcome) };
         const bad = Object.keys(checks).filter(k => !checks[k]);
+        if (!checks.spent) bad.push(JSON.stringify({ notes: [had('player.fort.1.c'), h0.n - 1], diaries: [had('player.troop.1.b'), h0.d - 1], guidelines: [had('consume.2.a'), h0.g], coins: pb.coins, gold: city.res.gold, queued: fq.includes(it) }));
         ok(!bad.length, `wall defenses take only Archimedes' Note ("${fNo[0]?.errorMsg}") and troops only Napoleon's Diary, 30% once a batch ("${again?.errorMsg}"); no free finish, coins, gold or Guidelines, and nothing else is spent${bad.length ? ': ' + bad.join(', ') + ' ' + JSON.stringify({ fNo: fNo.map(r => r?.errorMsg), tNo: tNo.map(r => r?.errorMsg), note: note?.errorMsg, cut, diary: diary?.errorMsg, diary2: diary2?.errorMsg }) : ''}`);
         fq.splice(0, fq.length); G.troops.queues(city)[pos] = []; delete city.buildings[pos];
       }

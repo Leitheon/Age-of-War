@@ -20,6 +20,7 @@ const ATTR = { 1: 'pol', 2: 'atk', 3: 'int' };                 // EquipmentTech.
 const STAR_POINTS = [0.4, 0.75, 1, 1.32, 1.74, 2.29, 3.03, 4, 5.28, 6.98, 9.21, 12.16, 16.05, 21.19, 27.98];
 const STAR_BASE_RATE = [55, 50, 45, 40, 35, 30, 25, 20, 10, 0, -5, -10, -15, -15, -15];
 const GEM_RATE = { 'enhanced.star.1': 10, 'enhanced.star.2': 15 };
+const GEM_KIND = { 'enhanced.star.1': 'delicate', 'enhanced.star.2': 'flawless' };   // (rules.gear.starRates)
 // Where a failed upgrade from star s leaves the gear (EquipStarWin's help text).
 const STAR_FAIL_TO = [0, 0, 0, 1, 2, 3, 4, 5, 0, 0, 0, 0, 0, 0, 0];
 const MAX_STAR = 15;
@@ -93,13 +94,16 @@ class EquipmentLogic {
 
   // ---------- stars ----------
   starRate(star, gemId, count){
+    // (rules.gear.starRates: Fox's own table for the stars it names, by gem kind and how many)
+    const t = this.g.rules.gear?.starRates?.[GEM_KIND[gemId]]?.[star];
+    if (Array.isArray(t) && t.length) return Math.min(100, Math.max(0, Number(t[Math.max(1, Math.min(t.length, count)) - 1]) || 0));
     const raw = STAR_BASE_RATE[star] + count * GEM_RATE[gemId], b = this.g.rules.gear?.starBoost;
     const f = !b ? 1 : b.factors?.[star] != null ? Number(b.factors[star]) || 1 : star >= (b.fromStar ?? 11) ? Number(b.factor) || 1 : 1;
     return Math.min(100, Math.round(raw * f * 10) / 10);
   }
-  // Up to four gems of one kind; success = base rate for the current star + 10% (Delicate) or 15% (Flawless) a gem,
-  // times rules.gear.starBoost.factor from its fromStar up, or its factors[star] for those it names (to one decimal;
-  // 100% at most).
+  // Up to four gems of one kind; success = rules.gear.starRates' for the stars it names (by gem kind, 1 to 4 gems), else
+  // the base rate for the current star + 10% (Delicate) or 15% (Flawless) a gem, times rules.gear.starBoost.factor
+  // from its fromStar up, or its factors[star] for those it names (to one decimal; 100% at most).
   enhanceStar(p, type, gemId, count, rnd = Math.random){
     const tech = this.techs[type]; if (!tech) return [-1, 'Unknown gear technology.'];
     if (type === MOUNT_TECH) return [-1, `${tech.name} (the mount) has no star levels.`];

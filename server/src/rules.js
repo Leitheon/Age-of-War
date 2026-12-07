@@ -1093,7 +1093,9 @@ const DEFAULTS = {
     'equipment.tech.upgrade.3': { valley: [2, 4, 6, 8, 10, 12, 14, 16, 18, 20] },                              // Crude Gemstone
     'equipment.tech.upgrade.5': { valley: [2, 4, 6, 8, 10, 12, 14, 16, 18, 20] },                              // Fabric
     'equipment.tech.upgrade.4': { valley: [2, 4, 6, 8, 10, 12, 14, 16, 18, 20] },                              // Thoroughbred
-    'enhanced.star.1': { valley: [2, 4, 6, 8, 10, 12, 14, 16, 18, 20], npc: [6, 12, 18, 24, 30, 36, 42, 48, 54, 60] },   // Delicate gem
+    // (gems only from NPC cities: Fox, Dec 7 2026, "are valleys dropping gems? only npc cities should be dropping gems
+    // based on our drop table"; Delicate gems came from valleys too, 2% to 20%, before 1.11.4)
+    'enhanced.star.1': { npc: [6, 12, 18, 24, 30, 36, 42, 48, 54, 60] },                                        // Delicate gem
     'enhanced.star.2': { npc: [3, 6, 9, 12, 15, 18, 21, 24, 27, 30] },                                         // Flawless gem
     'equipment.tech.upgrade.book1': { npc: [0, 0, 0, 0, 0, 10, 30, 40, 50, 60], historic: { 12: 35, 14: 40, 16: 45, 18: 50 } },   // The Lost Armor Script
     'consume.blueprint.1': { npc: [0, 0, 0, 0, 0, 0, 0, 0, 0, 20], historic: { 12: 25, 14: 30, 16: 35, 18: 40 } },               // Michelangelo's Script
@@ -1165,16 +1167,20 @@ const DEFAULTS = {
   // or higher on gear"); 0 announces nothing.
   // instantResearch (Age of War, Fox, Nov 25 2026: "gear should research instantly"): a gear level is done the moment
   // its research starts (materials and buildings still needed); false: researchMinutes, live-like.
-  // starBoost (Age of War, Fox, Nov 25 2026: "increase the success chance of getting stars above 11 by 33% over where
-  // they are now"): from 11 stars up (the 12th to the 15th) the chance is factor x live's, 4 Flawless 50% -> 66.5%,
-  // 45% -> 59.9%. factors: stars with their own factor (Fox, Dec 7 2026: "Star system from 10-11 is 50% then 11-12 is a
-  // 66% then 60% from 13-15 why is 10-11 the lowest?"; the smooth decline): the 10th and 11th, so that a star is never
-  // likelier than the one before it: 4 Flawless 9 -> 10 70% (live 60), 10 -> 11 68% (live 55). The client's star
-  // window shows the same (patch-star-boost.py, patch-star-smooth.py: change them together).
+  // starRates (Fox, Dec 7 2026, his own table for the 9th to the 15th stars): the chance (%) of each star from 8 (the
+  // 9th) up, by gem kind, for 1, 2, 3 and 4 gems; stars it doesn't name are live's (base + 10 a Delicate, 15 a
+  // Flawless gem). 4 Flawless: 75, 70, 65, 60, 55, 55, 55; 4 Delicate: 55, 50, 45, 40, 35, 35, 35. Fox left out 1
+  // Delicate at 13 and 14 stars and 1 Flawless at 14: as the star before (5% and 10%). It replaces starBoost (Nov 25
+  // 2026: from 11 stars up 1.33 x live's) and its factors (Dec 7 2026, 1.11.3: the 10th and 11th lifted), which still
+  // work for a star the table leaves out. The client's star window shows the same (patch-star-table.py: change them
+  // together).
   // keepStars: researching the next gear level keeps the stars (Fox, Dec 1 2026: "when a player levels up a piece of hero
   // equipment, that the star level does not drop by 1. This is a retail behavior, but I don't want it on our server");
   // false: live's drop of one star (equipment.completeDue).
-  gear: { keepStars: true, starBoost: { fromStar: 11, factor: 1.33, factors: { 9: 1.16667, 10: 1.23636 } }, instantResearch: true, researchMinutes: [5, 15, 30, 60, 120, 240, 480, 720, 1080, 1440], heroLevelsPerLevel: 10, announceStar: 11 },
+  gear: { keepStars: true, starBoost: null,
+    starRates: {
+      delicate: { 8: [25, 35, 45, 55], 9: [20, 30, 40, 50], 10: [15, 25, 35, 45], 11: [10, 20, 30, 40], 12: [5, 15, 25, 35], 13: [5, 15, 25, 35], 14: [5, 15, 25, 35] },
+      flawless: { 8: [30, 45, 60, 75], 9: [25, 40, 55, 70], 10: [20, 35, 50, 65], 11: [15, 30, 45, 60], 12: [10, 25, 40, 55], 13: [10, 25, 40, 55], 14: [10, 25, 40, 55] } }, instantResearch: true, researchMinutes: [5, 15, 30, 60, 120, 240, 480, 720, 1080, 1440], heroLevelsPerLevel: 10, announceStar: 11 },
   // Wheel of Fortune (Amulets). The board has 24 prizes, as on the live game; one is the grand prize (kind 1).
   // Like the live boards (Fox's screenshots), it mixes items with 1,000,000 of a resource (`resources`),
   // 10, 30 or 100 cents (`cents`) and gear materials by 5 (`materials`). Which prizes and how often each
