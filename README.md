@@ -638,7 +638,8 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
 - **The sign-in screen's pages**: `/heroes` (every historic hero, with DoA's stats from the hero sheet and where each is:
   serving or held by a lord, in a barbarian city of which level (since 1.7.3; never where), or no rumors; only the
   historic heroes since 1.7.2, Fox, Dec 3 2026: its Experience & XP tab is gone), `/droptable` (the battle drop
-  chances, from `rules.battleDrops`) and `/calculator` (since 1.7.8, below). The pages are in `server/pages/`. (DoA's
+  chances, from `rules.battleDrops`, and every amulet's prizes since 1.11.5; also at `/droptables`), `/gear` (since
+  1.11.6, below) and `/calculator` (since 1.7.8, below). The pages are in `server/pages/`. (DoA's
   `/npcs` page went in 1.7.10: Fox, Dec 3 2026, "we can remove the NPCs webpage, it serves no function".)
 - **The Battle Calculator page** (`/calculator`; 1.7.8, Fox, Dec 3 2026): the game's own calculator for anyone, without
   signing in. Its battles go to POST `/calc.json` (`game.calcBattle`, which the Rally Spot's army.calcBattle uses too;
@@ -648,6 +649,16 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **The Gear page** (1.11.6, Fox, Dec 7 2026: "make all drop and table information available on the /droptables web
+  page. Also make the gear upgrade table viewable on a new /gear webpage"; patch notes name no percentages, the pages
+  have them): `/gear` lists each star's chance with 1 to 4 Delicate or Flawless gems (`equipment.starRate`, so
+  `rules.gear.starRates` from the 9th star) and where a failure leaves the gear; what each gear level needs in the
+  Workshop (buildings, materials, research time, the hero level that wears it and the stars it holds; the
+  technologies that need the same things share a table); the points stars add; and the star set's troop life
+  (`rules.starSetLife`). The Drop Table's notes name the treasure achievements and their bonus, and `/droptables` is
+  the same page (the Drop Table lists the amulets' prizes, 1.11.5, not what every box gives: Fox, "we don't need the
+  list of what every item gives. Only the list of drop tables for the amulet items"). The pages' top bars, the game's
+  banner (`rules.bannerLinks`) and the sign-in screen (patch-signin-gear-link.py) link the Gear page.
 - **Fox's amulet tables, and valleys find half as much** (1.11.5, Fox, Dec 7 2026: "I think we are giving out too
   many resources"; "Halve the base drop rate of everything from valley farming. Double drop rate of Taurus amulet"):
   each resource amulet has its own prize table (`rules.amulets[id].prizes`: a count and a chance each, the jackpot

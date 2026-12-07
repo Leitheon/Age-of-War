@@ -5912,6 +5912,27 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           && /Wheel of Fortune/.test(amu) && /Libra Amulet|Scorpius Amulet|Sagittarius Amulet|Capricorn Amulet/.test(amu)
           && rowOf('Valleys', 'Aquarius Amulet') === '5% 10% 15% 20% 25% 30% 35% 40% 45% 50%' && rowOf('Barbarian cities', 'Taurus Amulet') === '— — — — 10% 20% 30% 40% 50% 60%',
           `the Drop Table lists every amulet's prizes (${names.length} amulets, and the shared Wheel of Fortune), with valley amulets at 5% to 50% and the Taurus at 10% to 60%`);
+        // ...also at /droptables; and the treasure achievements, each named with its bonus.
+        const alias = await get('/droptables');
+        ok(alias.status === 200 && alias.body.toString() === drops && !drops.includes('Boxes and helms')
+          && /Seize 1 city, Seize 10 cities, Seize 100 cities, Seize 250 cities, Seize 400 cities each add 2% of every chance, 10% in all \(a 50% chance becomes 55%\)/.test(plain(drops)),
+          `the Drop Table is at /droptables too, and names the treasure achievements and their bonus`);
+      }
+      {
+        // The Gear page (Fox, Dec 7 2026: "make the gear upgrade table viewable on a new /gear webpage"): each star's
+        // chance with 1 to 4 Delicate or Flawless gems, as the Workshop rolls it, and where a failure leaves the gear;
+        // what each gear level needs; what stars add; the star set.
+        const gp = await get('/gear'), page = gp.body.toString(), plain = x => x.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+        const row = k => { const t = page.slice(page.indexOf('<table class="stars">')), i = t.indexOf(`<tr><td>${k}</td>`); return i < 0 ? '' : plain(t.slice(i, t.indexOf('</tr>', i))).trim(); };
+        const E = G.equipment, want = (s, label, fail) => [label, String(Math.max(1, s + 1 - 6)), ...['enhanced.star.1', 'enhanced.star.2'].flatMap(g => [1, 2, 3, 4].map(k => `${E.starRate(s, g, k)}%`)), fail].join(' ');
+        const levels = (page.match(/<table class="lv">/g) || []).length;
+        ok(gp.status === 200 && /<title>Age of War · Gear<\/title>/.test(page) && !/\{\{/.test(page)
+          && row('9th') === want(8, '9th', 'Back to 0 stars') && row('9th') === '9th 3 25% 35% 45% 55% 30% 45% 60% 75% Back to 0 stars'
+          && row('15th') === '15th 9 5% 15% 25% 35% 10% 25% 40% 55% Back to 0 stars' && row('1st') === want(0, '1st', 'Stays at 0') && row('4th') === want(3, '4th', 'Back to 1 star')
+          && levels === 6 && /Weaponry and Shield Construction/.test(page) && /Workshop 10, Forge 10 16 Wood, 16 Iron Ore, 1 The Lost Armor Script Instant 100 15/.test(plain(page))
+          && /Mount Training/.test(page) && /Forge 10, Stable 10 16 Thoroughbred, 16 Iron Ore, 1 The Lost Armor Script Instant 100 —/.test(plain(page))
+          && /Stars 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 Points 0\.4 0\.75 1 1\.32/.test(plain(page)) && /15 \+250%/.test(plain(page)) && /Researching the next gear level keeps its stars/.test(page),
+          `the Gear page lists each star's chance by gem kind and count, as the Workshop rolls it (the 9th star: "${row('9th')}"), what the ${levels} kinds of gear level need, what stars add and the star set`);
       }
       {
         // The Battle Calculator page (Fox, Dec 3 2026: "the calculator webpage", linked in the game's banner with the
@@ -5924,15 +5945,17 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         const pub = path.join(__dirname, '..', 'public'), js = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
         const page = cp.body.toString();
         // (each page's top bar links the others, itself marked: Fox, Dec 3 2026)
-        const navs = await Promise.all(['/heroes', '/droptable', '/calculator', '/report'].map(async u => [u, (await get(u)).body.toString()]));
-        const navOk = navs.every(([u, b]) => !b.includes('href="/npcs"') && ['/heroes', '/droptable', '/calculator'].every(h => b.includes(`<a href="${h}"${h === u ? ' class="on" aria-current="page"' : ''}>`)) && /<nav class="sitenav"/.test(b));
+        const navs = await Promise.all(['/heroes', '/droptable', '/gear', '/calculator', '/report'].map(async u => [u, (await get(u)).body.toString()]));
+        const navOk = navs.every(([u, b]) => !b.includes('href="/npcs"') && ['/heroes', '/droptable', '/gear', '/calculator'].every(h => b.includes(`<a href="${h}"${h === u ? ' class="on" aria-current="page"' : ''}>`)) && /<nav class="sitenav"/.test(b));
         ok(cp.status === 200 && /<title>Age of War · Battle Calculator<\/title>/.test(page) && /"field":"ballista"/.test(page) && /"id":14,"field":"trap"/.test(page) && !/\{\{/.test(page)
           && fw.ok === 1 && (fw.result === 0 || fw.result === 1) && fw.round > 0 && fw.attackLostTroop && empty.ok === 0 && /Add some attacker troops/.test(empty.msg) && bad.ok === 0 && viaGet.status === 405
-          && /window\.AOW_LINKS=\[\{"label":"Heroes","href":"\/heroes"\},\{"label":"Drop Table","href":"\/droptable"\},\{"label":"Battle Calculator","href":"\/calculator"\}\]/.test(welcome)
+          && /window\.AOW_LINKS=\[\{"label":"Heroes","href":"\/heroes"\},\{"label":"Drop Table","href":"\/droptable"\},\{"label":"Gear","href":"\/gear"\},\{"label":"Battle Calculator","href":"\/calculator"\}\]/.test(welcome)
+          // (the sign-in screen links the Gear page too: patch-signin-gear-link.py)
+          && /children:"Drop Table"\}\),t\.jsx\("a",\{href:`\$\{\w+\}\/gear`,target:"_blank",rel:"noopener noreferrer",children:"Gear"\}\)/.test(js)
           && navOk && js.includes('aowBannerLinks().flatMap(') && js.includes('b.scrollTo({top:Math.max(0,z.offsetTop-8),behavior:"smooth"})') && js.includes('href:`${We}/calculator`') && !js.includes('/npcs`')
           // (the Town Hall's Production tab has an Overall rate setting all four: Fox, Dec 3 2026)
           && js.includes('t.jsx("th",{className:"n",children:"Overall"},"aowAll")') && js.includes('l(f=>({...f,food:q,wood:q,stone:q,iron:q}))') && js.includes('aowAllCell(v)]'),
-          `the Battle Calculator page works battles out with the game's own calculator (${fw.round} rounds), and the game's banner links the Heroes, Drop Table and Battle Calculator pages`);
+          `the Battle Calculator page works battles out with the game's own calculator (${fw.round} rounds), and the game's banner and sign-in screen link the Heroes, Drop Table, Gear and Battle Calculator pages`);
       }
       // Portraits: DoA's own (art/heroes/N.png) for the heroes Evony's art doesn't have; "portrait unknown" for one nobody has.
       const unknown = fs.readFileSync(path.join(__dirname, '..', 'public', 'images', 'hero-unknown.png'));

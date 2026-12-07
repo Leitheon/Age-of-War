@@ -122,8 +122,9 @@ const DEFAULTS = {
   coinsPerMinuteOfSpeedup: 0,   // 0: Instant Finish costs what the Guidelines would (items.coinsFor; live); a number: coins a minute
   freeSpeedupSeconds: 300,      // the client offers a free finish under 5 minutes (CommonConstants.FREE_SPEED_TIME_LIMIT)
   // Links after the Discord invite in the line scrolling across the top of the game (Fox, Dec 3 2026: "a hyperlink to
-  // the heroes webpage, the droptable webpage, and the calculator webpage"; welcome.js, the web client's banner).
-  bannerLinks: [{ label: 'Heroes', href: '/heroes' }, { label: 'Drop Table', href: '/droptable' }, { label: 'Battle Calculator', href: '/calculator' }],
+  // the heroes webpage, the droptable webpage, and the calculator webpage"; welcome.js, the web client's banner), and
+  // the Gear page (1.11.6).
+  bannerLinks: [{ label: 'Heroes', href: '/heroes' }, { label: 'Drop Table', href: '/droptable' }, { label: 'Gear', href: '/gear' }, { label: 'Battle Calculator', href: '/calculator' }],
   // Work the free finish under 5 minutes isn't for (build, queue, tech, troop, fort; handlers/webspeed.js): wall
   // defenses (Fox, Dec 3 2026: "players should not be able to speed up wall defences under 5 minutes for free") and
   // troops in training. Their Pay with Gold, where it is on, prices the whole time left. (Troops and wall defenses

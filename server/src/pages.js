@@ -5,7 +5,8 @@
 //   /heroes.json         every historic hero: id, name, leadership, attack, politics, intelligence, bio
 //   /heroes-status.json  { id: { k, t } }: owned (hired or held), barb (in a barbarian city: its level, not where),
 //                        hc (rules a Historic City), or no rumors
-//   /droptable           rules.battleDrops, as tables
+//   /droptable           rules.battleDrops, as tables, and every amulet's prizes (also at /droptables)
+//   /gear                gear research (what each level needs) and stars (each star's chance, by gem kind and count)
 //   /calculator          the Battle Calculator (Fox, Dec 3 2026), working battles out with POST /calc.json
 //   /report              the battle report viewer: ?id= from a report's link, else a box to paste one into
 //   /report.json         ?id=: that report (its XML as the game keeps it, the names of the items it turned up)
@@ -14,6 +15,7 @@ const fs = require('fs');
 const path = require('path');
 const world = require('./game/world');
 const battleCalc = require('./game/battlecalc');
+const { STAR_POINTS, STAR_FAIL_TO, MOUNT_SLOT, SLOT_TECH } = require('./game/equipment');
 
 const DIR = path.join(__dirname, '..', 'pages');
 const HTML = 'text/html; charset=utf-8', JSON_T = 'application/json; charset=utf-8';
@@ -22,7 +24,8 @@ const template = name => fs.readFileSync(path.join(DIR, name), 'utf8');
 // Each page's top bar links the others (Fox, Dec 3 2026: "at the top of each of the webpages, there should be links to
 // each of the other webpages"), the page itself marked; one list here, put in after the page's brand.
 // (DoA's /npcs page is gone: Fox, Dec 3 2026, "we can remove the NPCs webpage, it serves no function".)
-const NAV = [['/heroes', 'Heroes'], ['/droptable', 'Drop Table'], ['/calculator', 'Battle Calculator']];
+// (the Gear page: Fox, Dec 7 2026, "make the gear upgrade table viewable on a new /gear webpage")
+const NAV = [['/heroes', 'Heroes'], ['/droptable', 'Drop Table'], ['/gear', 'Gear'], ['/calculator', 'Battle Calculator']];
 const NAV_CSS = `<style>
   .sitenav{display:flex; align-items:center; gap:20px; margin-left:10px; overflow-x:auto; scrollbar-width:none}
   .sitenav::-webkit-scrollbar{display:none}
@@ -103,7 +106,51 @@ module.exports = game => {
     const share = R().automation?.dropShare, kinds = { lake: 'lakes', grassland: 'grasslands', swamp: 'swamps', forest: 'forests', desert: 'deserts', hill: 'hills', flat: 'flats' };
     const where = Object.entries(cfg.items || {}).filter(([, t]) => Array.isArray(t.valleyTypes)).map(([id, t]) => `<b>${esc(game.items.name(id))}</b> at ${t.valleyTypes.map(k => kinds[k] || k).join(' and ')}`);
     const groups = [...new Set(Object.values(cfg.items || {}).map(t => t.oneOf).filter(Boolean))];
-    return `<p class="sec-sub">${share != null && share < 1 ? `Coordinated Attacks find ${Math.round(share * 100)}% of these chances. ` : ''}The treasure achievements raise them all.${where.length ? ` Valley amulets: ${where.join(', ')}${groups.length ? '; a battle keeps one of them at most' : ''}.` : ''}</p>`;
+    // (the treasure achievements: each adds rules' 2% of every chance, effort.js; a 50% chance becomes 51% at +2%)
+    const E = game.effort, drops = E?.enabled?.() ? E.list.filter(a => a.buff?.[0] === 'IncGetItemRateAfterWarEffortBuff').sort((a, b) => a.buff[1] - b.buff[1]) : [];
+    const step = drops.length ? E.bonus({ effort: { done: { [drops[0].id]: true } } }, 'drops') : 0;
+    const bonus = drops.length && step ? ` The treasure achievements raise them all: ${drops.map(a => esc(a.text)).join(', ')} each add ${step}% of every chance, ${step * drops.length}% in all (a 50% chance becomes ${Math.round(50 * (1 + step * drops.length / 100) * 10) / 10}%).` : '';
+    return `<p class="sec-sub">${share != null && share < 1 ? `Coordinated Attacks find ${Math.round(share * 100)}% of these chances.` : ''}${bonus}${where.length ? ` Valley amulets: ${where.join(', ')}${groups.length ? '; a battle keeps one of them at most' : ''}.` : ''}</p>`;
+  };
+  // The Gear page (Fox, Dec 7 2026: "make the gear upgrade table viewable on a new /gear webpage"): each star's chance by
+  // gem kind and count (equipment.starRate, rules.gear.starRates) and where a failure leaves the gear; what each gear
+  // level needs in the Workshop (the client's equipment table), the stars it holds and the hero level that wears it;
+  // what stars add; and the star set's bonus (rules.starSetLife).
+  const gearPage = () => {
+    const E = game.equipment, techs = game.data.equipTechs || {}, gear = R().gear || {};
+    const n = v => Number(v).toLocaleString('en-US'), pc = v => `${Math.round(v * 10) / 10}%`, ord = k => `${k}${k % 10 === 1 && k !== 11 ? 'st' : k % 10 === 2 && k !== 12 ? 'nd' : k % 10 === 3 && k !== 13 ? 'rd' : 'th'}`;
+    const per = gear.heroLevelsPerLevel || 0, MAX = STAR_POINTS.length;
+    const nm = id => esc(String(game.items.name(id)).trim());
+    // Stars: the 1st to the 15th, with 1 to 4 Delicate or Flawless gems.
+    const starRows = Array.from({ length: MAX }, (_, s) => {
+      const cells = ['enhanced.star.1', 'enhanced.star.2'].flatMap((g, gi) => [1, 2, 3, 4].map(k => `<td${k === 1 ? ` class="g${gi + 1}"` : ''}>${pc(E.starRate(s, g, k))}</td>`)).join('');
+      const fail = STAR_FAIL_TO[s] ?? 0;
+      return `<tr><td>${ord(s + 1)}</td><td>${Math.max(1, s + 1 - 6)}</td>${cells}<td>${fail === s ? 'Stays at ' + s : fail ? `Back to ${fail} star${fail > 1 ? 's' : ''}` : s ? 'Back to 0 stars' : 'Stays at 0'}</td></tr>`;
+    }).join('');
+    const STARS = `<div class="tblwrap"><table class="stars"><thead><tr><th rowspan="2">Star</th><th rowspan="2">Gear level</th><th colspan="4" class="grp g1">${nm('enhanced.star.1')}s</th><th colspan="4" class="grp g2">${nm('enhanced.star.2')}s</th><th rowspan="2" class="fail">If it fails</th></tr>`
+      + `<tr>${[1, 2, 3, 4, 1, 2, 3, 4].map((k, i) => `<th${k === 1 ? ` class="g${i < 4 ? 1 : 2}"` : ''}>${k}</th>`).join('')}</tr></thead><tbody>${starRows}</tbody></table></div>`;
+    // Gear levels, the technologies that need the same things together.
+    const groups = new Map();
+    for (const [type, t] of Object.entries(techs).sort((a, b) => a[0] - b[0])){
+      const key = JSON.stringify((t.levels || []).map(l => [l.builds, l.items]));
+      if (!groups.has(key)) groups.set(key, { names: [], types: [], levels: t.levels || [] });
+      groups.get(key).names.push(String(t.name).trim()); groups.get(key).types.push(Number(type));
+    }
+    const time = L => gear.instantResearch ? 'Instant' : (() => { const m = Math.round((gear.researchMinutes?.[L - 1] ?? 60 * L) / (game.logic.speed || 1)); return m >= 60 ? `${Math.round(m / 6) / 10} h` : `${m} min`; })();
+    const listOf = xs => xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`;
+    const MOUNT_TECH = SLOT_TECH[MOUNT_SLOT];
+    const LEVELS = [...groups.values()].map(g => {
+      const mount = g.types.includes(MOUNT_TECH);
+      const rows = g.levels.map((l, i) => `<tr><td>${i + 1}</td><td>${(l.builds || []).map(b => `${esc(game.logic.typeName(b.typeId))} ${b.level}`).join(', ') || '—'}</td><td>${(l.items || []).map(x => `${n(x.count)} ${nm(x.id)}`).join(', ') || '—'}</td><td>${time(i + 1)}</td>${per ? `<td>${n((i + 1) * per)}</td>` : ''}<td>${mount ? '—' : Math.min(MAX, i + 1 + 6)}</td></tr>`).join('');
+      return `<div class="amu"><h3>${esc(listOf(g.names))}</h3><div class="tblwrap"><table class="lv"><thead><tr><th>Level</th><th>Buildings</th><th>Materials</th><th>Research</th>${per ? '<th>Hero level</th>' : ''}<th>Most stars</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+    }).join('');
+    const POINTS = `<div class="tblwrap"><table class="pts"><thead><tr><th>Stars</th>${STAR_POINTS.map((_, i) => `<th>${i + 1}</th>`).join('')}</tr></thead><tbody><tr><td>Points</td>${STAR_POINTS.map(v => `<td>${v}</td>`).join('')}</tr></tbody></table></div>`;
+    const sl = R().starSetLife || {}, tiers = (sl.tiers || []).filter(([s, v]) => s > 0 && v > 0);
+    const SET = tiers.length ? `<div class="sec-head"><h2>Star set</h2><span class="bar"></span></div><p class="sec-sub">When every one of your gear technologies but the mount has at least this many stars, your troops get more life against barbarian cities${sl.valleys ? ' and valleys' : ''}${sl.defence ? ', and your cities\' defenders too' : ''}.</p>`
+      + `<div class="tblwrap"><table><thead><tr><th>Stars on every piece</th><th>Troop life</th></tr></thead><tbody>${tiers.map(([s, v]) => `<tr><td>${s}</td><td>+${v}%</td></tr>`).join('')}</tbody></table></div>` : '';
+    const intro = `Research gear in the Workshop, then add stars with gems. Each piece adds its level in points to the attribute you choose for it (politics, attack or intelligence)${techs[MOUNT_TECH] ? `; ${esc(String(techs[MOUNT_TECH].name).trim())} adds ${n(10)}% marching speed a level and holds no stars` : ''}.${per ? ` A hero wears gear up to one level for every ${per} hero levels (level ${per} for level 1 gear, ${per * 10} for level 10).` : ''} A gear level holds up to its level + 6 stars, at most ${MAX}.`;
+    const keep = gear.keepStars ? ' Researching the next gear level keeps its stars.' : ' Researching the next gear level takes off one star.';
+    return { body: fill(template('gear.html'), { INTRO: intro, STARS, KEEP: keep, POINTS, LEVELS, SET }), type: HTML };
   };
   // Every amulet's prizes (rules.amulets; Fox, Dec 7 2026: "Add all the drop table information for every amulet type and
   // table to the droptable webpage"): a resource amulet's prize table with its chances and average, the Pisces Amulet's
@@ -228,7 +275,9 @@ module.exports = game => {
     const out = game.calcBattle ? game.calcBattle(d) : { err: 'The calculator is off.' };
     return out.err ? { ok: 0, msg: out.err } : { ok: 1, ...out };
   };
-  const routes = { '/calculator': calcPage, '/calc.json': calcJson, '/gift': giftPage, '/gift/claim': giftClaim, '/report': () => ({ body: template('report.html'), type: HTML }), '/report.json': reportJson, '/calc-presets.json': () => ({ body: JSON.stringify({ presets: battleCalc.presets(game) }), type: JSON_T }), '/heroes': heroesPage, '/heroes.json': heroesJson, '/heroes-status.json': heroesStatus, '/droptable': dropPage };
+  const routes = { '/calculator': calcPage, '/calc.json': calcJson, '/gift': giftPage, '/gift/claim': giftClaim, '/report': () => ({ body: template('report.html'), type: HTML }), '/report.json': reportJson, '/calc-presets.json': () => ({ body: JSON.stringify({ presets: battleCalc.presets(game) }), type: JSON_T }), '/heroes': heroesPage, '/heroes.json': heroesJson, '/heroes-status.json': heroesStatus, '/droptable': dropPage, '/gear': gearPage };
   for (const p of [...NAV.map(([href]) => href), '/report']) if (routes[p]) routes[p] = withNav(routes[p], p);
+  // (/droptables, as Fox wrote it: the same page, its Drop Table link marked)
+  routes['/droptables'] = routes['/droptable'];
   return routes;
 };
