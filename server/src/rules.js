@@ -1073,29 +1073,29 @@ const DEFAULTS = {
   // city already emptied of troops find nothing. Chances in %: valley by level 1-10 (a flat counts as a valley), npc
   // by level 1-10, historic by the Historic City's level (12, 14, 16, 18), pvp a battle against a lord's city.
   // The achievements' treasure bonus raises them all (x (1 + bonus / 100)).
-  // Valleys' chances halved (Fox, Dec 7 2026: "Halve the base drop rate of everything from valley farming"; the medals,
-  // gear materials and amulets: Cross Medal 2.5% and 5% at levels 1 and 2, materials 1% to 10%, the amulets 5% to 50%).
+  // (1.11.5 halved the valleys' chances and doubled the Taurus Amulet's; 1.11.7 put them back: Fox, Dec 7 2026, "The
+  // players responded very negatively to the valley and amulet changes, let's revert those".)
   // These are the original servers' rates (Fox: his account on CC2, one of the first servers, holds tens of
   // thousands of items from farming valleys and NPCs). Newer servers cut them drastically: on NA62, 6,617 valleys
   // won at levels 1-3 and 6 gave one item, a Thoroughbred, and no medals (Fox's recordings, Nov 2026). This server
   // keeps the original rates (Fox).
   battleDrops: { enabled: true, minKillShare: 0.1, items: {
-    'hero.loyalty.1': { valley: [2.5, 5], npc: [10, 20] },                                                      // Cross Medal
-    'hero.loyalty.2': { valley: [2.5, 5, 7.5], npc: [10, 20, 30] },                                              // Rose Medal
-    'hero.loyalty.3': { valley: [0, 2.5, 5, 7.5], npc: [0, 10, 20, 30] },                                        // Lion Medal
-    'hero.loyalty.4': { valley: [0, 0, 2.5, 5, 7.5, 10], npc: [0, 0, 10, 20, 30, 40] },                          // Honor Medal
-    'hero.loyalty.5': { valley: [0, 0, 0, 2.5, 5, 7.5, 10, 12.5, 15, 15], npc: [0, 0, 0, 10, 20, 30, 40, 50, 50, 50] },   // Courage Medal
-    'hero.loyalty.6': { valley: [0, 0, 0, 0, 2.5, 5, 7.5, 10, 12.5, 15], npc: [0, 0, 0, 0, 10, 20, 30, 40, 50, 50] },     // Wisdom Medal
-    'hero.loyalty.7': { valley: [0, 0, 0, 0, 0, 2.5, 5, 7.5, 10, 12.5], npc: [0, 0, 0, 0, 0, 10, 20, 30, 40, 50] },       // Freedom Medal
+    'hero.loyalty.1': { valley: [5, 10], npc: [10, 20] },                                                      // Cross Medal
+    'hero.loyalty.2': { valley: [5, 10, 15], npc: [10, 20, 30] },                                              // Rose Medal
+    'hero.loyalty.3': { valley: [0, 5, 10, 15], npc: [0, 10, 20, 30] },                                        // Lion Medal
+    'hero.loyalty.4': { valley: [0, 0, 5, 10, 15, 20], npc: [0, 0, 10, 20, 30, 40] },                          // Honor Medal
+    'hero.loyalty.5': { valley: [0, 0, 0, 5, 10, 15, 20, 25, 30, 30], npc: [0, 0, 0, 10, 20, 30, 40, 50, 50, 50] },   // Courage Medal
+    'hero.loyalty.6': { valley: [0, 0, 0, 0, 5, 10, 15, 20, 25, 30], npc: [0, 0, 0, 0, 10, 20, 30, 40, 50, 50] },     // Wisdom Medal
+    'hero.loyalty.7': { valley: [0, 0, 0, 0, 0, 5, 10, 15, 20, 25], npc: [0, 0, 0, 0, 0, 10, 20, 30, 40, 50] },       // Freedom Medal
     // (Fox, Dec 3 2026: Justice Medals from NPC 7 at 5%, 10%, 15%, 20% (were 5% and 10% at 9 and 10 only), Nation
     // Medals at NPC 9 and 10 doubled, The Lost Armor Script at NPC 7-10 doubled)
     'hero.loyalty.8': { npc: [0, 0, 0, 0, 0, 0, 5, 10, 15, 20], historic: { 12: 15, 14: 20, 16: 25, 18: 30 } },       // Justice Medal
     'hero.loyalty.9': { npc: [0, 0, 0, 0, 0, 0, 0, 0, 10, 20], historic: { 12: 15, 14: 20, 16: 25, 18: 30 } },        // Nation Medal
-    'equipment.tech.upgrade.1': { valley: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] },                              // Iron Ore
-    'equipment.tech.upgrade.2': { valley: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] },                              // Wood
-    'equipment.tech.upgrade.3': { valley: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] },                              // Crude Gemstone
-    'equipment.tech.upgrade.5': { valley: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] },                              // Fabric
-    'equipment.tech.upgrade.4': { valley: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] },                              // Thoroughbred
+    'equipment.tech.upgrade.1': { valley: [2, 4, 6, 8, 10, 12, 14, 16, 18, 20] },                              // Iron Ore
+    'equipment.tech.upgrade.2': { valley: [2, 4, 6, 8, 10, 12, 14, 16, 18, 20] },                              // Wood
+    'equipment.tech.upgrade.3': { valley: [2, 4, 6, 8, 10, 12, 14, 16, 18, 20] },                              // Crude Gemstone
+    'equipment.tech.upgrade.5': { valley: [2, 4, 6, 8, 10, 12, 14, 16, 18, 20] },                              // Fabric
+    'equipment.tech.upgrade.4': { valley: [2, 4, 6, 8, 10, 12, 14, 16, 18, 20] },                              // Thoroughbred
     // (gems only from NPC cities: Fox, Dec 7 2026, "are valleys dropping gems? only npc cities should be dropping gems
     // based on our drop table"; Delicate gems came from valleys too, 2% to 20%, before 1.11.4)
     'enhanced.star.1': { npc: [6, 12, 18, 24, 30, 36, 42, 48, 54, 60] },                                        // Delicate gem
@@ -1114,12 +1114,12 @@ const DEFAULTS = {
     // (stone), a Swamp Cancer (lumber) and Gemini (iron), one of the two at a time; Aquarius (any resource) alongside
     // (Fox, Dec 3 2026: "Adjust the amulets that grassland and swamp give to their appropriate resources, but limit them
     // to only drop 1 at a time"). Before: Virgo at lakes, grasslands and swamps.
-    'player.box.gambling.1': { valley: [5, 10, 15, 20, 25, 30, 35, 40, 45, 50] },                            // Aquarius Amulet: any valley
-    'player.box.gambling.8': { valley: [5, 10, 15, 20, 25, 30, 35, 40, 45, 50], valleyTypes: ['lake', 'grassland'], oneOf: 'valleyAmulet' },   // Virgo Amulet
-    'player.box.gambling.6': { valley: [5, 10, 15, 20, 25, 30, 35, 40, 45, 50], valleyTypes: ['forest', 'swamp'], oneOf: 'valleyAmulet' },    // Cancer Amulet
-    'player.box.gambling.7': { valley: [5, 10, 15, 20, 25, 30, 35, 40, 45, 50], valleyTypes: ['desert', 'grassland'], oneOf: 'valleyAmulet' }, // Leo Amulet
-    'player.box.gambling.5': { valley: [5, 10, 15, 20, 25, 30, 35, 40, 45, 50], valleyTypes: ['hill', 'swamp'], oneOf: 'valleyAmulet' },      // Gemini Amulet
-    'player.box.gambling.4': { npc: [0, 0, 0, 0, 10, 20, 30, 40, 50, 60] },                                   // Taurus Amulet: NPC cities 5+ (doubled: Fox, Dec 7 2026)
+    'player.box.gambling.1': { valley: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100] },                            // Aquarius Amulet: any valley
+    'player.box.gambling.8': { valley: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100], valleyTypes: ['lake', 'grassland'], oneOf: 'valleyAmulet' },   // Virgo Amulet
+    'player.box.gambling.6': { valley: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100], valleyTypes: ['forest', 'swamp'], oneOf: 'valleyAmulet' },    // Cancer Amulet
+    'player.box.gambling.7': { valley: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100], valleyTypes: ['desert', 'grassland'], oneOf: 'valleyAmulet' }, // Leo Amulet
+    'player.box.gambling.5': { valley: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100], valleyTypes: ['hill', 'swamp'], oneOf: 'valleyAmulet' },      // Gemini Amulet
+    'player.box.gambling.4': { npc: [0, 0, 0, 0, 5, 10, 15, 20, 25, 30] },                                     // Taurus Amulet: NPC cities 5+
     'player.box.gambling.2': { npc: [0, 0, 0, 0, 5, 10, 15, 20, 25, 30] },                                     // Pisces Amulet: NPC cities 5+
   } },
   // Hero gear research in the Workshop, minutes of game time for levels 1-10. UNVERIFIED: the client has
@@ -1207,19 +1207,15 @@ const DEFAULTS = {
   // each time). share 0.2 (Fox, Dec 7 2026: "the resource amulets still produces too many Facebook links. Reduce them
   // by 60%"): the jackpot 4% (Taurus 5%), the top amount 16% (20%); 0.5 before.
   amulets: {
-    // Prize tables (Fox, Dec 7 2026: "I think we are giving out too many resources"): prizes, each { count, pct, res? (a
-    // resource of its own: the gold jackpots), jackpot? (the top place, and the only prize with a gift link) }; a
-    // prize without res is paid in one of the amulet's res, each as likely. Averages: Virgo, Cancer, Leo and Gemini
-    // 45,000 (were 60,000), Aquarius 46,500 (60,000), Taurus 143,000 (175,000). Aquarius and Taurus give gold only as
-    // their jackpot now (Nov 29 2026 to Dec 7 2026: gold as one of their five resources). Aquarius's gold jackpot 2%
-    // (Fox, Dec 7 2026: "Make the gold 2% on the table"; 1% at first), its 100,000 of the others 4% (5%) to keep the
-    // chances at 100% and the average where it was.
-    'player.box.gambling.8': { res: ['food'], prizes: [{ count: 100000, pct: 5, jackpot: true }, { count: 75000, pct: 20 }, { count: 50000, pct: 25 }, { count: 25000, pct: 50 }] },    // Virgo Amulet
-    'player.box.gambling.6': { res: ['wood'], prizes: [{ count: 100000, pct: 5, jackpot: true }, { count: 75000, pct: 20 }, { count: 50000, pct: 25 }, { count: 25000, pct: 50 }] },    // Cancer Amulet
-    'player.box.gambling.7': { res: ['stone'], prizes: [{ count: 100000, pct: 5, jackpot: true }, { count: 75000, pct: 20 }, { count: 50000, pct: 25 }, { count: 25000, pct: 50 }] },   // Leo Amulet
-    'player.box.gambling.5': { res: ['iron'], prizes: [{ count: 100000, pct: 5, jackpot: true }, { count: 75000, pct: 20 }, { count: 50000, pct: 25 }, { count: 25000, pct: 50 }] },    // Gemini Amulet
-    'player.box.gambling.1': { res: ['food', 'wood', 'stone', 'iron'], prizes: [{ res: 'gold', count: 100000, pct: 2, jackpot: true }, { count: 100000, pct: 4 }, { count: 75000, pct: 14 }, { count: 50000, pct: 40 }, { count: 25000, pct: 40 }] },       // Aquarius Amulet
-    'player.box.gambling.4': { res: ['food', 'wood', 'stone', 'iron'], prizes: [{ res: 'gold', count: 250000, pct: 1, jackpot: true }, { count: 250000, pct: 5 }, { count: 200000, pct: 14 }, { count: 150000, pct: 40 }, { count: 100000, pct: 40 }] },   // Taurus Amulet
+    // (1.11.5's prize tables for these six, 25,000 to 100,000 and gold only as a jackpot, were undone in 1.11.7: Fox,
+    // Dec 7 2026, "The players responded very negatively to the valley and amulet changes". itemUse still reads a
+    // prizes table: [{ count, pct, res?, jackpot? }].)
+    'player.box.gambling.8': { res: ['food'], amounts: [20000, 40000, 60000, 80000, 100000], jackpot: { more: 1, share: 0.2 } },                              // Virgo Amulet
+    'player.box.gambling.6': { res: ['wood'], amounts: [20000, 40000, 60000, 80000, 100000], jackpot: { more: 1, share: 0.2 } },                              // Cancer Amulet
+    'player.box.gambling.7': { res: ['stone'], amounts: [20000, 40000, 60000, 80000, 100000], jackpot: { more: 1, share: 0.2 } },                             // Leo Amulet
+    'player.box.gambling.5': { res: ['iron'], amounts: [20000, 40000, 60000, 80000, 100000], jackpot: { more: 1, share: 0.2 } },                              // Gemini Amulet
+    'player.box.gambling.1': { res: ['food', 'wood', 'stone', 'iron', 'gold'], amounts: [20000, 40000, 60000, 80000, 100000], jackpot: { more: 1, share: 0.2 } },   // Aquarius Amulet
+    'player.box.gambling.4': { res: ['food', 'wood', 'stone', 'iron', 'gold'], amounts: [100000, 150000, 200000, 250000], jackpot: { more: 1, share: 0.2 } },     // Taurus Amulet
     // Pisces Amulet: Guidelines, by weight (weights: out of their sum; Fox, Nov 30 2026: "Beginner guidelines most of
     // the time. 8/10, Primary guidelines sometimes. 2/10, Intermediate guidelines uncommon. 1/10, Senior guidelines rare
     // 1/20. Master guidelines should be very rare 1/100. Ultimate guidelines should be the 1/1000 jackpot"). Those add up

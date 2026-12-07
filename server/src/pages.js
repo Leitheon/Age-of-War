@@ -174,8 +174,14 @@ module.exports = game => {
         body = table(['Prize', 'Chance'], ps.slice().sort((x, y) => (y.jackpot ? 1 : 0) - (x.jackpot ? 1 : 0) || y.count - x.count)
           .map(x => [`${x.jackpot ? '<b>Jackpot:</b> ' : ''}${n(x.count)} ${esc(list((x.res ? [].concat(x.res) : a.res).map(r => RESN[r])))}`, pc(Number(x.pct) / tot * 100)]))
           + `<p class="sec-sub">On average ${n(Math.round(avg))} resources. ${a.res.length > 1 ? 'A prize of several resources is one of them, each as likely. ' : ''}Only the jackpot offers a gift link.</p>`;
-      } else if (a.res && Array.isArray(a.amounts)){
-        body = table(['Prize', 'Chance'], a.amounts.map(v => [`${n(v)} ${esc(list(a.res.map(r => RESN[r])))}`, pc(100 / a.amounts.length)]));
+      } else if (a.res && Array.isArray(a.amounts) && a.amounts.length){
+        // (each amount as likely; with a jackpot, it takes jackpot.share of the top amount's chance: itemUse.amuletSpin)
+        const share = a.jackpot ? Math.min(1, Math.max(0, Number(a.jackpot.share ?? 0.5))) : 0, top = Math.max(...a.amounts), each = 100 / a.amounts.length;
+        const what = esc(list(a.res.map(r => RESN[r]))), rows = a.amounts.slice().sort((x, y) => y - x).map(v => [v, v === top ? each * (1 - share) : each, false]);
+        if (share > 0) rows.unshift([top + Math.max(1, Math.round(Number(a.jackpot.more) || 1)), each * share, true]);
+        const avg = rows.reduce((s2, [v, c]) => s2 + v * c, 0) / 100;
+        body = table(['Prize', 'Chance'], rows.filter(([, c]) => c > 0).map(([v, c, jp]) => [`${jp ? '<b>Jackpot:</b> ' : ''}${n(v)} ${what}`, pc(c)]))
+          + `<p class="sec-sub">On average ${n(Math.round(avg))} resources. ${a.res.length > 1 ? 'A prize is one of these resources, each as likely. ' : ''}${share > 0 ? 'Only the jackpot offers a gift link.' : ''}</p>`;
       } else if (Array.isArray(a.items)){
         const W = Array.isArray(a.weights) ? a.weights : null, rows = a.items.map((x, i) => [x, W ? Math.max(0, Number(W[i]) || 0) : 1]).filter(([x, w]) => items[x] && w > 0), tot = rows.reduce((s2, [, w]) => s2 + w, 0);
         body = table(['Prize', 'Chance'], rows.map(([x, w]) => [esc(game.items.name(x)), pc(w / tot * 100)]));

@@ -649,6 +649,13 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **The valley and amulet changes undone** (1.11.7, Fox, Dec 7 2026: "The players responded very negatively to the
+  valley and amulet changes, let's revert those"): 1.11.5's are put back as they were in 1.11.4. Valleys find their
+  medals, gear materials and amulets as often as before (the amulets 10% at level 1 to 100% at level 10), the Taurus
+  Amulet drops 5% to 30% at NPC 5 to 10 again, and the resource amulets give 20,000 to 100,000 (Taurus 100,000 to
+  250,000) of their resources again, gold among the Aquarius's and Taurus's, with the jackpot 1 above the top amount
+  (4%, Taurus 5%). The Drop Table's Amulets section shows those chances, the jackpot's included. Gems still come only
+  from NPC cities (1.11.4), and itemUse still reads a `prizes` table if one is set.
 - **The Gear page** (1.11.6, Fox, Dec 7 2026: "make all drop and table information available on the /droptables web
   page. Also make the gear upgrade table viewable on a new /gear webpage"; patch notes name no percentages, the pages
   have them): `/gear` lists each star's chance with 1 to 4 Delicate or Flawless gems (`equipment.starRate`, so
@@ -659,7 +666,7 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the same page (the Drop Table lists the amulets' prizes, 1.11.5, not what every box gives: Fox, "we don't need the
   list of what every item gives. Only the list of drop tables for the amulet items"). The pages' top bars, the game's
   banner (`rules.bannerLinks`) and the sign-in screen (patch-signin-gear-link.py) link the Gear page.
-- **Fox's amulet tables, and valleys find half as much** (1.11.5, Fox, Dec 7 2026: "I think we are giving out too
+- **Fox's amulet tables, and valleys find half as much** (1.11.5, undone in 1.11.7, Fox, Dec 7 2026: "I think we are giving out too
   many resources"; "Halve the base drop rate of everything from valley farming. Double drop rate of Taurus amulet"):
   each resource amulet has its own prize table (`rules.amulets[id].prizes`: a count and a chance each, the jackpot
   first). Virgo, Cancer, Leo and Gemini 25,000 (50%), 50,000 (25%), 75,000 (20%) or the 100,000 jackpot (5%), on
