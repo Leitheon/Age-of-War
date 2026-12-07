@@ -1167,11 +1167,14 @@ const DEFAULTS = {
   // its research starts (materials and buildings still needed); false: researchMinutes, live-like.
   // starBoost (Age of War, Fox, Nov 25 2026: "increase the success chance of getting stars above 11 by 33% over where
   // they are now"): from 11 stars up (the 12th to the 15th) the chance is factor x live's, 4 Flawless 50% -> 66.5%,
-  // 45% -> 59.9%. The client's star window shows the same (patch-star-boost.py: change both together).
+  // 45% -> 59.9%. factors: stars with their own factor (Fox, Dec 7 2026: "Star system from 10-11 is 50% then 11-12 is a
+  // 66% then 60% from 13-15 why is 10-11 the lowest?"; the smooth decline): the 10th and 11th, so that a star is never
+  // likelier than the one before it: 4 Flawless 9 -> 10 70% (live 60), 10 -> 11 68% (live 55). The client's star
+  // window shows the same (patch-star-boost.py, patch-star-smooth.py: change them together).
   // keepStars: researching the next gear level keeps the stars (Fox, Dec 1 2026: "when a player levels up a piece of hero
   // equipment, that the star level does not drop by 1. This is a retail behavior, but I don't want it on our server");
   // false: live's drop of one star (equipment.completeDue).
-  gear: { keepStars: true, starBoost: { fromStar: 11, factor: 1.33 }, instantResearch: true, researchMinutes: [5, 15, 30, 60, 120, 240, 480, 720, 1080, 1440], heroLevelsPerLevel: 10, announceStar: 11 },
+  gear: { keepStars: true, starBoost: { fromStar: 11, factor: 1.33, factors: { 9: 1.16667, 10: 1.23636 } }, instantResearch: true, researchMinutes: [5, 15, 30, 60, 120, 240, 480, 720, 1080, 1440], heroLevelsPerLevel: 10, announceStar: 11 },
   // Wheel of Fortune (Amulets). The board has 24 prizes, as on the live game; one is the grand prize (kind 1).
   // Like the live boards (Fox's screenshots), it mixes items with 1,000,000 of a resource (`resources`),
   // 10, 30 or 100 cents (`cents`) and gear materials by 5 (`materials`). Which prizes and how often each
@@ -1192,14 +1195,15 @@ const DEFAULTS = {
   // higher, but has a 50% less chance than current. I feel like 1/2 the jackpot popups would be good"): a prize of
   // `more` above the top amount (100,001), taking `share` of the top amount's chance (half: 100,000 and 100,001 at 10%
   // each, the rest 20% as before). It holds the wheel's top place, and only it offers a gift link (the top amount did,
-  // each time).
+  // each time). share 0.2 (Fox, Dec 7 2026: "the resource amulets still produces too many Facebook links. Reduce them
+  // by 60%"): the jackpot 4% (Taurus 5%), the top amount 16% (20%); 0.5 before.
   amulets: {
-    'player.box.gambling.8': { res: ['food'], amounts: [20000, 40000, 60000, 80000, 100000], jackpot: { more: 1, share: 0.5 } },                              // Virgo Amulet
-    'player.box.gambling.6': { res: ['wood'], amounts: [20000, 40000, 60000, 80000, 100000], jackpot: { more: 1, share: 0.5 } },                              // Cancer Amulet
-    'player.box.gambling.7': { res: ['stone'], amounts: [20000, 40000, 60000, 80000, 100000], jackpot: { more: 1, share: 0.5 } },                             // Leo Amulet
-    'player.box.gambling.5': { res: ['iron'], amounts: [20000, 40000, 60000, 80000, 100000], jackpot: { more: 1, share: 0.5 } },                              // Gemini Amulet
-    'player.box.gambling.1': { res: ['food', 'wood', 'stone', 'iron', 'gold'], amounts: [20000, 40000, 60000, 80000, 100000], jackpot: { more: 1, share: 0.5 } },   // Aquarius Amulet
-    'player.box.gambling.4': { res: ['food', 'wood', 'stone', 'iron', 'gold'], amounts: [100000, 150000, 200000, 250000], jackpot: { more: 1, share: 0.5 } },     // Taurus Amulet
+    'player.box.gambling.8': { res: ['food'], amounts: [20000, 40000, 60000, 80000, 100000], jackpot: { more: 1, share: 0.2 } },                              // Virgo Amulet
+    'player.box.gambling.6': { res: ['wood'], amounts: [20000, 40000, 60000, 80000, 100000], jackpot: { more: 1, share: 0.2 } },                              // Cancer Amulet
+    'player.box.gambling.7': { res: ['stone'], amounts: [20000, 40000, 60000, 80000, 100000], jackpot: { more: 1, share: 0.2 } },                             // Leo Amulet
+    'player.box.gambling.5': { res: ['iron'], amounts: [20000, 40000, 60000, 80000, 100000], jackpot: { more: 1, share: 0.2 } },                              // Gemini Amulet
+    'player.box.gambling.1': { res: ['food', 'wood', 'stone', 'iron', 'gold'], amounts: [20000, 40000, 60000, 80000, 100000], jackpot: { more: 1, share: 0.2 } },   // Aquarius Amulet
+    'player.box.gambling.4': { res: ['food', 'wood', 'stone', 'iron', 'gold'], amounts: [100000, 150000, 200000, 250000], jackpot: { more: 1, share: 0.2 } },     // Taurus Amulet
     // Pisces Amulet: Guidelines, by weight (weights: out of their sum; Fox, Nov 30 2026: "Beginner guidelines most of
     // the time. 8/10, Primary guidelines sometimes. 2/10, Intermediate guidelines uncommon. 1/10, Senior guidelines rare
     // 1/20. Master guidelines should be very rare 1/100. Ultimate guidelines should be the 1/1000 jackpot"). Those add up

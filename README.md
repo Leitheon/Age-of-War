@@ -648,6 +648,14 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Gear stars only get harder, and fewer amulet gift links** (1.11.3, Fox, Dec 7 2026: "Star system from 10-11 is 50%
+  then 11-12 is a 66% then 60% from 13-15 why is 10-11 the lowest?"; "the resource amulets still produces too many
+  Facebook links. Reduce them by 60%"): the 33% star boost starts at the 12th star, which left the 10th and 11th less
+  likely than it; they now have their own boost (`rules.gear.starBoost.factors`), so with 4 Flawless gems the chances
+  run 80, 70, 70, 68, 66.5, 59.9, 59.9, 59.9% (were 80, 70, 60, 55, 66.5, 59.9 ...), and with 4 Delicate 50, 46.7,
+  43.3, 39.9, 33.3% (patch-star-smooth.py, the star window). A resource amulet's jackpot, the only prize that offers a
+  gift link, now comes up 4% of the time (Taurus 5%), 60% less often than 10% (12.5%); the top amount takes the rest
+  of its chance (16%), so what an amulet gives on average is the same (`jackpot.share` 0.2).
 - **Your own clicks show at once again** (1.11.2, Fox, Dec 6 2026: "server response is slowing down again. when I click
   speed up on a 5min or less building it is taking 2-3 seconds to complete"): the server answered at once, but
   1.10.2's web client spaced its reloads of the game 2.5 s apart, so a free speed-up's finished building showed up to

@@ -1084,7 +1084,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       // The Wheel of Fortune's amulet picker is told what each amulet gives, for its tooltips (Fox, Dec 3 2026: "Tooltips
       // should function in the wheel of fortune menu so players can know which amulets give which resources").
       const tips = win.AOW_AMULET_TIPS || {}, own = Object.keys(G.rules.amulets || {});
-      ok(own.length > 0 && own.every(id => tips[id] === G.data.items[id]?.desc) && /100,000 food, or the 100,001 jackpot \(10%\)\. Found in battles won at lakes/.test(tips['player.box.gambling.8'] || '')
+      ok(own.length > 0 && own.every(id => tips[id] === G.data.items[id]?.desc) && /100,000 food, or the 100,001 jackpot \(4%\)\. Found in battles won at lakes/.test(tips['player.box.gambling.8'] || '')
         && /lumber/.test(tips['player.box.gambling.6'] || '') && /stone/.test(tips['player.box.gambling.7'] || '') && /iron/.test(tips['player.box.gambling.5'] || ''),
         `welcome.js tells the Wheel of Fortune what each of the ${own.length} amulets with their own prizes gives, for its tooltips (Virgo: "${tips['player.box.gambling.8']}")`);
     }
@@ -1886,7 +1886,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           && a.r.ok === 1 && ab.length === 24 && ab.every(t => /^player\.box\.gambling\.(food|wood|stone|iron|gold)$/.test(t.id) && t.count <= 100001) && new Set(ab.map(t => t.id)).size === 5
           && p2.r.ok === 1 && pb.every(t => GUIDE.includes(t.id) && t.count === 1) && GUIDE.includes(pw2?.id) && (me.items[pw2.id] || 0) === (p2.i0[pw2.id] || 0) + 1
           && tb.every(t => [100000, 150000, 200000, 250000, 250001].includes(t.count)) && key === 0
-          && /20,000, 40,000, 60,000, 80,000 or 100,000 food, or the 100,001 jackpot \(10%\)\. Found in battles won at lakes and grasslands\./.test(G.data.items['player.box.gambling.8'].desc),
+          && /20,000, 40,000, 60,000, 80,000 or 100,000 food, or the 100,001 jackpot \(4%\)\. Found in battles won at lakes and grasslands\./.test(G.data.items['player.box.gambling.8'].desc),
           `the Virgo, Aquarius, Taurus and Pisces Amulets spin their own prizes (Virgo: ${vw?.count} food; Pisces: ${pw2 && G.data.items[pw2.id]?.name}); the shared wheel never offers a Bronze Key`);
         // Aquarius and Taurus, the amulets of any resource, give gold too (Fox, Nov 29 2026), paid to the city as the
         // wheel's gold is. Aquarius has 25 prizes for 24 tiles: the board shows the one won and 23 of the others.
@@ -1899,7 +1899,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           onBoard = onBoard && x.board.length === 24 && y.board.length === 24 && x.board.includes(x.won) && y.board.includes(y.won) && x.board.some(t => t.id === 'player.box.gambling.gold');
         }
         ok(aq.paid === 100001 && ta.paid === 250001 && aq.out.awards?.[0]?.id === 'player.box.gambling.gold' && onBoard && aqGold > 40 && aqGold < 130 && taGold > 40 && taGold < 130
-          && /of food, lumber, stone, iron or gold, or the 100,001 jackpot \(10%\)\. Found in battles won at valleys/.test(G.data.items['player.box.gambling.1'].desc) && /250,000 of food, lumber, stone, iron or gold, or the 250,001 jackpot \(12\.5%\)/.test(G.data.items['player.box.gambling.4'].desc),
+          && /of food, lumber, stone, iron or gold, or the 100,001 jackpot \(4%\)\. Found in battles won at valleys/.test(G.data.items['player.box.gambling.1'].desc) && /250,000 of food, lumber, stone, iron or gold, or the 250,001 jackpot \(5%\)/.test(G.data.items['player.box.gambling.4'].desc),
           `the Aquarius and Taurus Amulets can give gold, paid to the city (${aq.paid.toLocaleString('en-US')} and ${ta.paid.toLocaleString('en-US')} on their top tiles; gold won ${aqGold} and ${taGold} times in 400 spins, about a fifth); every board 24 tiles with the prize won on it`);
         // Each resource amulet has a jackpot, 1 above its top amount, at half the top amount's chance (100,000 and 100,001
         // at 10% each), in the top place; only it offers a gift link (Fox, Dec 4 2026: "add a jackpot to each resource
@@ -1910,11 +1910,11 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           const near = (k, pct) => Math.abs((n[k] || 0) / N * 100 - pct) < 2.5;
           const links = () => Object.values(G.giftLinks.db).filter(x => x.playerId === me.id && x.kind === 'wheel').length;
           const l0 = links(); give('player.box.gambling.8', 2);
-          const hit = G.itemUse.use(me, city, 'player.box.gambling.8', Date.now(), () => 0.95), l1 = links();
+          const hit = G.itemUse.use(me, city, 'player.box.gambling.8', Date.now(), () => 0.99), l1 = links();
           const near100k = G.itemUse.use(me, city, 'player.box.gambling.8', Date.now(), () => 0.85), l2 = links();
-          ok(near(20000, 20) && near(80000, 20) && near(100000, 10) && near(100001, 10) && jpTop && hit.awards?.[0]?.count === 100001 && hit.jackpot === true && l1 === l0 + 1
+          ok(near(20000, 20) && near(80000, 20) && near(100000, 16) && near(100001, 4) && jpTop && hit.awards?.[0]?.count === 100001 && hit.jackpot === true && l1 === l0 + 1
             && near100k.awards?.[0]?.count === 100000 && !near100k.jackpot && l2 === l1,
-            `a resource amulet's 100,001 jackpot comes up about 1 in 10 (${((n[100001] || 0) / N * 100).toFixed(1)}%), as does 100,000 (${((n[100000] || 0) / N * 100).toFixed(1)}%), the rest about 1 in 5; the jackpot holds the top place and only it offers a gift link`); }
+            `a resource amulet's 100,001 jackpot comes up about 1 in 25 (${((n[100001] || 0) / N * 100).toFixed(1)}%: 60% fewer gift links than 1 in 10, Fox, Dec 7 2026), 100,000 about 16% (${((n[100000] || 0) / N * 100).toFixed(1)}%), the rest about 1 in 5; the jackpot holds the top place and only it offers a gift link`); }
       }
       {
         // The Pisces Amulet by weight (Fox, Nov 30 2026: "Beginner guidelines most of the time. 8/10, Primary guidelines
@@ -2232,11 +2232,13 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         ok(s11.ok === 1 && s11.enhancedstarlv === 11 && at11 === online.length && online.every(id => sent.some(x => x.to === id)) && sent.length === at11
           && /has raised level 10 Weaponry to 11 stars/.test(sent[0]?.data.msg) && sent[0]?.data.world === true && /11 stars/.test(news?.msg),
           `raising gear to 11 stars tells everyone online (${at11} lords) and the Newsboard: "${sent[0]?.data.msg}"; 6 stars says nothing`); }
-      { // Fox (Nov 25 2026): from 11 stars up the chance is 33% better than live's; below 11 it is live's.
+      { // Fox (Nov 25 2026): from 11 stars up the chance is 33% better than live's; (Dec 7 2026) the 10th and 11th are lifted
+        // so that a star is never likelier than the one before it (4 Flawless: 70, 70, 68, 66.5, 59.9 ...).
         const E = G.equipment, F = 'enhanced.star.2', D = 'enhanced.star.1';
         const rates = [[10, F], [11, F], [12, F], [14, F], [11, D], [12, D]].map(([st, g]) => E.starRate(st, g, 4));
-        ok(rates.join() === '55,66.5,59.9,59.9,39.9,33.3' && E.starRate(0, F, 4) === 100 && E.starRate(12, D, 1) < 0,
-          `stars above 11 are 33% likelier: four Flawless gems give 11 -> 12 ${rates[1]}% (was 50), 12 -> 13 ${rates[2]}% (was 45); four Delicate ${rates[4]}% and ${rates[5]}% (were 30, 25); 10 -> 11 stays ${rates[0]}%`); }
+        const curve = Array.from({ length: 15 }, (_, st) => E.starRate(st, F, 4)), down = curve.every((r, i) => i === 0 || r <= curve[i - 1]);
+        ok(rates.join() === '68,66.5,59.9,59.9,39.9,33.3' && E.starRate(9, F, 4) === 70 && E.starRate(8, F, 4) === 70 && down && E.starRate(0, F, 4) === 100 && E.starRate(12, D, 1) < 0,
+          `stars above 11 are 33% likelier: four Flawless gems give 11 -> 12 ${rates[1]}% (was 50), 12 -> 13 ${rates[2]}% (was 45); four Delicate ${rates[4]}% and ${rates[5]}% (were 30, 25); 9 -> 10 and 10 -> 11 ${E.starRate(9, F, 4)}% and ${rates[0]}% (were 60, 55), so the chances only fall: ${curve.slice(6).join(', ')}`); }
       { // Fox's tester Nap (Nov 25 2026): "mount has stars, that's not normal": the mount holds none, a save's are dropped, the star set skips it.
         const E = G.equipment, savedGear = me.gear; give('enhanced.star.2', 4);
         me.gear = {}; for (const t of E.types()) me.gear[t] = { lv: 10, star: 12 }; me.gear[3].star = 9;
@@ -3445,7 +3447,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           && js.includes('t.jsx(c,{title:"Neutral",list:e.middle||[]})') && js.includes('v&&o&&t.jsx("div",{className:"al-bottom"+(C?"":" aow-subnote")')
           && js.includes('function aowRedReports(') && js.includes('aowRedReports()},[])')
           && js.includes('!m&&t.jsx("div",{className:"ws-stars"') && js.includes('aowGearUp&&t.jsxs("span",{className:"ws-sub aow-ws-up",children:[" · Researching Lv.",i+1," ",It(aowLeft)]})')
-          && js.includes('Q.world&&F("world",{ts:V,sys:!0,parts:FC(Q.msg).parts,kind:"system"})') && js.includes('Math.round(r*(e>=11?1.33:1)*10)/10') && js.includes('aowCmd:"equipmenttech.speedUpResearch"') && (js.match(/H\(aowCmd\|\|ic\[e\],/g) || []).length === 3 && js.includes('H("equipmenttech.cancelResearch",{castleId:e.castleId})') && js.includes('title:"Build time for one",children:["⏱ ",It(Number(ne.time))]') && js.includes('It(Number(k.conditionBean.time)*w)')
+          && js.includes('Q.world&&F("world",{ts:V,sys:!0,parts:FC(Q.msg).parts,kind:"system"})') && js.includes('Math.round(r*(e>=11?1.33:e===10?1.23636:e===9?1.16667:1)*10)/10') && js.includes('aowCmd:"equipmenttech.speedUpResearch"') && (js.match(/H\(aowCmd\|\|ic\[e\],/g) || []).length === 3 && js.includes('H("equipmenttech.cancelResearch",{castleId:e.castleId})') && js.includes('title:"Build time for one",children:["⏱ ",It(Number(ne.time))]') && js.includes('It(Number(k.conditionBean.time)*w)')
           && /\.mm-btn:has\(>\.mm-alarm\)::after\{[^}]*var\(--aow-report-red[^}]*animation:aow-report-flash/.test(fs.readFileSync(path.join(pub, 'assets', html.match(/index-aow[0-9a-f]+\.css/)[0]), 'utf8')),
           'the city panel\'s troop icons open the Barracks\' Disband window for their troop, and its troop counts are fitted to their cells; the alliance window\'s Military tab is War Reports, its Manage pages show their messages and Diplomacy lists Neutral alliances; the Reports scroll flashes red under attack; the Workshop shows no stars on the mount; the Walls window shows build times; a Workshop tile under research shows its time left, Speed Up and Cancel; announcements to everyone show in World chat too'); }
       // Fox's live capture of a Ring hero (Jessica): an On War book, then level-ups to 13 with 2,500 left over.

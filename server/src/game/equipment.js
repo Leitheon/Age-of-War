@@ -94,11 +94,12 @@ class EquipmentLogic {
   // ---------- stars ----------
   starRate(star, gemId, count){
     const raw = STAR_BASE_RATE[star] + count * GEM_RATE[gemId], b = this.g.rules.gear?.starBoost;
-    const f = b && star >= (b.fromStar ?? 11) ? Number(b.factor) || 1 : 1;
+    const f = !b ? 1 : b.factors?.[star] != null ? Number(b.factors[star]) || 1 : star >= (b.fromStar ?? 11) ? Number(b.factor) || 1 : 1;
     return Math.min(100, Math.round(raw * f * 10) / 10);
   }
   // Up to four gems of one kind; success = base rate for the current star + 10% (Delicate) or 15% (Flawless) a gem,
-  // times rules.gear.starBoost.factor from its fromStar up (to one decimal; 100% at most).
+  // times rules.gear.starBoost.factor from its fromStar up, or its factors[star] for those it names (to one decimal;
+  // 100% at most).
   enhanceStar(p, type, gemId, count, rnd = Math.random){
     const tech = this.techs[type]; if (!tech) return [-1, 'Unknown gear technology.'];
     if (type === MOUNT_TECH) return [-1, `${tech.name} (the mount) has no star levels.`];
