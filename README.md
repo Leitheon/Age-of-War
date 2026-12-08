@@ -649,6 +649,19 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Auto upgrade takes the most gem-efficient path, and shows its cost** (1.11.11, Fox, Dec 8 2026: "make the auto
+  upgrade use the most gem efficient path by default and update the description to state that"; "Also show the
+  expected cost"; patch-star-auto-efficient.py): the star window's Auto upgrade has a new first choice, Most
+  efficient, the default. It works out, from the window's own chances (the server's: `equipment.starRate`) and where a
+  failure leaves the gear, the expected gems to reach the target from every star, counting a Flawless gem as two
+  Delicate (they drop half as often), and each attempt takes the cheapest one the lord has the gems for: with
+  today's chances 1 Delicate gem for the 1st to 3rd stars, 4 Delicate for the 4th, then 4 Flawless, whatever the
+  target. That is 7-13% fewer gems than 4 gems every time with the best switch to Flawless, and far fewer than
+  Delicate only (to 15 stars about 544 Delicate and 1,034 Flawless, against 47,859 Delicate). Delicate gems only and
+  Flawless from N stars stay as choices (4 gems an attempt). Under the choices it shows the expected cost of the one
+  chosen from the current star to the target, in Delicate and Flawless gems (the chain's equations solved exactly);
+  the description says how Most efficient works (its path worked out, not written in), and that gems drop from
+  barbarian cities and come from Aries Amulets (it still said valleys drop Delicate gems).
 - **Valleys with armies on the way don't level up at the reset** (1.11.10, Fox, Dec 8 2026: "instead let's make it so
   that a valley with troops marching to or from it does not level up on reset"): at the first tick of a new day,
   before any army arrives (`armies.holdValleys`, from `game.moveArmies`), each valley or flat that an army sent before

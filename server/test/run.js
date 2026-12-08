@@ -3457,6 +3457,29 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           && js.includes('Q.world&&F("world",{ts:V,sys:!0,parts:FC(Q.msg).parts,kind:"system"})') && js.includes('const aowStarTable={d:{8:[25,35,45,55]') && js.includes('function X1(e,n,s){const T=aowStarTable[s?"f":"d"][e];') && js.includes('aowCmd:"equipmenttech.speedUpResearch"') && (js.match(/H\(aowCmd\|\|ic\[e\],/g) || []).length === 3 && js.includes('H("equipmenttech.cancelResearch",{castleId:e.castleId})') && js.includes('title:"Build time for one",children:["⏱ ",It(Number(ne.time))]') && js.includes('It(Number(k.conditionBean.time)*w)')
           && /\.mm-btn:has\(>\.mm-alarm\)::after\{[^}]*var\(--aow-report-red[^}]*animation:aow-report-flash/.test(fs.readFileSync(path.join(pub, 'assets', html.match(/index-aow[0-9a-f]+\.css/)[0]), 'utf8')),
           'the city panel\'s troop icons open the Barracks\' Disband window for their troop, and its troop counts are fitted to their cells; the alliance window\'s Military tab is War Reports, its Manage pages show their messages and Diplomacy lists Neutral alliances; the Reports scroll flashes red under attack; the Workshop shows no stars on the mount; the Walls window shows build times; a Workshop tile under research shows its time left, Speed Up and Cancel; announcements to everyone show in World chat too'); }
+      // The star window's Auto upgrade takes the most gem-efficient path by default, shows its expected cost and says so
+      // (Fox, Dec 8 2026: "make the auto upgrade use the most gem efficient path by default and update the description
+      // to state that"; "Also show the expected cost"; patch-star-auto-efficient.py). Its planner, run from the bundle
+      // with the window's own chances: 1 Delicate gem for the first three stars, 4 Delicate for the 4th, then 4
+      // Flawless, and 2,613 gems' worth to 15 stars against 47,859 with Delicate only.
+      {
+        const pub = path.join(__dirname, '..', 'public'), html = fs.readFileSync(path.join(pub, 'index.html'), 'utf8');
+        const js = fs.readFileSync(path.join(pub, 'assets', html.match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
+        const code = 'const ' + js.match(/K1=\[[^\]]*\]/)[0] + ';' + js.match(/const aowStarTable=\{.*?\}\};/)[0] + js.match(/function X1\(e,n,s\)\{.*?\}(?=const nf=)/)[0]
+          + js.slice(js.indexOf('const aowStarFail='), js.indexOf('function ek({bean:e}){')) + ';return{aowStarPick,aowStarCost,aowStarCostText,aowStarPathText}';
+        const S = new Function(code)();
+        const path15 = S.aowStarPathText(), c15 = S.aowStarCost(0, 15, -1), d15 = S.aowStarCost(0, 15, 0), f12 = S.aowStarCost(0, 12, 5);
+        // (the server's own chances: the window's X1 agrees with equipment.starRate at every star, gem kind and count)
+        let same = true; for (let s = 0; s < 15; s++) for (const g of ['enhanced.star.1', 'enhanced.star.2']) for (let n = 1; n <= 4; n++) same = same && Math.abs(new Function(code.replace(/;return\{[^}]*\}$/, ';return X1'))()(s, n, g.endsWith('.2')) - G.equipment.starRate(s, g, n)) < 1e-9;
+        ok(same && path15 === '1 Delicate gem for the 1st to 3rd stars, 4 Delicate gems for the 4th star, 4 Flawless gems for the 5th to 15th stars'
+          && Math.round(c15.d + 2 * c15.f) === 2613 && Math.round(d15.d) === 47859 && d15.f === 0 && Math.round(f12.d) === 125 && Math.round(f12.f) === 165
+          && JSON.stringify(S.aowStarPick(0, 10, 0, 50)) !== 'null' && S.aowStarPick(0, 10, 0, 0) === null
+          && /about 91 Delicate and 165 Flawless gems on average/.test(S.aowStarCostText(0, 12, -1))
+          && js.includes('[f,x]=u.useState(-1)') && js.includes('t.jsx("option",{value:-1,children:"Most efficient"}),t.jsx("option",{value:0,children:"Delicate gems only"})')
+          && js.includes('y>o&&aowStarCostText(o,y,f)&&t.jsx("div",{className:"es-autonote es-autocost"') && js.includes('"Auto upgrade."') && js.includes('aowStarPick(w.current,y,hd,hf)')
+          && js.includes('" drop from battles won at barbarian cities, and come from Aries Amulets; they are not sold."') && !js.includes('valleys → Delicate'),
+          `the star window's Auto upgrade is Most efficient by default (${path15}; to 15 stars about ${Math.round(c15.d)} Delicate and ${Math.round(c15.f)} Flawless gems, against ${Math.round(d15.d)} Delicate only), shows the expected cost and describes it`);
+      }
       // Fox's live capture of a Ring hero (Jessica): an On War book, then level-ups to 13 with 2,500 left over.
       me.items['player.experience.1.c'] = 1;
       const book = await c.call('hero.useItem', { castleId: castle.id, itemId: 'player.experience.1.c', heroId: rh.id });
