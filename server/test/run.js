@@ -6114,6 +6114,24 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         ok(npc1.length === 3 && new Set(npc1.map(x => x.target)).size === 3 && npcs.length === 3 && new Set(npcs.map(x => x.target)).size === 1
           && npcs.every(x => world.tileAt(G.store, x.target).type === world.T.NPC && x.noCapture === true && x.auto),
           `barbarian cities take the Waves per Target too, with No Capture: 1 sends ${npc1.length} armies to ${new Set(npc1.map(x => x.target)).size} cities, 3 sends ${npcs.length} to ${new Set(npcs.map(x => x.target)).size}`);
+        // A wave whose valley levels up at the daily reset on its way turns back without fighting, its troops all coming
+        // home (Fox, Dec 7 2026: "during reset, the waves that they had autofarming will die because the valley levels up
+        // while the troops are en-route"); one that gets there the same day fights as ever.
+        { ask('automation.saveConfig', { valley: vp, checked: ck, valleyWaves: 1, noReport: false });
+          ask('automation.setEnabled', { enabled: true }); G.webTick(G.now() + (tk += 60000)); ask('automation.setEnabled', { enabled: false });
+          const sent = Object.values(G.armies.list()).filter(x => x.castleId === city.id && x.auto), w = sent.find(x => x.target === near.t.id), other = sent.find(x => x !== w);
+          const DAY = 86400000, R0 = (G.rules.dailyResetHourUTC || 0) * 3600000, from = Math.max(G.now(), w?.startTime || 0);
+          const next = Math.floor((from - R0) / DAY + 1) * DAY + R0 + 1000, lv0 = w?.auto?.level, lv1 = world.tileAt(G.store, near.t.id, next).level;
+          const troops0 = JSON.stringify(w?.troops), res0 = { ...city.res }, resAt0 = city.resAt, pop0 = city.pop;
+          w.reachTime = next; G.moveArmies(next);
+          // (the arrival settled the city a day ahead: its upkeep and production back as they were for the checks below)
+          Object.assign(city, { res: res0, resAt: resAt0, pop: pop0 });
+          const after = G.armies.list()[w.id], rep = G.reports.list(pa).find(r => /^Automated attack on .* called off$/.test(r.title || '') && r.content.includes(`went from level ${lv0} to level ${lv1} at the daily reset`));
+          ok(lv0 === near.t.level && lv1 !== lv0 && other && after && after.direction === 2 && JSON.stringify(after.troops) === troops0 && !after.loot && rep,
+            `a Coordinated Attack's wave at a level ${lv0} valley that became level ${lv1} at the daily reset turns back without fighting, all its troops coming home ("${rep?.title}")`
+            + (after?.direction === 2 ? '' : ` [${JSON.stringify({ dir: after?.direction, troops: [troops0, after && JSON.stringify(after.troops)] })}]`));
+          // (back to the barbarian cities' set-up, which the No Report check below farms)
+          clear(); ask('automation.saveConfig', { npc: np, checked: Array.from({ length: 20 }, (_, i) => (i === 10 ? 1 : 0)), valleyWaves: 3 }); }
         // No Report is the lord's: every city's, and armies already out obey it (Fox, Dec 5 2026: "the no report checkmark
         // on the automated attacks should make it so there are no reports generated for the automated attacks")
         { ask('automation.saveConfig', { noReport: false });

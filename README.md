@@ -649,6 +649,13 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Automated waves turn back when their valley levels up** (1.11.9, Fox, Dec 7 2026: "during reset, the waves that
+  they had autofarming will die because the valley levels up while the troops are en-route"): every valley and flat
+  goes up a level at the daily reset (10 back to 1), so a Coordinated Attack's preset for the old level met a bigger
+  garrison. Each wave now carries the level its target had when it was sent (`army.auto.level`); one that finds its
+  valley at another level doesn't fight: it marches home with all its troops, and the Automation tab gets an
+  "Automated attack on ... called off" report saying why (none with No Report), and the player's journal a line.
+  NPC cities don't change level; a lord's own attacks are unchanged.
 - **Taurus Amulets from barbarian cities of every level** (1.11.8, Fox, Dec 7 2026: "NPC city farming might need to be
   buffed, it should give more resources on average than valley farming"; "Farming NPC cities should on average be
   50-75% better than valley"): 12%, 24%, 36%, 47%, 58%, 68%, 79%, 88%, 98% and 100% at NPC 1 to 10 (5% to 30% at NPC 5

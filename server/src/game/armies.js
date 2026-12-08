@@ -613,6 +613,16 @@ class ArmyLogic {
     const ownCity = tile.type === world.T.CASTLE && this.db.castles[tile.castleId]?.playerId === p?.id;
     const ownField = tile.type !== world.T.CASTLE && tile.ownerCastle && this.db.castles[tile.ownerCastle]?.playerId === p?.id;
     if (p && (ownCity || ownField)) return false;
+    // A Coordinated Attack's wave at a valley or flat that changed level on its way (the daily reset moves every valley
+    // up a level, from 10 back to 1: world.cycledLevel) doesn't fight a garrison its preset wasn't made for: it turns
+    // back and marches home (Fox, Dec 7 2026: "during reset, the waves that they had autofarming will die because the
+    // valley levels up while the troops are en-route").
+    if (a.auto?.level != null && tile.type !== world.T.CASTLE && tile.type !== world.T.NPC && !tile.ownerCastle && tile.level !== a.auto.level){
+      report(p, { type: REPORT_TYPE.OTHER, title: `Automated attack on ${this.placeName(a.target)} called off`,
+        content: `The valley went from level ${a.auto.level} to level ${tile.level} at the daily reset while your troops were on the way, so they didn't attack. They are heading home.` });
+      g.journal?.add(p, 'auto', `An automated attack at ${this.placeName(a.target)} turned back: the valley went from level ${a.auto.level} to ${tile.level} at the daily reset${c ? `, from ${c.name}` : ''}.`, c, now);
+      return false;
+    }
     // A war may have ended (or a Truce begun) while the army marched.
     if (!colonize && tile.type === world.T.CASTLE && p){
       const tc = this.db.castles[tile.castleId], bad = tc && g.war.cantAttack(p, tc, now, { suppress: !!g.colonies.rising(p, tc) });

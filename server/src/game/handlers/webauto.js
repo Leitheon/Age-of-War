@@ -269,7 +269,7 @@ module.exports = (game, H) => {
         if (npc) slot = 9 + t.level;
         else if (VALLEY_TYPES.includes(t.type) && !t.ownerCastle && !t.castleId && !off.has(t.type) && t.level >= 1 && t.level <= 10
           && (t.type !== world.T.FLAT || game.rules.flatsConquerable)) slot = t.level - 1;
-        if (slot >= 0 && ready[slot]) best = { id, slot, preset: ready[slot], d2, npc };
+        if (slot >= 0 && ready[slot]) best = { id, slot, preset: ready[slot], d2, npc, level: t.level };
       }
     }
     return best;
@@ -286,7 +286,9 @@ module.exports = (game, H) => {
     // (an NPC city with No Capture: full again for every wave; its loyalty doesn't fall to automated waves at all)
     const r = game.armies.send(c, p, { missionType: OCCUPY, targetPoint: target.id, heroId: hero.id, troops, aowAuto: true, ...(target.npc ? { noCapture: true } : {}) }, now);
     if (Array.isArray(r)){ game.log.debug?.(`Coordinated Attacks from ${c.name}: ${r[1]}`); return false; }
-    r.army.auto = { noReport: noReportOf(p), abandon: !!a.autoAbandonValley };
+    // (level: the target's level when sent; a valley that levels up at the daily reset before the wave gets there turns
+    // it back, armies.attack)
+    r.army.auto = { noReport: noReportOf(p), abandon: !!a.autoAbandonValley, level: target.level };
     game.store.touch();
     game.pushHero(c, r.hero || hero, 2);
     return true;
