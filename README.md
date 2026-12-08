@@ -649,6 +649,11 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **The star window says gems are sold in the shop** (1.11.12, Fox, Dec 8 2026: "a minor correction for the gems in the
+  description, they are sold in the shop for gold also"): its description says gems drop from barbarian cities, come
+  from Aries Amulets and are sold in the shop for gold (10,000 a Delicate gem, 20,000 a Flawless), and Auto's
+  out-of-gems message names the shop too. (Counting a Flawless as two Delicate, Most efficient's weighting, is also
+  the shop's price ratio.)
 - **Auto upgrade takes the most gem-efficient path, and shows its cost** (1.11.11, Fox, Dec 8 2026: "make the auto
   upgrade use the most gem efficient path by default and update the description to state that"; "Also show the
   expected cost"; patch-star-auto-efficient.py): the star window's Auto upgrade has a new first choice, Most

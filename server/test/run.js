@@ -3459,7 +3459,8 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           'the city panel\'s troop icons open the Barracks\' Disband window for their troop, and its troop counts are fitted to their cells; the alliance window\'s Military tab is War Reports, its Manage pages show their messages and Diplomacy lists Neutral alliances; the Reports scroll flashes red under attack; the Workshop shows no stars on the mount; the Walls window shows build times; a Workshop tile under research shows its time left, Speed Up and Cancel; announcements to everyone show in World chat too'); }
       // The star window's Auto upgrade takes the most gem-efficient path by default, shows its expected cost and says so
       // (Fox, Dec 8 2026: "make the auto upgrade use the most gem efficient path by default and update the description
-      // to state that"; "Also show the expected cost"; patch-star-auto-efficient.py). Its planner, run from the bundle
+      // to state that"; "Also show the expected cost"; "they are sold in the shop for gold also": the description says
+      // where gems come from, the shop too; patch-star-auto-efficient.py). Its planner, run from the bundle
       // with the window's own chances: 1 Delicate gem for the first three stars, 4 Delicate for the 4th, then 4
       // Flawless, and 2,613 gems' worth to 15 stars against 47,859 with Delicate only.
       {
@@ -3477,7 +3478,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           && /about 91 Delicate and 165 Flawless gems on average/.test(S.aowStarCostText(0, 12, -1))
           && js.includes('[f,x]=u.useState(-1)') && js.includes('t.jsx("option",{value:-1,children:"Most efficient"}),t.jsx("option",{value:0,children:"Delicate gems only"})')
           && js.includes('y>o&&aowStarCostText(o,y,f)&&t.jsx("div",{className:"es-autonote es-autocost"') && js.includes('"Auto upgrade."') && js.includes('aowStarPick(w.current,y,hd,hf)')
-          && js.includes('" drop from battles won at barbarian cities, and come from Aries Amulets; they are not sold."') && !js.includes('valleys → Delicate'),
+          && js.includes('" drop from battles won at barbarian cities, come from Aries Amulets, and are sold in the shop for gold."') && !js.includes('they are not sold') && !js.includes('valleys → Delicate'),
           `the star window's Auto upgrade is Most efficient by default (${path15}; to 15 stars about ${Math.round(c15.d)} Delicate and ${Math.round(c15.f)} Flawless gems, against ${Math.round(d15.d)} Delicate only), shows the expected cost and describes it`);
       }
       // Fox's live capture of a Ring hero (Jessica): an On War book, then level-ups to 13 with 2,500 left over.
