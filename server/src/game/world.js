@@ -39,6 +39,8 @@ let cycle = { enabled: false, resetHourUTC: 0 };
 function setValleyCycle(o){ cycle = { ...cycle, ...o }; }
 const DAY = 86400000;
 function cycleDay(now = Date.now()){ return Math.floor((now - (cycle.resetHourUTC || 0) * 3600000) / DAY); }
+// The moment day d (a cycleDay) begins: its daily reset.
+function dayStart(d){ return d * DAY + (cycle.resetHourUTC || 0) * 3600000; }
 function cycledLevel(base, now){ return cycle.enabled ? ((base - 1 + cycleDay(now)) % 10 + 10) % 10 + 1 : base; }
 
 // Historic Cities (see historic.js), set once at startup: fieldId -> { name, level, powerLevel, ... }
@@ -85,4 +87,4 @@ function findHome(store){
 // Two hex digits per tile for the map view: terrain type, then level (WorldMap.parserString / Tile.setFirstMap).
 function tileCode(t){ return t.type.toString(16) + Math.max(0, Math.min(15, t.level || 0)).toString(16); }
 
-module.exports = { SIZE, T, hash64, cycledLevel, xy, idOf, zoneOf, terrain, naturalTile, tileAt, findHome, tileCode, setHistoric, flatRing, historicAt, historicEntries, setValleyCycle, cycleDay };
+module.exports = { SIZE, T, hash64, cycledLevel, dayStart, xy, idOf, zoneOf, terrain, naturalTile, tileAt, findHome, tileCode, setHistoric, flatRing, historicAt, historicEntries, setValleyCycle, cycleDay };

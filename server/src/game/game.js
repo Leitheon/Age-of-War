@@ -895,6 +895,7 @@ class Game {
   }
   // Armies that reached their target or came home. Arrivals are processed in time order.
   moveArmies(now){
+    this.armies.holdValleys(now);   // (at a daily reset, before any army arrives: valleys armies are marching to keep their level)
     this.armies.checkGuests(now);   // (allied troops whose stay is over)
     // Armies stationed in a city they are colonizing (direction STAY) wait for colonies.tick.
     const due = Object.values(this.db.armies || {}).filter(a => a.reachTime <= now && a.direction !== DIR.STAY).sort((x, y) => x.reachTime - y.reachTime);

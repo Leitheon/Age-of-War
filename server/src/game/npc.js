@@ -75,7 +75,8 @@ class NpcLogic {
         res: { food: r[0], wood: r[1], stone: r[2], iron: r[3], gold: this.gold(Math.max(1, Math.min(10, tile.level))) } };
     }
     // Valleys and flats (live, a level 2 flat held 51 warriors and 17 pikemen).
-    return { troops: this.valley(tile.level || 1, tile.id || 0, this.day(now)), forts: {}, res: null };
+    // (a valley held at the daily reset for an army on its way keeps its garrison too: armies.holdValleys)
+    return { troops: this.valley(tile.level || 1, tile.id || 0, tile.hold?.since ?? this.day(now)), forts: {}, res: null };
   }
   // An NPC city's gold at level L (times f, a Historic City's storesFactor): rules.npcGold (Fox, Dec 3 2026: 5,000 a
   // level), else npcLevels' (Evony's) times rules.npcGoldFactor.

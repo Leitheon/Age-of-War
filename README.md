@@ -649,7 +649,15 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
-- **Automated waves turn back when their valley levels up** (1.11.9, Fox, Dec 7 2026: "during reset, the waves that
+- **Valleys with armies on the way don't level up at the reset** (1.11.10, Fox, Dec 8 2026: "instead let's make it so
+  that a valley with troops marching to or from it does not level up on reset"): at the first tick of a new day,
+  before any army arrives (`armies.holdValleys`, from `game.moveArmies`), each valley or flat that an army sent before
+  the reset is marching to or from (anyone's, any mission) keeps the level and garrison it had: it is saved in
+  `db.tiles` with `hold: { since, day }`, so the map, scouting, battles and Coordinated Attacks all see it. At the next
+  reset with no such army on its way it rejoins the cycle, at the level the map gives it (so it can jump two levels
+  then). `db.valleyHoldDay` is the last reset handled. It replaces 1.11.9's turning such waves back; a lord's own
+  attacks are covered too.
+- **Automated waves turn back when their valley levels up** (1.11.9, replaced by 1.11.10, Fox, Dec 7 2026: "during reset, the waves that
   they had autofarming will die because the valley levels up while the troops are en-route"): every valley and flat
   goes up a level at the daily reset (10 back to 1), so a Coordinated Attack's preset for the old level met a bigger
   garrison. Each wave now carries the level its target had when it was sent (`army.auto.level`); one that finds its

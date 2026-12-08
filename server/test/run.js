@@ -6114,22 +6114,30 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         ok(npc1.length === 3 && new Set(npc1.map(x => x.target)).size === 3 && npcs.length === 3 && new Set(npcs.map(x => x.target)).size === 1
           && npcs.every(x => world.tileAt(G.store, x.target).type === world.T.NPC && x.noCapture === true && x.auto),
           `barbarian cities take the Waves per Target too, with No Capture: 1 sends ${npc1.length} armies to ${new Set(npc1.map(x => x.target)).size} cities, 3 sends ${npcs.length} to ${new Set(npcs.map(x => x.target)).size}`);
-        // A wave whose valley levels up at the daily reset on its way turns back without fighting, its troops all coming
-        // home (Fox, Dec 7 2026: "during reset, the waves that they had autofarming will die because the valley levels up
-        // while the troops are en-route"); one that gets there the same day fights as ever.
+        // A valley with an army marching to or from it doesn't level up at the daily reset: it keeps its level and its
+        // garrison, so a wave sent the day before fights what it was sent for (Fox, Dec 8 2026: "make it so that a valley
+        // with troops marching to or from it does not level up on reset"; 1.11.9 turned such a wave back instead). The
+        // reset after the last of them is gone, it rejoins the other valleys' cycle.
         { ask('automation.saveConfig', { valley: vp, checked: ck, valleyWaves: 1, noReport: false });
           ask('automation.setEnabled', { enabled: true }); G.webTick(G.now() + (tk += 60000)); ask('automation.setEnabled', { enabled: false });
-          const sent = Object.values(G.armies.list()).filter(x => x.castleId === city.id && x.auto), w = sent.find(x => x.target === near.t.id), other = sent.find(x => x !== w);
-          const DAY = 86400000, R0 = (G.rules.dailyResetHourUTC || 0) * 3600000, from = Math.max(G.now(), w?.startTime || 0);
-          const next = Math.floor((from - R0) / DAY + 1) * DAY + R0 + 1000, lv0 = w?.auto?.level, lv1 = world.tileAt(G.store, near.t.id, next).level;
+          const sent = Object.values(G.armies.list()).filter(x => x.castleId === city.id && x.auto), w = sent.find(x => x.target === near.t.id);
+          const DAY = 86400000, R0 = (G.rules.dailyResetHourUTC || 0) * 3600000, from = Math.max(G.now(), w?.startTime || 0), hd0 = G.db.valleyHoldDay;
+          const next = Math.floor((from - R0) / DAY + 1) * DAY + R0 + 1000, lv0 = world.tileAt(G.store, near.t.id, from).level;
+          const natural1 = world.naturalTile(G.db.seed, near.t.id, next).level, garrison0 = JSON.stringify(G.npc.full(world.tileAt(G.store, near.t.id, from), from).troops);
           const troops0 = JSON.stringify(w?.troops), res0 = { ...city.res }, resAt0 = city.resAt, pop0 = city.pop;
           w.reachTime = next; G.moveArmies(next);
           // (the arrival settled the city a day ahead: its upkeep and production back as they were for the checks below)
           Object.assign(city, { res: res0, resAt: resAt0, pop: pop0 });
-          const after = G.armies.list()[w.id], rep = G.reports.list(pa).find(r => /^Automated attack on .* called off$/.test(r.title || '') && r.content.includes(`went from level ${lv0} to level ${lv1} at the daily reset`));
-          ok(lv0 === near.t.level && lv1 !== lv0 && other && after && after.direction === 2 && JSON.stringify(after.troops) === troops0 && !after.loot && rep,
-            `a Coordinated Attack's wave at a level ${lv0} valley that became level ${lv1} at the daily reset turns back without fighting, all its troops coming home ("${rep?.title}")`
-            + (after?.direction === 2 ? '' : ` [${JSON.stringify({ dir: after?.direction, troops: [troops0, after && JSON.stringify(after.troops)] })}]`));
+          const held = world.tileAt(G.store, near.t.id, next), after = G.armies.list()[w.id];
+          const at = `(${world.xy(near.t.id).x},${world.xy(near.t.id).y})`, fought = G.journal.list(pa.id, { kinds: ['auto'] }).some(l => /^(Won|Lost) an automated attack at /.test(l.s) && l.s.includes(`Lv.${lv0}${at}`));
+          const garrison1 = JSON.stringify(G.npc.full(held, next).troops);
+          // (and after the waves are home, the next reset gives it back to the cycle)
+          clear(); G.armies.holdValleys(next + DAY); const back = world.tileAt(G.store, near.t.id, next + DAY), natural2 = world.naturalTile(G.db.seed, near.t.id, next + DAY).level;
+          G.db.valleyHoldDay = hd0;
+          ok(natural1 !== lv0 && held.level === lv0 && !!held.hold && garrison1 === garrison0 && fought && (!after || after.direction === 2)
+            && !G.db.tiles[near.t.id] && back.level === natural2,
+            `a valley a wave was marching to at the daily reset stays level ${lv0} (the others went to ${natural1}) with its garrison, and the wave fights it; the reset after, with no army on its way, it is level ${back.level} as the map has it`
+            + ` [${JSON.stringify({ lv0, natural1, held: held.level, hold: held.hold, g: garrison0 === garrison1, fought, dir: after?.direction, back: back.level, natural2 })}]`);
           // (back to the barbarian cities' set-up, which the No Report check below farms)
           clear(); ask('automation.saveConfig', { npc: np, checked: Array.from({ length: 20 }, (_, i) => (i === 10 ? 1 : 0)), valleyWaves: 3 }); }
         // No Report is the lord's: every city's, and armies already out obey it (Fox, Dec 5 2026: "the no report checkmark

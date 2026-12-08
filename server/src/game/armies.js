@@ -613,16 +613,6 @@ class ArmyLogic {
     const ownCity = tile.type === world.T.CASTLE && this.db.castles[tile.castleId]?.playerId === p?.id;
     const ownField = tile.type !== world.T.CASTLE && tile.ownerCastle && this.db.castles[tile.ownerCastle]?.playerId === p?.id;
     if (p && (ownCity || ownField)) return false;
-    // A Coordinated Attack's wave at a valley or flat that changed level on its way (the daily reset moves every valley
-    // up a level, from 10 back to 1: world.cycledLevel) doesn't fight a garrison its preset wasn't made for: it turns
-    // back and marches home (Fox, Dec 7 2026: "during reset, the waves that they had autofarming will die because the
-    // valley levels up while the troops are en-route").
-    if (a.auto?.level != null && tile.type !== world.T.CASTLE && tile.type !== world.T.NPC && !tile.ownerCastle && tile.level !== a.auto.level){
-      report(p, { type: REPORT_TYPE.OTHER, title: `Automated attack on ${this.placeName(a.target)} called off`,
-        content: `The valley went from level ${a.auto.level} to level ${tile.level} at the daily reset while your troops were on the way, so they didn't attack. They are heading home.` });
-      g.journal?.add(p, 'auto', `An automated attack at ${this.placeName(a.target)} turned back: the valley went from level ${a.auto.level} to ${tile.level} at the daily reset${c ? `, from ${c.name}` : ''}.`, c, now);
-      return false;
-    }
     // A war may have ended (or a Truce begun) while the army marched.
     if (!colonize && tile.type === world.T.CASTLE && p){
       const tc = this.db.castles[tile.castleId], bad = tc && g.war.cantAttack(p, tc, now, { suppress: !!g.colonies.rising(p, tc) });
@@ -1118,6 +1108,32 @@ class ArmyLogic {
   autoShare(a, found, rnd = Math.random){
     const share = a?.auto ? Math.max(0, Math.min(1, this.g.rules.automation?.dropShare ?? 0.5)) : 1;
     return share >= 1 ? found : found.filter(() => rnd() < share);
+  }
+  // Valleys and flats with an army marching to or from them keep their level at the daily reset (Fox, Dec 8 2026: "make
+  // it so that a valley with troops marching to or from it does not level up on reset"; every valley goes up a level at
+  // the reset, world.cycledLevel, so an army sent at the old level met a bigger garrison). game.moveArmies runs this
+  // before any army arrives: at the first tick of a new day, each valley or flat that an army sent before the reset is
+  // marching to or from keeps the level it had, and its garrison (db.tiles, with hold: { since: the garrison's day, day:
+  // the last reset it was held at }; the map, scouting, battles and Coordinated Attacks all read it there). One held at
+  // the reset before that no such army is marching to or from any more rejoins the cycle at this reset, at the level
+  // the map gives it. Held, taken or changed on the admin page are left as they are.
+  holdValleys(now){
+    const g = this.g, db = this.db;
+    if (g.rules.valleyCycle === false) return;
+    const day = world.cycleDay(now);
+    if (db.valleyHoldDay == null){ db.valleyHoldDay = day; g.store.touch(); return; }
+    if (day <= db.valleyHoldDay) return;
+    const reset = world.dayStart(day), busy = new Set();
+    for (const a of Object.values(db.armies || {})) if (a.direction !== DIR.STAY && (a.startTime ?? 0) < reset) busy.add(Number(a.target));
+    for (const id of busy){
+      const saved = db.tiles[id];
+      if (saved){ if (saved.hold) saved.hold.day = day; continue; }
+      const t = world.tileAt(g.store, id, reset - 1);
+      if (t.type === world.T.NPC || t.type === world.T.CASTLE || world.historicAt(id)) continue;
+      db.tiles[id] = { type: t.type, level: t.level, hold: { since: world.cycleDay(reset - 1), day } };
+    }
+    for (const [id, t] of Object.entries(db.tiles)) if (t?.hold && !busy.has(Number(id))) delete db.tiles[id];
+    db.valleyHoldDay = day; g.store.touch();
   }
   // What a won battle turns up (rules.battleDrops, Fox's drop table): [{ id, n }], each item rolled on its own.
   // kind: 'valley' | 'npc' | 'historic' | 'pvp'; level: the valley's or NPC city's 1-10, the Historic City's 12-18
