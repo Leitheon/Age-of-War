@@ -54,16 +54,17 @@ class ArmyLogic {
     return coords ? `${n}(${x},${y})` : n;
   }
   // A hero's mount gear adds its speed (in %) on top, as NewArmyWin does: speed x (1 + tech%) x (1 + hero speed%).
-  speedOf(troops, p, hero = null){
-    const L = this.g.logic, compass = L.techEffect(p, TECH.COMPASS), horse = L.techEffect(p, TECH.HORSE);
+  speedOf(troops, p, hero = null, c = null){
+    const L = this.g.logic, compass = L.techEffect(p, TECH.COMPASS, c), horse = L.techEffect(p, TECH.HORSE, c);
     const heroSpeed = hero ? this.g.heroes.gear(hero).speed || 0 : 0;
     let min = Infinity;
     for (const t of Object.values(this.g.data.troops)) if ((troops[t.field] || 0) > 0)
       min = Math.min(min, t.speed * (1 + (FOOT.has(t.id) ? compass : horse) / 100) * (1 + heroSpeed / 100));
     return min === Infinity ? 0 : min;
   }
-  travelMs(from, to, troops, p, hero = null, station = 1){
-    const s = this.speedOf(troops, p, hero) * station; if (!s) return 0;
+  // (c: the city the army marches from: its Academy holds Compass and Horseback Riding to its level)
+  travelMs(from, to, troops, p, hero = null, station = 1, c = null){
+    const s = this.speedOf(troops, p, hero, c) * station; if (!s) return 0;
     // (whole seconds: live, 37 reinforcements over 1.41 tiles took 28 s, where the formula gives 28.3)
     return Math.max(1000, Math.floor(distance(from, to) * 60000 / s) * 1000 / this.g.logic.speed);
   }
@@ -71,7 +72,7 @@ class ArmyLogic {
   clock(sec){ sec = Math.max(0, Math.round(sec)); return `${Math.floor(sec / 3600)}:${String(Math.floor(sec / 60) % 60).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`; }
   serverTime(ms){ return new Date(ms).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
   foodFor(troops, ms){ let f = 0; for (const t of Object.values(this.g.data.troops)) f += (troops[t.field] || 0) * t.upkeep * 2; return Math.ceil(f * (this.g.rules.troopUpkeep ?? 1) * ms / 3600000); }
-  load(troops, p){ let l = 0; for (const t of Object.values(this.g.data.troops)) l += (troops[t.field] || 0) * t.load; return Math.floor(l * (1 + this.g.logic.techEffect(p, TECH.LOGISTICS) / 100)); }
+  load(troops, p, c = null){ let l = 0; for (const t of Object.values(this.g.data.troops)) l += (troops[t.field] || 0) * t.load; return Math.floor(l * (1 + this.g.logic.techEffect(p, TECH.LOGISTICS, c) / 100)); }
   rallyLevel(c){ return this.g.logic.level(c, 29); }
   // Relief Station: marches between your own cities go this many times faster (army.getTroopParam).
   stationParam(c){ return this.stationAt(this.g.logic.level(c, 24)); }
@@ -181,12 +182,12 @@ class ArmyLogic {
     if (mission === MISSION.TRANS || mission === MISSION.SEND){
       let total = 0;
       for (const k of RES){ const v = Math.max(0, Math.floor(Number(bean.resource?.[k]) || 0)); if (v > c.res[k]) return [-1, `Not enough ${k === 'wood' ? 'lumber' : k} to send.`]; if (v){ carry[k] = v; total += v; } }
-      if (total > this.load(troops, p)) return [-13, 'Your troops cannot carry that much.'];
+      if (total > this.load(troops, p, c)) return [-13, 'Your troops cannot carry that much.'];
     }
     const destLord = tile.type === world.T.CASTLE ? this.db.players[this.db.castles[tile.castleId]?.playerId] : null;
     const own = !!destLord && (destLord.id === p.id || g.alliances.same(p, destLord));   // (an ally's city too: the march window)
     // (Fleet Feet on the lord speeds it up; Lost in the Wastes on the city slows it down: charms.js.)
-    const ms = Math.round(this.travelMs(c.fieldId, target, troops, p, hero, own ? this.stationParam(c) : 1) * (g.charms ? g.charms.marchFactor(p, c, now) : 1));
+    const ms = Math.round(this.travelMs(c.fieldId, target, troops, p, hero, own ? this.stationParam(c) : 1, c) * (g.charms ? g.charms.marchFactor(p, c, now) : 1));
     // Camp time (the march window's hours and minutes, up to 24 hours; Fox: live): the army waits at home that long
     // before it marches, eating the city's food meanwhile, so the window adds an hour's upkeep for each hour of it to
     // the food the march needs.
@@ -479,11 +480,11 @@ class ArmyLogic {
   // ---------- scouting ----------
   // How much a lord sees (rules.scouting): his Informatics minus the target's level (a lord's Informatics, a
   // valley's level, an NPC city's level, a Historic City's 12-18).
-  scoutDetail(p, target){ return this.g.logic.techLevel(p, TECH.INFORMATICS) - (target || 0); }
+  scoutDetail(p, target, c = null){ return this.g.logic.techLevel(p, TECH.INFORMATICS, c) - (target || 0); }
   // The Informatics a lord's level counts as against NPC cities, Historic Cities and valleys
   // (rules.scouting.informaticsAs).
-  wildInformatics(p){
-    const inf = this.g.logic.techLevel(p, TECH.INFORMATICS);
+  wildInformatics(p, c = null){
+    const inf = this.g.logic.techLevel(p, TECH.INFORMATICS, c);
     return this.g.rules.scouting?.informaticsAs?.[inf] ?? inf;
   }
   // Extra detail for sending more Scouts to an NPC or Historic City (rules.scouting.scoutTiers).
@@ -531,8 +532,8 @@ class ArmyLogic {
       // closed the city's scouts stay in (the Age I guide: "Defendin' cities scouts (with open gates, ofc) will take
       // the initiative and attack enemy scouts invadin' them").
       const theirs = this.gateOpen(dc, now) ? dc.troops.scouter || 0 : 0, ours = a.troops.scouter || 0, mayor = g.heroes.official(dc, 'scientist');   // (the lord's Scientist)
-      const strength = (n, pl, h) => n * (1 + g.logic.techLevel(pl, TECH.INFORMATICS) * (cfg.perInformatics ?? 0.1)) * (1 + (h ? g.heroes.effective(h, 'int', now) : 0) * (cfg.perIntelligence ?? 0.01));
-      const atk = strength(ours, p, hero), def = strength(theirs, dp, mayor);
+      const strength = (n, pl, h, city) => n * (1 + g.logic.techLevel(pl, TECH.INFORMATICS, city) * (cfg.perInformatics ?? 0.1)) * (1 + (h ? g.heroes.effective(h, 'int', now) : 0) * (cfg.perIntelligence ?? 0.01));
+      const atk = strength(ours, p, hero, c), def = strength(theirs, dp, mayor, dc);
       if (!theirs){ outcome = { isAttack: true, isFound: false, isSuccess: true }; battle = { unNomal: 'No defending troops found.', back: [{ typeId: 4, remain: ours }] }; }
       else if (atk > def){
         a.troops.scouter = Math.max(1, Math.round(ours * (1 - def / atk)));
@@ -544,7 +545,7 @@ class ArmyLogic {
         outcome = { isAttack: true, isFound: true, isSuccess: false };
       }
       const won = outcome.isSuccess;
-      view = won ? this.scoutView(this.scoutDetail(p, g.logic.techLevel(dp, TECH.INFORMATICS)), this.cityPlace(dc, dp, now),
+      view = won ? this.scoutView(this.scoutDetail(p, g.logic.techLevel(dp, TECH.INFORMATICS, dc), c), this.cityPlace(dc, dp, now),
         this.scoutsEnough(a.troops.scouter || 0, g.logic.townHall(dc))) : null;
       report(dp, { type: REPORT_TYPE.SCOUT, attack: false, title: won ? `${p.name} scouted ${dc.name}` : `You drove off ${p.name}'s Scouts at ${dc.name}`,
         content: theirs ? scoutXml(null, { isAttack: false, isSuccess: won }) : '' });
@@ -558,7 +559,7 @@ class ArmyLogic {
       const defender = npcCity ? g.hh.asRuler(tile.id, st.ruler) || (!tile.historic ? g.hh.defender(tile.id, now) || plainHero(g.npc.hero(tile, now)) : null) : plainHero(g.npc.hero(tile, now));
       // Live (Informatics 7, one Scout): an NPC city compares against its level; a Historic City against its own.
       const scouts = a.troops.scouter || 0, level = npcCity ? (tile.historic ? tile.historic.level : g.npc.techLevel(tile)) : tile.level || 0;
-      const d = this.wildInformatics(p) - level + (npcCity ? this.scoutBonus(scouts) : 0);
+      const d = this.wildInformatics(p, c) - level + (npcCity ? this.scoutBonus(scouts) : 0);
       // Live, a troop type the place has lost entirely still shows, at 0 (a level 10 desert: "w:0 ... sw:0"),
       // and a valley's report has no defenses or stores.
       const all = { ...Object.fromEntries(Object.keys(g.npc.full(tile, now).troops || {}).map(k => [k, 0])), ...st.troops };
@@ -587,15 +588,15 @@ class ArmyLogic {
     const g = this.g, mayor = this.defender(dc, undefined, now), S = g.stratagems;
     return { troops: this.byType(S.shownTroops(dc, now)), forts: this.fortsByType(dc.forts), res: S.shownRes(dc, now),
       survey: { population: Math.floor(dc.pop), support: Math.round(dc.loyalty ?? (100 - dc.taxRate)) }, hero: mayor ? { name: mayor.name, level: mayor.level, face: mayor.face } : null,
-      buildings: this.buildingSummary(dc), techs: Object.entries(dp.techs || {}).filter(([, l]) => l > 0).map(([t, l]) => ({ type: Number(t), level: l })) };
+      buildings: this.buildingSummary(dc), techs: Object.keys(dp.techs || {}).map(t => ({ type: Number(t), level: this.g.logic.techLevel(dp, Number(t), dc) })).filter(x => x.level > 0) };   // (as they count in that city: its Academy)
   }
   // The attacker's battle bonuses. The star set life bonus counts against NPC cities and Historic Cities (and
   // valleys too if rules.starSetLife.valleys).
-  attackMods(p, hero, troops, tile){
+  attackMods(p, hero, troops, tile, c = null){
     const g = this.g, ssl = g.rules.starSetLife;
     const vsNpc = tile.type === world.T.NPC || (!!ssl?.valleys && tile.type !== world.T.CASTLE);
     const life = hero && vsNpc ? g.equipment.setLife(p, hero) : 0;
-    return g.combat.mods(g.logic, p, hero, troops, { side: 'attack', life });
+    return g.combat.mods(g.logic, p, hero, troops, { side: 'attack', life, city: c });
   }
   // The defenders' life bonus from their lord's star set (rules.starSetLife.defence).
   defenceLife(dp, hero){ return dp && this.g.rules.starSetLife?.defence ? this.g.equipment.setLife(dp, hero) : 0; }
@@ -618,7 +619,7 @@ class ArmyLogic {
       const tc = this.db.castles[tile.castleId], bad = tc && g.war.cantAttack(p, tc, now, { suppress: !!g.colonies.rising(p, tc) });
       if (bad){ report(p, { type: REPORT_TYPE.OTHER, title: `Attack on ${this.placeName(a.target)} called off`, content: `${bad[1]} Your army is heading home.` }); return false; }
     }
-    const attacker = { troops: a.troops, mods: this.attackMods(p, hero, a.troops, tile) };
+    const attacker = { troops: a.troops, mods: this.attackMods(p, hero, a.troops, tile, c) };
     let defender, defName, dc = null, dp = null, npcState = null, defHero = null, defHeroObj = null, hhDef = null, npcHero = null, rising = null, guests = [], shut = false;
     if (tile.type === world.T.CASTLE){
       dc = this.db.castles[tile.castleId]; dp = dc && this.db.players[dc.playerId];
@@ -630,7 +631,7 @@ class ArmyLogic {
       guests = shut ? [] : this.guests(dc);
       defHero = defHeroObj = this.defender(dc, guests, now);
       const defTroops = shut ? {} : guests.length ? this.merged(dc.troops, guests) : dc.troops;
-      defender = { troops: defTroops, forts: dc.forts, mods: g.combat.mods(g.logic, dp, defHero, defTroops, { side: 'defence', walls: g.logic.level(dc, TYPE.WALLS), life: this.defenceLife(dp, defHero) }) };
+      defender = { troops: defTroops, forts: dc.forts, mods: g.combat.mods(g.logic, dp, defHero, defTroops, { side: 'defence', city: dc, walls: g.logic.level(dc, TYPE.WALLS), life: this.defenceLife(dp, defHero) }) };
       defName = dp.name;
       // An attack on an uprising colony of this lord's suppresses the uprising when it wins.
       rising = g.colonies.rising(p, dc);
@@ -685,12 +686,12 @@ class ArmyLogic {
     // Loot and valley capture.
     let loot = null, captured = false, full = 0;
     if (r.attackerWon){
-      const cap = this.load(a.troops, p);
+      const cap = this.load(a.troops, p, c);
       if (dc && (colonize || rising)){
         // Colonizing and suppressing take nothing.
       } else if (dc){
         const pstep = g.rules.privateeringStep;
-        const priv = pstep ? Math.pow(pstep, g.logic.techLevel(p, TECH.PRIVATEERING)) : Math.max(0, 1 - g.logic.techEffect(p, TECH.PRIVATEERING) / 100);
+        const priv = pstep ? Math.pow(pstep, g.logic.techLevel(p, TECH.PRIVATEERING, c)) : Math.max(0, 1 - g.logic.techEffect(p, TECH.PRIVATEERING, c) / 100);
         // Each resource keeps its share of the Warehouse (the Store Percents), less what Privateering gets past.
         loot = this.take(dc.res, cap, k => Math.max(0, dc.res[k] - g.logic.protectedOf(dc, dp, k) * priv * g.stratagems.warehouseShare(dc, now)));   // (Loot a Burning House halves it)
       } else if (npcState.res){
@@ -709,7 +710,7 @@ class ArmyLogic {
     // (Coordinated Attacks find less: rules.automation.dropShare of what a lord's own attack would)
     const found = this.autoShare(a, this.battleTreasure(p, tile, dc, r, now));
     if (found.length){ for (const f of found) g.items.add(p, f.id, f.n); g.pushItems(p, found.map(f => f.id)); }
-    if (dc) this.repairForts(dp, defender.forts, fortsAfter);
+    if (dc) this.repairForts(dp, defender.forts, fortsAfter, dc);
     if (!dc && tile.type === world.T.NPC) Object.assign(fortsAfter, g.npc.repair(tile, defender.forts || {}, fortsAfter));
     // City loyalty (rules.npcConquest): a won attack on an NPC or Historic City lowers it; at 0 the city is
     // conquered. Not a Coordinated Attack's (Fox, Dec 5 2026: "You shouldn't be able to conquer a city using the
@@ -881,8 +882,8 @@ class ArmyLogic {
   }
   // Part of a city's destroyed defenses repair themselves: destroyed x rate x 2^Machinery (dxcalc), unless none
   // of that kind is left (dxcalc and the wiki agree on that). `after` is raised in place.
-  repairForts(dp, before, after){
-    const mach = Math.pow(2, this.g.logic.techLevel(dp, 19));
+  repairForts(dp, before, after, dc = null){
+    const mach = Math.pow(2, this.g.logic.techLevel(dp, 19, dc));
     for (const [k, rate] of Object.entries(this.g.rules.repairRate)){
       const lost = (before?.[k] || 0) - (after[k] || 0);
       if (lost > 0 && (after[k] || 0) > 0) after[k] = Math.min(before[k], (after[k] || 0) + Math.floor(lost * rate * mach));
@@ -896,8 +897,8 @@ class ArmyLogic {
     const g = this.g, dp = this.db.players[dc.playerId];
     g.logic.settle(dc, dp, now);
     const defHero = this.defender(dc, [], now), before = { ...troops }, defBefore = { ...dc.troops }, fortsBefore = { ...(dc.forts || {}) };
-    const attacker = { troops, mods: g.combat.mods(g.logic, p, hero, troops, { side: 'attack', life: 0 }) };
-    const defender = { troops: dc.troops, forts: dc.forts, mods: g.combat.mods(g.logic, dp, defHero, dc.troops, { side: 'defence', walls: g.logic.level(dc, TYPE.WALLS), life: this.defenceLife(dp, defHero) }) };
+    const attacker = { troops, mods: g.combat.mods(g.logic, p, hero, troops, { side: 'attack', life: 0, city: home }) };
+    const defender = { troops: dc.troops, forts: dc.forts, mods: g.combat.mods(g.logic, dp, defHero, dc.troops, { side: 'defence', city: dc, walls: g.logic.level(dc, TYPE.WALLS), life: this.defenceLife(dp, defHero) }) };
     const r = g.combat.fight(attacker, defender), left = r.attLeft;
     g.effort.kills(p, r.def); g.effort.kills(dp, r.att);
     this.relive(p, before, left, now); this.relive(dp, defBefore, r.defLeft, now);
@@ -909,7 +910,7 @@ class ArmyLogic {
     const fortsAfter = { ...fortsBefore };
     for (const [k, n] of Object.entries(r.fortsUsed)) fortsAfter[k] = Math.max(0, (fortsAfter[k] || 0) - n);
     if (fortsBefore.arrowTower) fortsAfter.arrowTower = r.towersLeft;
-    this.repairForts(dp, fortsBefore, fortsAfter);
+    this.repairForts(dp, fortsBefore, fortsAfter, dc);
     dc.troops = r.defLeft; dc.forts = fortsAfter;
     g.pushTroops(dc); g.pushResources(dc); g.push(dp.id, 'server.FortificationsUpdate', { castleId: dc.id, fortification: g.beans.forts(dc) });
     const units = list => list.map(u => ({ typeId: u.typeId, count: u.count, lose: u.lose }));

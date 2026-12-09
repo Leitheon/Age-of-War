@@ -21,7 +21,7 @@ class TroopLogic {
     const buildings = [], techs = [], at = pos && c.buildings[pos]?.typeId === TYPE.BARRACKS ? c.buildings[pos].level : null;
     for (const [kind, id, level] of list || []){
       if (kind === 'b'){ const cur = id === TYPE.BARRACKS && at != null ? at : this.castle.level(c, id); buildings.push({ typeId: id, level, curLevel: cur, successFlag: cur >= level }); }
-      else { const cur = this.castle.techLevel(p, id); techs.push({ id, level, curLevel: cur, successFlag: cur >= level }); }
+      else { const cur = this.castle.techLevel(p, id, c); techs.push({ id, level, curLevel: cur, successFlag: cur >= level }); }
     }
     return { buildings, techs };
   }
@@ -34,8 +34,8 @@ class TroopLogic {
     const t = this.data.troops[typeId];
     const barracks = this.castle.level(c, TYPE.BARRACKS);
     const mech = MECHANICS.has(Number(typeId)), tech = mech ? TECH_METAL_CASTING : TECH_MILITARY_SCIENCE;
-    const step = mech ? (this.rules.metalCastingStep ?? this.rules.militaryScienceStep) : this.rules.militaryScienceStep, L = this.castle.techLevel(p, tech);
-    const science = step ? Math.pow(step, L) : 1 / (1 + this.castle.techEffect(p, tech) / 100);
+    const step = mech ? (this.rules.metalCastingStep ?? this.rules.militaryScienceStep) : this.rules.militaryScienceStep, L = this.castle.techLevel(p, tech, c);
+    const science = step ? Math.pow(step, L) : 1 / (1 + this.castle.techEffect(p, tech, c) / 100);
     const barracksBonus = (this.rules.trainingSpeedPerBarracksLevel || 0) * Math.max(0, barracks - 1);
     // The mayor's attack: each whole point takes rules.mayorStepPerPoint off what is left.
     const atk = Math.floor(this.castle.hooks?.mayor?.(c, 'attack') || 0);

@@ -649,6 +649,20 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Research counts in a city only up to its Academy's level** (1.12.0, Fox, Dec 9 2026: "The academy should be
+  required for every city. The player shouldn't get academy bonuses in the city unless they have an academy of the
+  appropriate level for that bonus"): a lord's research level L of a topic counts in a city only if its Academy could
+  research it there (Academy at least max(L, `rules.techAcademy`)): in city c, `castle.techLevel(p, id, c)` is the
+  lord's level held to the city's Academy level, and 0 below the topic's first Academy level (Archery needs Academy
+  4). It counts so for production, storage and the Warehouse, building and wall-defense times, training times,
+  troop and fort requirements, the Relief Station's Horseback Riding, march speed and the army window's march
+  figures, carrying, battle (the attacking army's home city and the defending city: `combat.mods` takes
+  `opts.city`), Privateering, fort repair (Machinery) and scouting (Informatics, both sides; a scout report lists
+  the defender's research as it counts in that city). What the lord has researched (research prerequisites, quests,
+  achievements) is his own. `rules.academyPerCity` false turns it off. The web Academy shows "(N here)" on a topic
+  researched above what the city's Academy holds, its level and bonus in this city in the tooltip, and the rule
+  under the Academy count (patch-academy-per-city.py; `research.bean` sends `cityLevel` and `cityEffect`). The checks
+  written before run with the rule off (they give lords research without Academies); one check runs it on.
 - **The star window says gems are sold in the shop** (1.11.12, Fox, Dec 8 2026: "a minor correction for the gems in the
   description, they are sold in the shop for gold also"): its description says gems drop from barbarian cities, come
   from Aries Amulets and are sold in the shop for gold (10,000 a Delicate gem, 20,000 a Flawless), and Auto's

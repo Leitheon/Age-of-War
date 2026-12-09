@@ -278,7 +278,7 @@ class Combat {
   // opts.side: 'attack' or 'defence' (for leadership); opts.life: extra life % (the star set life bonus);
   // opts.walls: the defender's Walls level (rules.battle.wallRangePerLevel % more range, added to Archery's).
   mods(castleLogic, p, hero, troops = null, opts = {}){
-    const e = id => castleLogic.techEffect(p, id);
+    const e = id => castleLogic.techEffect(p, id, opts.city || null);   // (opts.city: the city the troops fight for, its Academy)
     const count = troops ? Object.values(troops).reduce((a, n) => a + Math.max(0, n || 0), 0) : 0;
     const led = this.ledShare(hero, count, opts.side || 'attack');
     const attr = (k) => this.heroAttr ? this.heroAttr(hero, k) : hero.base[k] + hero.added[k];

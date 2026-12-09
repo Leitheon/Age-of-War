@@ -56,6 +56,8 @@ class ResearchLogic {
     const b = { typeId: techId, level: L, avalevel: this.castle.level(c, TYPE.ACADEMY), castleId: r ? r.castleId : c.id, permition: met && !here && !r && L < 10,
       conditionBean: cond, upgradeing: !!r, startTime: r ? r.startTime : 0, endTime: r ? r.endTime : 0, help: 0, enhancedstarlv: 0 };
     if (o.effects){ b.effect = this.effectOf(techId, L); b.nextEffect = L < 10 ? this.effectOf(techId, L + 1) : null; }
+    // (what counts in this city: its Academy holds the lord's level to its own, castle.techLevel; the web Academy says so)
+    b.cityLevel = this.castle.techLevel(p, techId, c); if (o.effects) b.cityEffect = this.effectOf(techId, b.cityLevel);
     return b;
   }
   list(c, p, o = {}){ return Object.keys(this.data.techs).map(Number).sort((a, b) => a - b).map(id => this.bean(c, p, id, o)); }

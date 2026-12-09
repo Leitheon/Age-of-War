@@ -26,13 +26,13 @@ class FortLogic {
   }
   unitSeconds(p, typeId, c = null){
     const pol = c ? Math.floor(this.castle.hooks?.mayor?.(c, 'points:pol') || 0) : 0;
-    return this.data.forts[typeId].time / this.speed * Math.pow(this.rules.constructionStep ?? 0.9, this.castle.techLevel(p, TECH_CONSTRUCTION)) * Math.pow(this.rules.mayorStepPerPoint ?? 0.9986, pol);
+    return this.data.forts[typeId].time / this.speed * Math.pow(this.rules.constructionStep ?? 0.9, this.castle.techLevel(p, TECH_CONSTRUCTION, c)) * Math.pow(this.rules.mayorStepPerPoint ?? 0.9986, pol);
   }
   condition(c, p, typeId, num = 1){
     const f = this.data.forts[typeId], buildings = [], techs = [];
     for (const [kind, id, level] of this.rules.fortUnlock[typeId] || []){
       if (kind === 'b'){ const cur = this.castle.level(c, id); buildings.push({ typeId: id, level, curLevel: cur, successFlag: cur >= level }); }
-      else { const cur = this.castle.techLevel(p, id); techs.push({ id, level, curLevel: cur, successFlag: cur >= level }); }
+      else { const cur = this.castle.techLevel(p, id, c); techs.push({ id, level, curLevel: cur, successFlag: cur >= level }); }
     }
     return { buildings, techs, items: [], food: f.food * num, wood: f.wood * num, stone: f.stone * num, iron: f.iron * num, gold: 0, population: f.space * num,
       time: Math.max(1, Math.floor(this.unitSeconds(p, typeId, c) + 1e-9) * num), destructTime: 0 };

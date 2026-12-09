@@ -97,6 +97,11 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
     population: 100, taxRate: 20, productionRate: 100, buildings: { '0': [1, 1], '1001': [7, 1], '1002': [4, 1], '1003': [5, 1], '1004': [6, 1] } } }));
   const srv = main({ ...PORTS, dataDir, cacheDir: path.join(dataDir, 'cache'), speed: 600, logLevel: 'warn', embedded: true, assetCdn: '', flashClient: true, legacyLogin: true, adminPassword: ADMIN.pw });
   ADMIN.token = srv.game.adminToken;
+  // A research counts in a city up to its Academy's level (rules.academyPerCity, castle.techLevel; Fox, Dec 9 2026).
+  // The checks written before that give a lord research without building Academies, as a lord's research counted in
+  // every city then; they run with the rule off, and the check of the rule itself (below, "research counts in a city
+  // only up to its Academy's level") turns it on.
+  srv.game.rules.academyPerCity = false;
   await sleep(400);
   try {
     ok((await policyRequest(PORTS.policyPort)).includes('<allow-access-from domain="*" to-ports="*"/>'), 'policy port answers <policy-file-request/>');
@@ -602,6 +607,39 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       const s0 = at(0), s100 = at(100), s1000 = at(1000);
       G.logic.hooks.mayor = hook; pl.techs = saved;
       ok(Math.round(s0) === 78 && Math.round(s100) === 68 && Math.round(s1000) === 19, `a mayor's attack speeds training, 13% per 100 points (swordsmen ${s0.toFixed(0)} s, ${s100.toFixed(0)} s, ${s1000.toFixed(0)} s)`);
+      // A research counts in a city only up to its Academy's level (Fox, Dec 9 2026: "The academy should be required for
+      // every city. The player shouldn't get academy bonuses in the city unless they have an academy of the appropriate
+      // level for that bonus"): a lord with every research at 10 gets none of it in a city without an Academy, all of it
+      // with a level 10 one, and up to its level between (none of a topic whose first level needs a higher Academy:
+      // Archery from 4). It counts so for production, storage, building, training, marching, carrying, fighting (the
+      // attacker's city and the defender's) and scouting; what the lord has researched (prerequisites) is his own.
+      {
+        const was = G.rules.academyPerCity; G.rules.academyPerCity = true;
+        const lord = G.createPlayer({ name: 'Scholar' }, { userName: 'Scholar' }), c0 = G.castlesOf(lord)[0], L = G.logic, A = G.armies;
+        lord.techs = Object.fromEntries(Object.keys(G.data.techs).map(id => [id, 10]));
+        for (const pos of Object.keys(c0.buildings)) if (c0.buildings[pos].typeId === 25) delete c0.buildings[pos];
+        const slot = (() => { let i = 0; while (c0.buildings[i]) i++; return i; })(), setAcademy = lv => { if (lv) c0.buildings[slot] = { typeId: 25, level: lv, status: 0, startTime: 0, endTime: 0 }; else delete c0.buildings[slot]; };
+        const troops = { archer: 1000, lightCavalry: 1000 }, tile = { id: 1, type: require('../src/game/world').T.FOREST, level: 1 };
+        const snap = () => ({ agri: L.techLevel(lord, 1, c0), archery: L.techLevel(lord, 14, c0), food: L.rates(c0, lord).food, cap: L.capacity(c0, lord, 'food'), build: L.buildSeconds(lord, 1, 5, c0),
+          train: G.troops.unitSeconds(c0, lord, 3), speed: A.speedOf(troops, lord, null, c0), load: A.load(troops, lord, c0), atk: A.attackMods(lord, null, troops, tile, c0).attack,
+          def: G.combat.mods(L, lord, null, troops, { side: 'defence', city: c0 }).defence, inf: A.wildInformatics(lord, c0), bean: G.research.bean(c0, lord, 1, { effects: true }) });
+        setAcademy(0); const none = snap(); setAcademy(3); const three = snap(); setAcademy(10); const ten = snap();
+        const own = G.research.condition(c0, lord, 13, 1).techs.every(t => t.successFlag) && L.techLevel(lord, 1) === 10;
+        setAcademy(0); G.rules.academyPerCity = was;
+        const off = L.techLevel(lord, 1, c0) === 10;   // (the rule off: the lord's own level everywhere)
+        ok(none.agri === 0 && three.agri === 3 && ten.agri === 10 && none.archery === 0 && three.archery === 0 && ten.archery === 10
+          && none.food < three.food && three.food < ten.food && none.cap < ten.cap && none.build > ten.build && none.train > ten.train && none.speed < ten.speed && none.load < ten.load
+          && none.atk < ten.atk && none.def < ten.def && none.inf < ten.inf && none.bean.level === 10 && none.bean.cityLevel === 0 && three.bean.cityLevel === 3 && ten.bean.cityLevel === 10
+          && three.bean.cityEffect === G.research.effectOf(1, 3) && own && off,
+          `research counts in a city only up to its Academy's level: Agriculture 10 counts 0, 3 and 10 with no Academy, a level 3 and a level 10 one (food ${Math.round(none.food)}, ${Math.round(three.food)}, ${Math.round(ten.food)} an hour); Archery none below Academy 4; storage, building, training, marching, carrying, attack, defence and scouting alike`);
+        // (the web Academy shows it: "(3 here)" on a topic's tile, the level and bonus it counts as in its tooltip, and
+        // the rule under the Academy count: patch-academy-per-city.py)
+        const pub = path.join(__dirname, '..', 'public'), html = fs.readFileSync(path.join(pub, 'index.html'), 'utf8');
+        const js = fs.readFileSync(path.join(pub, 'assets', html.match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
+        ok(js.includes('e.cityLevel!=null&&e.cityLevel<e.level&&t.jsxs("span",{className:"aow-ac-here"') && js.includes('children:[" (",e.cityLevel," here)"]')
+          && js.includes('["In this city (Academy Lv ",e.avalevel,"): Lv ",e.cityLevel,", "') && js.includes('"Research counts in each city only up to that city\'s Academy level."'),
+          'the web Academy shows how much of each research counts in its city, and says why');
+      }
       // The web Academy's tooltip: each topic's current and next level's bonus as the server applies it (Fox, Nov 29
       // 2026); the Flash client's list stays as it was.
       const wr = [], webList = () => { wr.length = 0; G.handle({ id: 'rt-web', web: true, player: pl, ip: 'test', closed: false, send: (cmd, data) => wr.push({ cmd, data }), close(){} }, 'tech.getResearchList', { castleId: castle.id }); return wr.find(m => m.cmd === 'tech.getResearchList')?.data.acailableResearchBeans || []; };

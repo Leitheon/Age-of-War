@@ -46,8 +46,8 @@ class BuildingStats {
       case 3: {
         // (the city's Warehouses together, with this one at its next level for the next)
         let s = 0; for (const x of Object.values(c.buildings)) if (x !== b && x.typeId === 3 && x.level > 0) s += logic.levelData(3, x.level).limit;
-        const nx = N != null && data(N) ? logic.protectedFor(p, s + data(N).limit) : null;
-        return { warehouseCapacity: logic.protectedFor(p, s + data(L).limit), ...(nx != null ? { nextWarehouseCapacity: nx } : {}) };
+        const nx = N != null && data(N) ? logic.protectedFor(p, s + data(N).limit, c) : null;
+        return { warehouseCapacity: logic.protectedFor(p, s + data(L).limit, c), ...(nx != null ? { nextWarehouseCapacity: nx } : {}) };
       }
       case 21: return { effects: [line('Heroes for hire', lv => lv), line('Highest hero level', lv => Math.max(1, lv * (R.innMaxLevelPerInnLevel ?? 8)))] };
       case 23: return { effects: [line('Trade orders at once', lv => lv * (R.market?.ordersPerLevel ?? 1))] };

@@ -171,6 +171,11 @@ const DEFAULTS = {
   //   1 Agriculture, Lumbering, Military Science · 2 Masonry, Mining, Military Tradition ·
   //   3 Metal Casting, Informatics, Iron Working · 4 Logistics, Compass, Archery ·
   //   5 Horseback Riding, Construction · 6 Stockpile, Medicine · 8 Engineering · 9 Machinery · 10 Privateering
+  // A research counts in a city up to its Academy's level, and not at all below the Academy level its first level
+  // needs (techAcademy) (Fox, Dec 9 2026: "The academy should be required for every city. The player shouldn't get
+  // academy bonuses in the city unless they have an academy of the appropriate level for that bonus"; castle.techLevel).
+  // false: what a lord has researched counts in every city, as before 1.12.0.
+  academyPerCity: true,
   techAcademy: { 1: 1, 2: 1, 8: 1, 3: 2, 4: 2, 9: 2, 5: 3, 7: 3, 10: 3, 11: 4, 12: 4, 14: 4, 13: 5, 17: 5, 15: 6, 16: 6, 18: 8, 19: 9, 20: 10 },
   // Research needed before a topic's first level: techId -> [[ 'b' | 't', id, level ], ...]. Masonry's
   // Lumbering 1 and Iron Working's Military Science 2 are only on the wiki's Routine Quest page.

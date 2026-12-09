@@ -31,8 +31,19 @@ class CastleLogic {
 
   level(c, typeId){ let m = 0; for (const b of Object.values(c.buildings)) if (b.typeId === typeId && b.level > m) m = b.level; return m; }
   townHall(c){ return c.buildings[POS_TOWN_HALL]?.level || 0; }
-  techLevel(p, id){ return p.techs?.[id] || 0; }
-  techEffect(p, id){ const L = this.techLevel(p, id); return L ? this.data.techs[id].levels[L - 1].effect : 0; }
+  // A research counts in a city up to its Academy's level (Fox, Dec 9 2026: "The academy should be required for every
+  // city. The player shouldn't get academy bonuses in the city unless they have an academy of the appropriate level
+  // for that bonus"): level L of a topic needs the Academy a city would research it with (max(L, rules.techAcademy):
+  // research.condition), so in city c the lord's level counts at most up to its Academy's level, and not at all below
+  // the topic's first Academy level. Without a city (what the lord has researched: research prerequisites, quests,
+  // achievements), his own level. rules.academyPerCity false: every city counts the lord's level.
+  techLevel(p, id, c = null){
+    const L = p?.techs?.[id] || 0;
+    if (!c?.buildings || !L || this.rules.academyPerCity === false) return L;
+    const a = this.level(c, TYPE.ACADEMY);
+    return a < (this.rules.techAcademy?.[id] || 1) ? 0 : Math.min(L, a);
+  }
+  techEffect(p, id, c = null){ const L = this.techLevel(p, id, c); return L ? this.data.techs[id].levels[L - 1].effect : 0; }
   levelData(typeId, L){ const b = this.data.buildings[typeId]; return b && b.levels[L - 1] ? b.levels[L - 1] : null; }
   typeName(typeId){ return this.data.buildings[typeId]?.name || 'Building'; }
 
@@ -91,7 +102,7 @@ class CastleLogic {
     if (res === 'gold') return Infinity;
     let fields = 0;
     for (const b of Object.values(c.buildings)) if (FIELD_RES[b.typeId] === res && b.level > 0) fields += this.levelData(b.typeId, b.level).limit;
-    return this.rules.baseStorage + Math.round(fields * (1 + (p ? this.techEffect(p, TECH_STOCKPILE) : 0) / 100));
+    return this.rules.baseStorage + Math.round(fields * (1 + (p ? this.techEffect(p, TECH_STOCKPILE, c) : 0) / 100));
   }
   // The Warehouse window's Store Percent of each resource (they share its capacity; Fox: on live the capacity is
   // split by these percents). 25% each until changed.
@@ -101,12 +112,12 @@ class CastleLogic {
   // The Warehouses' whole capacity. Stockpile raises it 10% a level.
   protectedAmount(c, p){
     let s = 0; for (const b of Object.values(c.buildings)) if (b.typeId === TYPE.WAREHOUSE && b.level > 0) s += this.levelData(b.typeId, b.level).limit;
-    return this.protectedFor(p, s);
+    return this.protectedFor(p, s, c);
   }
   // Warehouses holding s (their limits added up) keep this much safe for lord p, with Stockpile.
-  protectedFor(p, s){
+  protectedFor(p, s, c = null){
     const step = this.rules.stockpileStep;
-    return Math.round(s * (!p ? 1 : step ? Math.pow(step, this.techLevel(p, TECH_STOCKPILE)) : 1 + this.techEffect(p, TECH_STOCKPILE) / 100));
+    return Math.round(s * (!p ? 1 : step ? Math.pow(step, this.techLevel(p, TECH_STOCKPILE, c)) : 1 + this.techEffect(p, TECH_STOCKPILE, c) / 100));
   }
   // Food the city's troops eat an hour at the live game's rates: each type's count, with the allied troops of that
   // type the city feeds, x its upkeep (rates() scales it by rules.troopUpkeep). On the original server each type's
@@ -145,7 +156,7 @@ class CastleLogic {
     for (const k of Object.keys(r)){
       const eff = f[k].labour ? (rate[k] / 100) * staffed : 1;
       // (Achievements: +5% a level of the resource's production bonus, effort.js.)
-      const tech = this.techEffect(p, RES_TECH[k]), item = (this.buffActive(p, BUFF[k], now) ? 25 : 0) + this.hooks.themeBonus(p, now) + (this.hooks.effort?.(p, k) || 0), field = valleys[k] || 0;
+      const tech = this.techEffect(p, RES_TECH[k], c), item = (this.buffActive(p, BUFF[k], now) ? 25 : 0) + this.hooks.themeBonus(p, now) + (this.hooks.effort?.(p, k) || 0), field = valleys[k] || 0;
       const basic = f[k].base * eff;
       r[k] = this.rules.baseProduction + basic * (1 + (tech + item + hero + field) / 100);
       detail[k] = { basic, natural: this.rules.baseProduction, capacity: f[k].base, tech, item, hero, field, labour: f[k].labour, eff, workers: Math.round(f[k].labour * eff) };
@@ -199,7 +210,7 @@ class CastleLogic {
   // Academy going 8 to 9 (122,880 s) took 42,845 s with no mayor, 41,720 with a 19-politics one and 19,606 with
   // the same mayor at 558. (rules.constructionStep, rules.mayorStepPerPoint.)
   buildFactor(p, c = null){
-    const L = p ? this.techLevel(p, TECH_CONSTRUCTION) : 0, pol = c ? Math.floor(this.hooks.mayor(c, 'points:pol') || 0) : 0;
+    const L = p ? this.techLevel(p, TECH_CONSTRUCTION, c) : 0, pol = c ? Math.floor(this.hooks.mayor(c, 'points:pol') || 0) : 0;
     return Math.pow(this.rules.constructionStep ?? 0.9, L) * Math.pow(this.rules.mayorStepPerPoint ?? 0.9986, pol);
   }
   buildSeconds(p, typeId, L, c = null){
@@ -237,7 +248,7 @@ class CastleLogic {
       if (L < (from || 1)) continue;
       const need = L + (off || 0);
       if (kind === 'b') deps.push([id, need]);
-      else { const cur = this.techLevel(p, id); techs.push({ id, level: need, curLevel: cur, successFlag: cur >= need }); }
+      else { const cur = this.techLevel(p, id, c); techs.push({ id, level: need, curLevel: cur, successFlag: cur >= need }); }
     }
     const buildings = deps.map(([t, lv]) => { const cur = this.level(c, t); return { typeId: t, level: lv, curLevel: cur, successFlag: cur >= lv }; });
     // Michelangelo's Script: "a must for further upgrades for advanced buildings and resource fields" (level 10 and up here).
@@ -283,7 +294,7 @@ class CastleLogic {
     const res = FIELD_RES[b.typeId]; if (!res) return this.hooks.buildingStats?.(c, p, b, top) || null;
     const cur = this.levelData(b.typeId, b.level), nxt = top ? null : this.levelData(b.typeId, b.level + 1);
     if (!cur) return null;
-    const stock = 1 + (p ? this.techEffect(p, TECH_STOCKPILE) : 0) / 100;
+    const stock = 1 + (p ? this.techEffect(p, TECH_STOCKPILE, c) : 0) / 100;
     const prod = d => Math.round(d.produce * this.speed), cap = d => Math.round(d.limit * stock);
     return { effects: [
       { name: 'Base production per hour', value: prod(cur), next: nxt ? prod(nxt) : null },

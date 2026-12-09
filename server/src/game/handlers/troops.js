@@ -76,7 +76,7 @@ module.exports = (game, H) => {
   H['army.getTroopParam'] = (conn, d, cmd) => {
     const c = game.castleOr(conn, cmd, d.castleId); if (!c) return;
     const p = conn.player;
-    game.reply(conn, cmd, { marchSkillParam: game.logic.techEffect(p, 12), driveSkillParam: game.logic.techEffect(p, 13), loadSkillParam: game.logic.techEffect(p, 11),
+    game.reply(conn, cmd, { marchSkillParam: game.logic.techEffect(p, 12, c), driveSkillParam: game.logic.techEffect(p, 13, c), loadSkillParam: game.logic.techEffect(p, 11, c),
       transportStationParam: game.armies.stationParam(c), marchCharmFactor: game.charms.marchFactor(p, c, game.now()) });
   };
   H['army.IsDropItemInCastle'] = (conn, d, cmd) => game.reply(conn, cmd, {});
