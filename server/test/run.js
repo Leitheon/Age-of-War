@@ -3438,7 +3438,12 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           `any city of a lord's is taken as a Historic City is: won attacks take its loyalty 22, 17, 12 (5 loyalty and 5 grievance a win, then 1 grievance below 15: ${steps.join('; ')}), and at 0 it is taken; the old lord's Marketplace orders there are cancelled into its stores and his transport to it turns back; his last city stays his`);
       }
       delete db.armies[a3.id]; delete db.armies[a16.id]; delete db.armies[a11.id];
-      // Recruit Hero: a Legendary Ring makes one hero; three free re-rolls a day, then coins and gold.
+      // Recruit Hero: a Legendary Ring makes one hero; three free re-rolls a day, then coins and gold. Each attribute
+      // rolls 50 to 190 (Fox, Dec 10 2026: "Increase it to 190"), every value as likely.
+      { const rnd = Math.random, lo = G.rules.ringHero.min, hi = G.rules.ringHero.max, seen = [];
+        for (const v of [0, 0.999999]){ Math.random = () => v; me.items['hero.gen.npc2'] = 1; delete me.ringHero; await c.call('hero.GetRandomHero', {}); seen.push(me.ringHero.management, me.ringHero.power, me.ringHero.stratagem); }
+        Math.random = rnd; delete me.ringHero;
+        ok(lo === 50 && hi === 190 && seen.slice(0, 3).every(x => x === 50) && seen.slice(3).every(x => x === 190), `a Legendary Ring's hero rolls each attribute from ${lo} to ${hi} (${seen.join(', ')})`); }
       me.items['hero.gen.npc2'] = 0;
       const noRing = await c.call('hero.GetRandomHero', {});
       me.items['hero.gen.npc2'] = 1;

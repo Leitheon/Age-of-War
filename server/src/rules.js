@@ -1028,8 +1028,9 @@ const DEFAULTS = {
   // between min and max (UNVERIFIED: the client shows only the numbers it is sent), with freeResets free re-rolls a
   // day (the client: "Free reset of attributes 3 times today").
   // A Legendary Ring's hero (Fox's live capture, Oct 26 2026): level 1, loyalty 70, 2 points a level, up to level 120
-  // (his eight 120s). Rolls seen: 51 to 110 in his capture, as low as 60 and as high as 170 on live (Fox).
-  ringHero: { level: 1, min: 50, max: 170, freeResets: 3, maxLevel: 120, pointsPerLevel: 2 },
+  // (his eight 120s). Rolls seen: 51 to 110 in his capture, as low as 60 and as high as 170 on live (Fox); the top
+  // roll 190 (Fox, Dec 10 2026: "Increase it to 190"; 170 before 1.12.1).
+  ringHero: { level: 1, min: 50, max: 190, freeResets: 3, maxLevel: 120, pointsPerLevel: 2 },
   // The Governor election (fame.js; Fox and the wiki): lords with minPrestige vote once a day; the poll closes at the
   // daily reset on closeDay (0 Sunday ... 6 Saturday; Monday, Fox).
   votes: { enabled: true, minPrestige: 1000, closeDay: 1 },

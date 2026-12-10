@@ -649,6 +649,8 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Legendary Ring heroes roll up to 190** (1.12.1, Fox, Dec 10 2026: "Increase it to 190"): Recruit Hero rolls each of
+  a Legendary Ring hero's base attributes from 50 to 190 (`rules.ringHero.max`; 170 before), every value as likely.
 - **Research counts in a city only up to its Academy's level** (1.12.0, Fox, Dec 9 2026: "The academy should be
   required for every city. The player shouldn't get academy bonuses in the city unless they have an academy of the
   appropriate level for that bonus"): a lord's research level L of a topic counts in a city only if its Academy could
