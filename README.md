@@ -649,6 +649,11 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Large portraits for historic heroes, Kings and Queens in battle reports** (1.12.2, Fox, Dec 11 2026: "Historic
+  Heroes, and Kings/Queen's should have larger portrait sizes in battle reports to match retail"): a battle report
+  shows a side's hero at 100×100 when it is a historic hero (`images/icon/hero/<id>.png`) or a King or Queen
+  (`images/icon/player/king.png`, `queen.png`), in the game's Reports window (`patch-report-big-portraits.py`) and on the
+  report page (`/report`); ordinary heroes stay small.
 - **Legendary Ring heroes roll up to 190** (1.12.1, Fox, Dec 10 2026: "Increase it to 190"): Recruit Hero rolls each of
   a Legendary Ring hero's base attributes from 50 to 190 (`rules.ringHero.max`; 170 before), every value as likely.
 - **Research counts in a city only up to its Academy's level** (1.12.0, Fox, Dec 9 2026: "The academy should be

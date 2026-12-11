@@ -73,6 +73,8 @@
   .pos{color:var(--muted); font-size:.88rem; margin:-4px 0 8px}
   .herorow{display:flex; align-items:center; gap:10px; margin:0 0 10px; padding:8px; background:var(--field); border:1px solid var(--line-soft); border-radius:9px}
   .herorow img{width:44px; height:44px; border-radius:7px; object-fit:cover; background:#0c2942; border:1px solid var(--line)}
+  /* a historic hero's, the King's or the Queen's portrait large, as retail's reports show them (Fox, Dec 11 2026) */
+  .herorow.big{align-items:flex-start} .herorow.big img{width:100px; height:100px}
   .herorow .nm{font-weight:600} .herorow .sub{color:var(--muted); font-size:.85rem}
   .tblwrap{overflow-x:auto}
   table{border-collapse:collapse; width:100%; font-size:.92rem}
@@ -148,6 +150,8 @@
     return e;
   };
   const art = p => /^images\/[\w./-]+\.(png|jpe?g|gif)$/i.test(String(p || '').replace(/^\//, '')) ? '/flash/' + String(p).replace(/^\//, '') : null;
+  // (a historic hero's portrait, images/icon/hero/N.png, or the King's or Queen's: shown large in a battle)
+  const bigFace = u => /(^|\/)images\/icon\/hero\/\d+\.(png|jpg)$|(^|\/)images\/icon\/player\/(king|queen)\.(png|jpg)$/i.test(String(u || '').split('?')[0]);
   const img = (src, cls) => { if (!src) return null; const i = h('img', { src, alt: '', class: cls, loading: 'lazy' }); i.onerror = () => { i.style.visibility = 'hidden'; }; return i; };
   const attr = (el, k) => el ? el.getAttribute(k) : null;
   const kids = (el, tag) => el ? [...el.children].filter(c => c.tagName === tag) : [];
@@ -163,7 +167,7 @@
     if (pos) card.append(h('p', { class: 'pos', text: pos }));
     if (hero){
       const lv = attr(block, 'heroLevel'), exp = attr(block, 'heroExp');
-      card.append(h('div', { class: 'herorow' }, img(art(attr(block, 'heroUrl'))),
+      card.append(h('div', { class: 'herorow' + (bigFace(attr(block, 'heroUrl')) ? ' big' : '') }, img(art(attr(block, 'heroUrl'))),
         h('div', {}, h('div', { class: 'nm', text: hero }), h('div', { class: 'sub', text: [lv != null ? `Level ${lv}` : '', exp ? `+${num(exp)} experience` : ''].filter(Boolean).join(' · ') }))));
     }
     const units = kids(block, 'troopUnit');

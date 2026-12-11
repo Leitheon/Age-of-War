@@ -5930,7 +5930,17 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         ok(js.includes('"Your troops won the fight. Scouted successfully."') && js.includes('n?"Level of Informatics is too low to spy for any intelligence.":"No intelligence was gathered."')
           && js.includes('aowI=!!s&&s.children.length>0') && js.includes('aowK&&t.jsxs("div",{className:"rd-sec",children:[t.jsx("h4",{children:"Scout skirmish"})') && js.includes('t.jsx(Yf,{title:"Returning home",rows:aowB})')
           && page.includes('function renderScout(') && page.includes('Level of Informatics is too low to spy for any intelligence.'),
-          'a scout that gets in wins the fight and, seeing nothing, says Informatics is too low (no "Scout skirmish" without enemy scouts), in the game and on the report page'); }
+          'a scout that gets in wins the fight and, seeing nothing, says Informatics is too low (no "Scout skirmish" without enemy scouts), in the game and on the report page');
+        // Fox (Dec 11 2026): historic heroes and Kings/Queens get large portraits in battle reports, as on retail; other
+        // heroes stay small (patch-report-big-portraits.py; report.html's bigFace).
+        const css = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.css/)[0]), 'utf8');
+        const bigFn = js.match(/function aowBigFace\(u\)\{[^}]*\}/)?.[0], big = bigFn && new Function(bigFn + '; return aowBigFace;')();
+        const urls = ['images/icon/hero/12.png', 'images/icon/player/king.png', 'images/icon/player/queen.png', 'images/icon/player/faceA3.jpg', 'images/icon/player/faceB7.jpg', ''];
+        const pageBig = new Function(page.match(/const bigFace = [^\n]*/)[0] + '; return bigFace;')();
+        ok(big && JSON.stringify(urls.map(big)) === '[true,true,true,false,false,false]' && JSON.stringify(urls.map(pageBig)) === '[true,true,true,false,false,false]'
+          && js.includes('className:"rd-hero"+(aowBig?" rd-hero-big":"")') && js.includes('width:aowBig?"100":"40"') && css.includes('.rd-hero.rd-hero-big img{width:100px;height:100px}')
+          && page.includes(".herorow.big img{width:100px; height:100px}") && page.includes("(bigFace(attr(block, 'heroUrl')) ? ' big' : '')"),
+          'battle reports show historic heroes, Kings and Queens with 100px portraits and other heroes small, in the game and on the report page'); }
       { const keep = G.reports.list(pb).find(r => r.type === 2); keep.isFlagged = 1;
         G.reports.add(pb, { type: 2, title: 'Another other', content: 'x' });
         const del = ask('report.deleteAllReports', { reportType: 2, automation: 0, armyType: -1, attack: -1 }), left = G.reports.list(pb);
