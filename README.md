@@ -649,6 +649,16 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **World and Alliance chat side by side** (1.16.0, Fox, Dec 12 2026: "Alliance chat and world chat share the same
+  text box, but you have to toggle between them. This leads to people missing alliance chats." His choices: whispers
+  in the Alliance half, "so any strategic information would be less insecure"; combined on smaller screens; both
+  halves for lords with no alliance, "to encourage them to find an alliance"; one size button for both; an emoji
+  button for each). When the chat area is 800 px or more wide (in the interface's own pixels), the chat splits in
+  two: World on the left, with its System button, box, Send and emoji buttons; Alliance on the right, with its own
+  box, Send and emoji buttons and the size button, which sets both halves' height. Whispers show only in the Alliance
+  half; a name's Whisper and Tab (answer the last whisper) fill the Alliance box. A lord with no alliance sees the
+  Alliance half with a line saying to join one. Narrower screens and the phone layout keep the combined chat with its
+  World / Alliance toggle (`patch-split-chat.py`).
 - **My Items and the Shop show more in a bigger window** (1.15.1, Fox, Dec 12 2026: "The items list and shop list
   should show more items when the window is resized to be larger"). Both windows could be resized, but their item
   panels kept their normal size. Now the panels (and My Items' tabs) stretch with the window: My Items fits more

@@ -3989,7 +3989,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       const acc = lootAdd(lootAdd(new Map(), { itemBeans: [{ id: 'hero.loyalty.1', count: 4 }, { id: 'player.box.special.1', count: 2 }] }, 'player.box.special.1'), { itemBeans: [{ id: 'hero.loyalty.1', count: 3 }, { id: 'player.reward.bonus.food', count: 50000 }] }, 'player.box.special.1');
       ok(G.rules.webShop.sellRate === 0.02 && each === Math.floor(shop.goldPrice(G.rules, GL) * 0.02) && each > 0 && shop.sellPrice(G.rules, RING) === 0
         && qGL.each === each && qGL.count === have && qRing.each === 0
-        && sold.ok === 1 && sold.gold === 3 * each && Math.abs(gained - 3 * each) < 1 && left === have - 3 && sold.count === left
+        && sold.ok === 1 && sold.gold === 3 * each && gained >= 3 * each - 1 && gained < 3 * each + 500 && left === have - 3 && sold.count === left   // (the city goes on making gold meanwhile)
         && tooMany.ok < 0 && /only/.test(tooMany.errorMsg) && none.ok < 0 && ring.ok === -44 && ringLeft === (itemsWas['hero.gen.npc2'] || 0) + 1
         && js.includes('H("shop.sellItem",{castleId:n,itemId:h,num})') && js.includes('H("shop.sellQuote",{itemId:h})') && js.includes('p=c?Number(c[h])||0:e.count,')
         && JSON.stringify([...acc]) === JSON.stringify([['hero.loyalty.1', 7], ['player.reward.bonus.food', 50000]])
@@ -4008,6 +4008,18 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         && js.includes('aowSetShopPer(Math.max(1,Math.floor((w+9)/247))*Math.max(1,Math.floor((hh+19)/120)))') && js.includes('t.jsx("div",{className:"shop-grid",ref:aowShopGrid,children:_.map(')
         && js.includes('const C=Math.max(1,Math.ceil(y.length/aowShopPer)),aowPg=Math.min(h,C)') && fits(736, 346) === 9 && fits(1056, 566) === 16,
         'My Items and the Shop grow with their window: the item panels stretch, and a Shop page holds as many items as fit (9 at the normal size, 16 in a window 320 x 220 bigger)');
+    }
+    // World and Alliance chat side by side, each with its own box and emoji button, whispers in the Alliance half, the
+    // size button for both, one combined chat on narrower screens (Fox, Dec 12 2026; patch-split-chat.py).
+    {
+      const pub = path.join(__dirname, '..', 'public'), html = fs.readFileSync(path.join(pub, 'index.html'), 'utf8');
+      const js = fs.readFileSync(path.join(pub, 'assets', html.match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8'), css = fs.readFileSync(path.join(pub, 'assets', html.match(/index-aow[0-9a-f]+\.css/)[0]), 'utf8');
+      ok(js.includes('aowSetSplit(el.clientWidth-775>=800)') && js.includes('fe(aowSplit&&!m?oe.filter(l=>l.kind!=="whisper"):oe)') && js.includes('fe(j.alliance)')
+        && js.includes('H("common.allianceChat",{msg:v0,languageType:""})') && js.includes('H(d==="alliance"&&!aowSplit?"common.allianceChat":"common.worldChat"')
+        && js.includes('onClick:()=>aowEmoA(T)') && js.includes('ref:aowAE,value:aowAx,maxLength:150,placeholder:"Alliance chat"') && js.includes('if(aowSplit){aowSetAx(A);')
+        && js.includes('aowPI&&aowPI.alliance?"only your alliance sees this chat.') && (js.match(/className:"ec-chat-box aow-ally-box",style:\{height:b\}/g) || []).length === 1
+        && css.includes('.ec-chat.aow-split>.ec-chat-box:not(.aow-ally-box){right:calc(50% + 16.5px)}') && css.includes('.ec-chat .aow-ally-box{left:calc(50% - 8.5px);right:400px}'),
+        'World and Alliance chat sit side by side when the chat area is wide enough, each with its own box and emoji button, whispers in the Alliance half and one size button for both; narrower screens keep the combined chat');
     }
     // Chat: the World channel (a Speaker a message, not for beginners), the Beginners' channel, whispers, the Governor.
     {
