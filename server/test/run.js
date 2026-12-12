@@ -3997,6 +3997,18 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         && js.includes('t.jsx(GS,{item:m,castleId:a&&a.id,onClose:()=>p(null),defs:o})'),
         `items the shop sells can be sold back for 2% of their price (${each.toLocaleString('en-US')} gold a Primary Guidelines) into the open city, no more than are owned; the rest can't; opening chests pops up what came out, several added up`);
     }
+    // My Items and the Shop show more items in a bigger window (Fox, Dec 12 2026: "The items list and shop list should
+    // show more items when the window is resized to be larger"; patch-resizable-lists.py): their panels stretch with the
+    // window, and a Shop page holds as many as fit (9 at the normal size).
+    {
+      const pub = path.join(__dirname, '..', 'public'), html = fs.readFileSync(path.join(pub, 'index.html'), 'utf8');
+      const js = fs.readFileSync(path.join(pub, 'assets', html.match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8'), css = fs.readFileSync(path.join(pub, 'assets', html.match(/index-aow[0-9a-f]+\.css/)[0]), 'utf8');
+      const fits = (w, h) => Math.max(1, Math.floor((w + 9) / 247)) * Math.max(1, Math.floor((h + 19) / 120));   // (the patch's sum: the normal grid is 736 x 346)
+      ok(css.includes('.inv-tabs{width:auto;right:34px}.inv-panel{width:auto;height:auto;right:34px;bottom:65px}.shop-panel{width:auto;height:auto;right:34px;bottom:75px}')
+        && js.includes('aowSetShopPer(Math.max(1,Math.floor((w+9)/247))*Math.max(1,Math.floor((hh+19)/120)))') && js.includes('t.jsx("div",{className:"shop-grid",ref:aowShopGrid,children:_.map(')
+        && js.includes('const C=Math.max(1,Math.ceil(y.length/aowShopPer)),aowPg=Math.min(h,C)') && fits(736, 346) === 9 && fits(1056, 566) === 16,
+        'My Items and the Shop grow with their window: the item panels stretch, and a Shop page holds as many items as fit (9 at the normal size, 16 in a window 320 x 220 bigger)');
+    }
     // Chat: the World channel (a Speaker a message, not for beginners), the Beginners' channel, whispers, the Governor.
     {
       const G = srv.game, F = G.fame, SP = 'consume.1.a', speakersWas = me.items[SP] || 0;

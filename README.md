@@ -649,6 +649,11 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **My Items and the Shop show more in a bigger window** (1.15.1, Fox, Dec 12 2026: "The items list and shop list
+  should show more items when the window is resized to be larger"). Both windows could be resized, but their item
+  panels kept their normal size. Now the panels (and My Items' tabs) stretch with the window: My Items fits more
+  columns and rows, and a Shop page holds as many items as fit (9 at the normal size), recounted as the window
+  changes size (`patch-resizable-lists.py`).
 - **Selling items back to the shop; a loot popup for chests** (1.15.0, Fox, Dec 12 2026: "Let's add an option so that
   players can sell their unwanted items for 2% of the gold it would cost to buy it" and "bring back the popup box
   that shows the loot a player got whenever they open one or multiple chests and/or item packages. We already use
