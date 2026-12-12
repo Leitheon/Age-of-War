@@ -3871,6 +3871,43 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       ok(qd.ok === 1 && withMayor < without && shown === withMayor && started && took === withMayor && Math.abs(paid - cost) <= cost * 0.02 + 5,
         `a queued building pays its cost when it's queued (${Math.round(paid)} food of ${cost}) and keeps the time it had then: queued with a Mayor at ${withMayor}s, it still takes ${took}s after he's removed (${without}s without him)`);
     }
+    // Queuing is free, so the web client queues without asking (Fox, Dec 12 2026: "remove the que and confirmation
+    // buttons. Just have the build/upgrade add it to que"), and + / - buttons above the portrait turn on Upgrade and
+    // Downgrade modes in which clicking a building upgrades or lowers it, queuing it when the builders are busy
+    // (patch-direct-build-queue.py, patch-build-mode.py). The bundle's own click handler is run here against this server.
+    {
+      const G = srv.game, city = G.db.castles[castle.id], now0 = Date.now();
+      const pub = path.join(__dirname, '..', 'public'), html = fs.readFileSync(path.join(pub, 'index.html'), 'utf8');
+      const js = fs.readFileSync(path.join(pub, 'assets', html.match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8'), css = fs.readFileSync(path.join(pub, 'assets', html.match(/index-aow[0-9a-f]+\.css/)[0]), 'utf8');
+      const busyFn = new Function(js.match(/function aowBuildersBusy\(e\)\{[^}]*\}/)[0] + '; return aowBuildersBusy;')();
+      const toasts = [], BM = { mode: 'up', busy: new Set() };
+      const click = new Function('H', 'G', 'en', 'wl', '_n', 'aowBuildersBusy', 'aowBMToast', 'aowBM', js.match(/async function aowBMClick\(c,pos,el\)\{[\s\S]*?\n(?=function aowBMWarn)/)[0] + '; return aowBMClick;')(
+        (cmd, d) => c.call(cmd, d), r => Number(r && r.ok) === 1, () => {}, r => r.errorMsg || r.msg || 'Command failed.', {}, busyFn, (el, text, kind) => toasts.push(kind + ': ' + text), BM);
+      const resWas = { ...city.res }, qWas = city.buildQ; for (const k of ['food', 'wood', 'stone', 'iron']) city.res[k] = 1e6;
+      const entries = () => Object.entries(city.buildings).map(([pos, b]) => [Number(pos), b]);
+      for (const [, b] of entries()) if (b.status) Object.assign(b, { status: 0, startTime: 0, endTime: 0, cost: null });   // the builders free
+      const [upPos, up] = entries().find(([, b]) => b.status === 0 && b.level >= 1 && b.level < 8 && b.typeId !== 31 && b.typeId !== 32);
+      const [dnPos, dn] = entries().find(([pos, b]) => pos !== upPos && b.status === 0 && b.level >= 2 && b.typeId !== 31 && b.typeId !== 32);
+      const upWas = { ...up }, dnWas = { ...dn }, lv = up.level;
+      const bean = () => G.beans.castle(city, me);
+      await click(bean(), upPos, null);                       // builders free: it starts
+      const started = up.status === 1 && up.level === lv;
+      await click(bean(), upPos, null);                       // the same building again, builders busy: the next level queued
+      BM.mode = 'down';
+      await click(bean(), dnPos, null);                       // Downgrade, builders busy: a demolition queued
+      await click(bean(), -1, null);                          // the Town Hall can't be lowered
+      const queued = G.buildQueue.list(city).map(q => [q.pos, q.level, q.kind]);
+      Object.assign(up, upWas); Object.assign(dn, dnWas); city.buildQ = qWas || []; Object.assign(city.res, resWas); void now0;
+      const name = G.logic.typeName(up.typeId), dname = G.logic.typeName(dn.typeId);
+      ok(started && JSON.stringify(queued) === JSON.stringify([[upPos, lv + 2, 1], [dnPos, dn.level - 1, 0]])
+        && JSON.stringify(toasts) === JSON.stringify([`ok: ${name}: upgrading to Lv ${lv + 1}`, `ok: ${name}: upgrade queued`, `ok: ${dname}: downgrade queued`, 'err: The Town Hall cannot be demolished.'])
+        && busyFn({ ok: -48, errorMsg: 'Your builders are already working on another building.' }) && !busyFn({ ok: -48, errorMsg: 'Requires Town Hall level 6.' }) && !busyFn({ ok: 1 })
+        && !js.includes('A builder is busy. Queue ') && js.includes('aowBuildersBusy(z)?await R()') && js.includes('if(aowBuildersBusy(N)){await k(M);return}')
+        && js.includes('t.jsx(aowBuildModeBtns,{view:a})') && js.includes('if(aowBM.mode&&M.kind==="building"){aowBMClick(n,N,M.el);return}')
+        && js.includes('if(N&&aowBM.mode&&(N.kind==="building"||N.kind==="th")){aowBMClick(s,N.kind==="th"?-1:') && js.includes('"Turn on Downgrade"') && js.includes('if(v==="map")return null;')
+        && css.includes('.aow-bm-plus:before{content:"+"') && css.includes('.aow-bm-btn{bottom:250px'),
+        `Build and Upgrade queue straight away when the builders are busy; in Upgrade mode a click starts a building or queues its next level, in Downgrade mode (after a warning) it lowers or queues a demolition (${JSON.stringify(toasts)})`);
+    }
     // Chat: the World channel (a Speaker a message, not for beginners), the Beginners' channel, whispers, the Governor.
     {
       const G = srv.game, F = G.fame, SP = 'consume.1.a', speakersWas = me.items[SP] || 0;

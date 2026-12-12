@@ -649,6 +649,22 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Upgrade and Downgrade modes; building queues without asking** (1.13.0, Fox, Dec 12 2026: "since queing a build is
+  free, let's remove the que and confirmation buttons. Just have the build/upgrade add it to que", then "we could have
+  an upgrade toggle that the player selects, then all they have to do is click a building and it will start
+  upgrading ... We can also have a downgrade toggle, but when clicked, it will give a warning popup first that the
+  player must acknowledge" and "put the + and - buttons above the player portrait frame and have it match the
+  existing button designs"). With the builders busy, Upgrade in a building's window and Build in the Building
+  Construction picker put the building straight into the city's build queue; the "A builder is busy. Queue ...?"
+  panel and its Queue / Cancel buttons are gone (`patch-direct-build-queue.py`). A Town Hall requirement, which also
+  answers -48, now shows its own message instead of a queue offer. A + and a - button sit above the portrait frame in
+  the Town and City views (not on the map), square like the Recruit Hero / Workshop / Folk Hearsay buttons beside it
+  (`patch-build-mode.py`). With + on, clicking a building (the City view's Town Hall too) upgrades it, or queues its
+  next level when the builders are busy or it is already being worked on; with - on (turned on only after the player
+  acknowledges a warning), clicking a building lowers it one level, or queues that. A short line rises over the
+  building saying what happened or why not (max level, requirements, a full queue); the hovered building glows green
+  or red; a line beside the buttons names the mode. Clicking the lit button again or Esc turns the mode off. Empty
+  plots still open the picker.
 - **Large portraits for historic heroes, Kings and Queens in battle reports** (1.12.2, Fox, Dec 11 2026: "Historic
   Heroes, and Kings/Queen's should have larger portrait sizes in battle reports to match retail"): a battle report
   shows a side's hero at 100×100 when it is a historic hero (`images/icon/hero/<id>.png`) or a King or Queen
