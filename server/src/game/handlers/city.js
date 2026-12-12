@@ -6,13 +6,17 @@ const { HOUR } = require('../items');
 
 module.exports = (game, H) => {
   const { items } = game;
-  // Where an Adv City Teleporter can land: an empty flat tile.
+  // Where an Adv City Teleporter can land: an empty flat tile. A saved flat is empty too unless a city holds it: the
+  // spot a city left, when it wasn't a flat to begin with (a flat is written there; Fox, Dec 12 2026: "I moved my city
+  // to a different location and now i'm trying to move it back and getting this message"), a raised barbarian city
+  // gone back to a flat, or one an army is marching to over the daily reset (hold); before, any saved tile was refused.
   const landError = (id) => {
     if (!(id >= 0 && id < world.SIZE * world.SIZE)) return 'That map location does not exist.';
-    const t = world.tileAt(game.store, id);
+    const t = world.tileAt(game.store, id), e = game.db.tiles[id];
     if (t.historic) return 'A Historic City stands there.';
     if (t.type === world.T.CASTLE) return 'Another city already stands there.';
-    if (t.type !== world.T.FLAT || (game.db.tiles[id] && !game.db.tiles[id].edit)) return 'You can only move your city to an empty flat.';
+    const held = e && !e.edit && (e.type !== world.T.FLAT || e.ownerCastle != null || e.castleId != null || e.playerId != null || e.raised);
+    if (t.type !== world.T.FLAT || held) return 'You can only move your city to an empty flat.';
     return null;
   };
   // Where a War Teleporter can land: on a barbarian city ("Teleport your city to a barbarian city"; Fox: the city

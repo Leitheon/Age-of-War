@@ -649,6 +649,11 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **A city can teleport back to where it stood** (1.16.2, Fox, Dec 12 2026: "I moved my city to a different location
+  and now i'm trying to move it back and getting this message": "You can only move your city to an empty flat."). When
+  a city leaves a spot that wasn't a flat to begin with, a flat is saved there, and the teleport refused any saved
+  tile. A saved flat now counts as empty unless a city holds it as its land or a raised barbarian city stands there;
+  that also lets a city land on a flat an army is marching to over the daily reset (1.11.10's hold), as before.
 - **Announced: Aries Amulet jackpots and lords' cities taken** (1.16.1, Fox, Dec 12 2026: "System messages should also
   display when someone wins a jackpot from the aries amulet. And it should show when a player city gets captured by
   another player, and when a player captures a historic city"). A [System] line goes to everyone online, and onto the

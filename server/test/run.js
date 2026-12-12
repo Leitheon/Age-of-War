@@ -1848,6 +1848,26 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       ok(mv.ok === 1 && cu.updateType === 2 && cu.castleBean.fieldId === dest && city.fieldId === dest && !srv.store.db.tiles[oldField] && srv.store.db.tiles[dest]?.castleId === city.id
         && me.items['player.more.castle.1.a'] === 1, 'the Adv City Teleporter moves the city and the client is told its new place');
       ok(tookV && city.valleys.includes(keptV) && srv.store.db.tiles[keptV]?.ownerCastle === city.id, 'a teleported city keeps its valleys');
+      { // Fox (Dec 12 2026): "I moved my city to a different location and now i'm trying to move it back": a spot that
+        // wasn't a flat before the city stood there is a saved flat once it leaves, and the teleport refused any saved
+        // tile. A saved flat is empty unless a city holds it (or a raised barbarian city stands there).
+        const home = city.fieldId, editWas = G.db.tileEdits?.[home];
+        (G.db.tileEdits || (G.db.tileEdits = {}))[home] = { type: world.T.FOREST, level: 5 };   // (the spot was a forest)
+        let away = null;
+        for (let r = 3; r < 30 && away == null; r++) for (let dx = -r; dx <= r && away == null; dx++){ const id = world.idOf(fx0 + dx, fy0 + r + 1), t = world.tileAt(srv.store, id); if (t.type === world.T.FLAT && !srv.store.db.tiles[id] && !t.historic && id !== home) away = id; }
+        give('player.more.castle.1.a', 2);
+        const out = await c.call('city.advMoveCastle', { castleId: castle.id, targetId: away }), left = { ...srv.store.db.tiles[home] };
+        const back = await c.call('city.advMoveCastle', { castleId: castle.id, targetId: home });
+        if (editWas) G.db.tileEdits[home] = editWas; else delete G.db.tileEdits[home];
+        // (a flat a city holds as its land, or one with a raised barbarian city, is still refused; an army's hold is not)
+        const probe = away, saved = srv.store.db.tiles[probe];
+        srv.store.db.tiles[probe] = { type: world.T.FLAT, level: 3, ownerCastle: 12345 }; const owned = G.landError(probe);
+        srv.store.db.tiles[probe] = { type: world.T.FLAT, level: 3, hold: { since: 1, day: 1 } }; const heldForArmy = G.landError(probe);
+        if (saved) srv.store.db.tiles[probe] = saved; else delete srv.store.db.tiles[probe];
+        ok(out.ok === 1 && left.type === world.T.FLAT && !left.castleId && back.ok === 1 && city.fieldId === home && srv.store.db.tiles[home]?.castleId === city.id
+          && /empty flat/.test(owned || '') && heldForArmy === null && me.items['player.more.castle.1.a'] === 1,
+          `a city can teleport back to the spot it left, also when that spot wasn't a flat before (it's a saved flat, level ${left.level}); a flat a city holds is still refused`);
+      }
       // The Town Hall's Fields tab lists every valley the lord holds, from any of his cities (Fox, Dec 4 2026: "since
       // valleys are shared, each city should be able to see all valleys owned in the fields tab in the town hall").
       if (tookV){
