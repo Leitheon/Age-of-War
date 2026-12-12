@@ -54,6 +54,13 @@ module.exports = (game, H) => {
   };
   H['castle.newBuildingQueue'] = queue(1);
   H['castle.demolishBuildingQueue'] = queue(0);
+  // The web client's drag and drop (Fox, Dec 12 2026): the queue in the order given, as it now stands.
+  H['castle.reorderBuildingQueue'] = (conn, d, cmd) => {
+    const c = game.castleOr(conn, cmd, d.castleId); if (!c) return;
+    const r = Q.reorder(c, d.order);
+    if (Array.isArray(r)) return game.fail(conn, cmd, r[0], r[1]);
+    game.reply(conn, cmd, { buildingQueues: Q.beans(c) });
+  };
   H['castle.cancelBuildingQueue'] = (conn, d, cmd) => {
     const c = game.castleOr(conn, cmd, d.castleId); if (!c) return;
     const r = Q.cancel(c, d.queueId);

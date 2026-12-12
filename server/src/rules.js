@@ -64,10 +64,11 @@ const DEFAULTS = {
   destructRefundRate: 0.3,
   cancelRefundRate: 1.0,
   // Building queues (buildQueue.js): each city queues up to max buildings behind the one being built (Fox, Dec 5 2026:
-  // "players can always que up to 10 buildings at a time"). perTitle: true limits it to 1 a title (a Civilian 1, a
-  // Baron 4), as live. hammer: true makes each queued building use a Bernini's Hammer, as live (Fox, Dec 5 2026:
-  // "remove the Bernini's Hammer item"; it is in retiredItems). enabled: false turns the client's queue buttons off.
-  buildQueue: { enabled: true, max: 10, perTitle: false, hammer: false },
+  // "players can always que up to 10 buildings at a time"; Dec 12 2026: "let's up the build que limit to 25").
+  // perTitle: true limits it to 1 a title (a Civilian 1, a Baron 4), as live. hammer: true makes each queued building
+  // use a Bernini's Hammer, as live (Fox, Dec 5 2026: "remove the Bernini's Hammer item"; it is in retiredItems).
+  // enabled: false turns the client's queue buttons off.
+  buildQueue: { enabled: true, max: 25, perTitle: false, hammer: false },
   // Items taken out of the game: none are given (chests, quests, the admin page), sold or kept (they're taken out of
   // the lords' items at start-up: game.migrate).
   retiredItems: ['player.queue.building'],   // Bernini's Hammer (building queues need none: buildQueue.hammer)

@@ -649,6 +649,15 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Drag to rearrange the build queue; 25 places** (1.14.0, Fox, Dec 12 2026: "let's allow players to click and drag
+  to rearrange their build ques. Also let's up the build que limit to 25"): in the Construction list, a queued row
+  can be dragged up or down among the queued rows; a gold line shows where it will land (`patch-queue-drag.py`,
+  `castle.reorderBuildingQueue`). A building's own queued levels keep their order: dragging its level 7 above its
+  level 6 moves the 6 up there instead, with the 7 right behind. Each city now queues up to 25 buildings
+  (`rules.buildQueue.max`; 10 before). An entry whose building is still under way (its next level, queued in
+  Upgrade mode while it builds) now waits for it while the entries behind it go first; before, it was dropped as
+  "the building changed" when a second builder came free. Queued demolitions show the demolish icon, and the
+  journal names the level a building was queued at.
 - **Upgrade and Downgrade modes; building queues without asking** (1.13.0, Fox, Dec 12 2026: "since queing a build is
   free, let's remove the que and confirmation buttons. Just have the build/upgrade add it to que", then "we could have
   an upgrade toggle that the player selects, then all they have to do is click a building and it will start

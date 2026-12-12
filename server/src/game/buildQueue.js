@@ -9,8 +9,11 @@ const { centsRate, fmt } = require('./nocents');
 // queue; when a builder is free the first entry starts. An entry whose requirements still aren't met then is dropped
 // ("building queue canceled for requirement not met!"). The client offers a queue when a build is refused with -48
 // (builders busy, or the Town Hall too low) or -8 (another requirement), and asks to buy a hammer when there's none.
-// Age of War: every city queues up to rules.buildQueue.max (10) whatever the lord's title, and needs no hammer (Fox,
-// Dec 5 2026; the hammer is retired: rules.retiredItems). perTitle and hammer bring back the live rules.
+// Age of War: every city queues up to rules.buildQueue.max (25; 10 before Dec 12 2026) whatever the lord's title, and
+// needs no hammer (Fox, Dec 5 2026; the hammer is retired: rules.retiredItems). perTitle and hammer bring back the live
+// rules. The player can put the queue in any order (Fox, Dec 12 2026: "let's allow players to click and drag to
+// rearrange their build ques"): reorder. An entry whose building is still being worked on waits for it instead of
+// starting (and being dropped as "the building changed"); the entries behind it go first.
 const { STATUS, TYPE } = require('./castle');
 const DEMOLISH = 0, UPGRADE = 1;
 const EV = { ADD: 1, UPDATE: 2, REMOVE: 3, DROPPED: 4 };   // BuildingConstants.STATUS_QUEUE_*
@@ -22,8 +25,8 @@ class BuildQueue {
   get logic(){ return this.g.logic; }
   enabled(){ return this.rules.enabled !== false; }
   list(c){ return c.buildQ || NONE; }   // (a city gets its list when something is first queued)
-  // rules.buildQueue.max a city (10); with perTitle, 1 for a Civilian and one more for each title, at most max.
-  limit(p){ const max = this.rules.max ?? 10; return this.rules.perTitle ? Math.min(max, (p?.title || 0) + 1) : max; }
+  // rules.buildQueue.max a city (25); with perTitle, 1 for a Civilian and one more for each title, at most max.
+  limit(p){ const max = this.rules.max ?? 25; return this.rules.perTitle ? Math.min(max, (p?.title || 0) + 1) : max; }
   // The error when city c's queue has no room left (null while it has, or queues are off). The builders answer with it
   // too when they're busy, so a full queue is said straight away rather than after offering to queue (Fox, Dec 5 2026:
   // "I need a notification when the player tries to que a building but the que is full").
@@ -124,6 +127,22 @@ class BuildQueue {
     return { q, bought, items: [...(hammer ? [HAMMER] : []), ...((cond?.items || []).map(i => i.id))] };
   }
   find(c, id){ return this.list(c).find(q => q.id === Number(id)) || null; }
+  // Put city c's queue in the order of ids (every queued entry's id, once). A building's own entries keep their order
+  // among the places they're moved to (its next level can't come before the level it builds on): moving a building's
+  // level 7 above its level 6 moves the level 6 up there, and the 7 takes the 6's old place.
+  reorder(c, ids){
+    const list = this.list(c), byId = new Map(list.map(q => [q.id, q]));
+    const order = Array.isArray(ids) ? ids.map(Number) : [];
+    if (order.length !== list.length || new Set(order).size !== order.length || !order.every(id => byId.has(id)))
+      return [ERR_QUEUE, 'The build queue changed meanwhile; try again.'];
+    const moved = order.map(id => byId.get(id)), own = new Map();
+    for (const q of list){ if (!own.has(q.pos)) own.set(q.pos, []); own.get(q.pos).push(q); }
+    const next = moved.map(q => own.get(q.pos).shift());
+    if (next.every((q, i) => q === list[i])) return {};
+    list.splice(0, list.length, ...next);
+    this.g.store.touch();
+    return {};
+  }
   // Called off before it starts: the cost comes back as a cancelled construction's does; a hammer doesn't.
   cancel(c, id){
     const q = this.find(c, id); if (!q) return [ERR_QUEUE, 'That building is no longer queued.'];
@@ -152,13 +171,17 @@ class BuildQueue {
   coinsNeed(c, p, id){ const q = this.find(c, id); return q ? this.g.items.coinsFor(this.seconds(c, p, q) * 1000) : 0; }
 
   // ---------- running the queue ----------
-  // 0 when a builder is free and something is queued (the tick then starts it), else Infinity.
-  due(c){ return this.list(c).length && !this.logic.busy(c, this.g.playerOf(c)) ? 0 : Infinity; }
+  // 0 when a builder is free and something queued can start (the tick then starts it), else Infinity.
+  due(c){ return this.list(c).length && !this.logic.busy(c, this.g.playerOf(c)) && this.next(c) >= 0 ? 0 : Infinity; }
+  // The first entry that can start now: not one whose building is still being worked on (it waits for that, and so do
+  // the building's later entries).
+  next(c){ return this.list(c).findIndex(q => (c.buildings[q.pos]?.status ?? STATUS.NORMAL) === STATUS.NORMAL); }
   // Start (or drop) queued buildings while a builder is free. Returns how many entries left the queue.
   advance(c, p, now, notify = true){
     const list = this.list(c); let n = 0;
     while (list.length && !this.logic.busy(c, p) && n < 20){
-      const q = list[0];
+      const i = this.next(c); if (i < 0) break;
+      const q = list[i];
       // It starts when a builder came free: when a building finished after it was queued (catching up after time
       // away, that can be a while ago), else now (a cancelled build, Gundulf's Compass).
       const at = (c.freeAt || 0) > (q.at || 0) ? Math.min(now, c.freeAt) : now;
@@ -171,7 +194,7 @@ class BuildQueue {
         continue;
       }
       this.g.journal?.add(p, 'build', `Started queued ${q.kind === DEMOLISH ? `demolishing ${this.logic.typeName(q.typeId)}` : `${this.logic.typeName(q.typeId)} level ${q.level}`} in ${c.name}.`, c);
-      list.shift();
+      list.splice(list.indexOf(q), 1);
       this.g.store.touch();
       if (notify){ this.g.pushBuilding(c, q.pos); this.push(c, q, EV.REMOVE); }
     }

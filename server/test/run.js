@@ -3742,7 +3742,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         'the portrait can be changed once, and the headline and the membership e-mail are kept');
       me.faceUrl = faceWas; me.sex = sexWas; delete me.changedFace; me.createdAt = createdWas;
     }
-    // Building queues: per city, up to rules.buildQueue.max (10) whatever the title, no Bernini's Hammer (Fox, Dec 5
+    // Building queues: per city, up to rules.buildQueue.max (25) whatever the title, no Bernini's Hammer (Fox, Dec 5
     // 2026: retired, rules.retiredItems); queuing pays the cost.
     {
       const G = srv.game, Q = G.buildQueue, L = G.logic, city = G.db.castles[castle.id], now0 = Date.now();
@@ -3756,7 +3756,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       const farmLv = farm.level, bbWas = { ...bb }, demWas = { ...dem };
       Object.assign(bb, { status: 1, startTime: now0, endTime: now0 + 3600000, cost: null });   // the builders are busy
       me.title = 0; me.coins = 100; delete me.items['player.queue.building'];
-      const tenForAll = Q.limit(me) === 10 && Q.limit({ title: 7 }) === 10;
+      const tenForAll = Q.limit(me) === 25 && Q.limit({ title: 7 }) === 25;   // (25 since Dec 12 2026: "let's up the build que limit to 25")
       G.rules.buildQueue.max = 4;
       // (Resources also move with production and upkeep, so the payments are watched where they're made.)
       const pays = [], payWas = L.pay; L.pay = (...a) => { pays.push([a[1].food, a[2]]); return payWas.apply(L, a); };
@@ -3784,7 +3784,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         && pays[0]?.[0] === L.condition(city, me, 7, farmLv + 1).food && pays[0][1] === -1 && q2.ok === 1 && q3.ok === 1 && q4.ok === 1 && me.coins === 100
         && full.ok < 0 && /A city can queue 4 buildings/.test(full.errorMsg) && !me.items['player.queue.building'] && Array.isArray(sold) && sold[0] === -44
         && JSON.stringify(list) === JSON.stringify([[farmPos, farmLv + 1, 1], [farmPos, farmLv + 2, 1], [plot, 1, 1], [demPos, dem.level - 1, 0]]),
-        'while the builders are busy a city queues buildings, new ones, next levels and demolitions (up to 10 whatever the title), paying for each and needing no Bernini\'s Hammer (retired: none given or sold)');
+        'while the builders are busy a city queues buildings, new ones, next levels and demolitions (up to 25 whatever the title), paying for each and needing no Bernini\'s Hammer (retired: none given or sold)');
       const free = await c.call('castle.speedupBuildingQueue', { castleId: castle.id, queueId: Q.list(city)[0].id, itemId: 'free.speed' });
       const need = await c.call('castle.getBuildingQueueCoinsNeed', { castleId: castle.id, queueId: Q.list(city)[1].id });
       const sped = await c.call('castle.speedupBuildingQueue', { castleId: castle.id, queueId: Q.list(city)[1].id, itemId: 'coins.speed' });
@@ -3907,6 +3907,41 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         && js.includes('if(N&&aowBM.mode&&(N.kind==="building"||N.kind==="th")){aowBMClick(s,N.kind==="th"?-1:') && js.includes('"Turn on Downgrade"') && js.includes('if(v==="map")return null;')
         && css.includes('.aow-bm-plus:before{content:"+"') && css.includes('.aow-bm-btn{bottom:250px'),
         `Build and Upgrade queue straight away when the builders are busy; in Upgrade mode a click starts a building or queues its next level, in Downgrade mode (after a warning) it lowers or queues a demolition (${JSON.stringify(toasts)})`);
+    }
+    // The build queue can be put in any order (Fox, Dec 12 2026: "let's allow players to click and drag to rearrange
+    // their build ques"): castle.reorderBuildingQueue, a building's own levels keeping their order. An entry whose
+    // building is still being worked on waits for it, and the entries behind it go first (it used to be dropped).
+    {
+      const G = srv.game, Q = G.buildQueue, L = G.logic, city = G.db.castles[castle.id];
+      const resWas = { ...city.res }, qWas = city.buildQ, slotsWas = L.hooks.buildSlots; for (const k of ['food', 'wood', 'stone', 'iron']) city.res[k] = 1e7;
+      const entries = () => Object.entries(city.buildings).map(([pos, b]) => [Number(pos), b]);
+      for (const [, b] of entries()) if (b.status) Object.assign(b, { status: 0, startTime: 0, endTime: 0, cost: null });
+      const idle = entries().filter(([, b]) => b.status === 0 && b.level >= 1 && b.level <= 5 && b.typeId !== 31 && b.typeId !== 32);
+      const [[aPos, A], [bPos, Bb], [cPos, C]] = idle, was = [A, Bb, C].map(b => ({ ...b })), aLv = A.level;
+      city.buildQ = [];
+      Object.assign(A, { status: 1, startTime: Date.now(), endTime: Date.now() + 3600000, cost: null });   // A upgrading: the builder busy
+      const add = pos => c.call('castle.newBuildingQueue', { castleId: castle.id, type: 0, level: 0, positionId: pos });
+      const added = [await add(aPos), await add(bPos), await add(aPos), await add(cPos)].every(r => r.ok === 1);
+      const ids = Q.list(city).map(q => q.id), at = () => Q.list(city).map(q => `${q.pos}:${q.level}`);
+      const r1 = await c.call('castle.reorderBuildingQueue', { castleId: castle.id, order: [ids[2], ids[3], ids[1], ids[0]] });   // A's 2nd level first
+      const after1 = at();
+      const bad = await c.call('castle.reorderBuildingQueue', { castleId: castle.id, order: [ids[0], ids[1]] });
+      const page = fs.readFileSync(path.join(__dirname, '..', 'src', 'game', 'journal.js'), 'utf8');
+      // A second builder comes free while A is still upgrading: A's entries wait, C goes first.
+      L.hooks.buildSlots = () => 2; G.completeDue(city, true);
+      const afterFree = at(), cStarted = C.status === 1, aWaiting = A.status === 1 && A.level === aLv;
+      A.endTime = Date.now() - 1000; G.completeDue(city, true);   // A finishes: its next level starts
+      const afterA = at(), aNext = A.status === 1 && A.level === aLv + 1;
+      L.hooks.buildSlots = slotsWas; [A, Bb, C].forEach((b, i) => { for (const k of Object.keys(b)) delete b[k]; Object.assign(b, was[i]); });
+      city.buildQ = qWas || []; Object.assign(city.res, resWas);
+      const pub = path.join(__dirname, '..', 'public'), html = fs.readFileSync(path.join(pub, 'index.html'), 'utf8'), js = fs.readFileSync(path.join(pub, 'assets', html.match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
+      ok(added && r1.ok === 1 && JSON.stringify(after1) === JSON.stringify([`${aPos}:${aLv + 2}`, `${cPos}:${C.level + 1}`, `${bPos}:${Bb.level + 1}`, `${aPos}:${aLv + 3}`])
+        && JSON.stringify(r1.buildingQueues.map(q => q.positionId + ':' + q.level)) === JSON.stringify(after1) && bad.ok === -201 && /changed meanwhile/.test(bad.errorMsg)
+        && cStarted && aWaiting && JSON.stringify(afterFree) === JSON.stringify([`${aPos}:${aLv + 2}`, `${bPos}:${Bb.level + 1}`, `${aPos}:${aLv + 3}`])
+        && aNext && JSON.stringify(afterA) === JSON.stringify([`${bPos}:${Bb.level + 1}`, `${aPos}:${aLv + 3}`]) && page.includes("case 'castle.reorderBuildingQueue'")
+        && js.includes('function aowQDrag(') && js.includes('H("castle.reorderBuildingQueue",{castleId:p,order:ids.map(Number)})') && js.includes('"data-aowqid":q.id')
+        && js.includes('function F2({b:e,onSpeed:n,aowDr:dr,aowDown:dn}){const s=Number(e.queueType)===0'),
+        `the build queue can be dragged into any order, a building's own levels staying in order (${JSON.stringify(after1)}); an entry waits while its building is under way and those behind it go first (${JSON.stringify(afterFree)}, then ${JSON.stringify(afterA)})`);
     }
     // Chat: the World channel (a Speaker a message, not for beginners), the Beginners' channel, whispers, the Governor.
     {

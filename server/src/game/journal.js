@@ -142,8 +142,10 @@ class Journal {
       case 'castle.destructBuilding': return ['build', `Started demolishing ${B(b?.typeId)} level ${b?.level ?? '?'}${at}.`];
       case 'castle.cancleBuildCommand': return ['build', `Cancelled work on ${b ? B(b.typeId) + ' level ' + b.level : 'a building'}${at}.`];
       case 'castle.speedUpBuildCommand': return ['build', `Sped up ${b ? B(b.typeId) : 'a building'}${at}${d.itemId ? ` (${this.item(d.itemId)})` : ''}.`];
-      case 'castle.newBuildingQueue': return ['build', `Queued ${B(d.type)} level ${d.level}${at}.`];
-      case 'castle.demolishBuildingQueue': return ['build', `Queued demolishing ${B(b?.typeId ?? d.type)}${at}.`];
+      // (the entry as queued: the level the queue worked out, not the one the client sent; Upgrade mode sends none)
+      case 'castle.newBuildingQueue': { const q = c?.buildQ?.[c.buildQ.length - 1]; return ['build', `Queued ${q ? `${B(q.typeId)} level ${q.level}` : `${B(d.type)} level ${d.level}`}${at}.`]; }
+      case 'castle.demolishBuildingQueue': { const q = c?.buildQ?.[c.buildQ.length - 1]; return ['build', `Queued demolishing ${B(q?.typeId ?? b?.typeId ?? d.type)}${q ? ` to level ${q.level}` : ''}${at}.`]; }
+      case 'castle.reorderBuildingQueue': return ['build', `Rearranged the build queue${at}.`];
       case 'castle.cancelBuildingQueue': return ['build', `Took ${pre.q ? `${B(pre.q.typeId)} level ${pre.q.level}` : 'a building'} out of the queue${at}.`];
       case 'castle.speedupBuildingQueue': return ['build', `Sped up queued ${pre.q ? `${B(pre.q.typeId)} level ${pre.q.level}` : 'building'}${at}${d.itemId ? ` (${this.item(d.itemId)})` : ''}.`];
       case 'tech.research': { const r = c && this.g.research.inCity(p, c.id); return ['research', `Started researching ${this.tech(d.techId ?? r?.techId)} level ${r?.level ?? '?'}${at}.`]; }
