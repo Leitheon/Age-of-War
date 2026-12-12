@@ -1070,12 +1070,21 @@ class ArmyLogic {
     g.store.touch();
     return { captive: held?.hero || null, heldIn: held?.castle || null, hh, npcHero: held ? null : npcHero };
   }
-  // A Historic City taken, from the NPCs or from a lord, is announced to the whole server (rules.announce.historicCity).
+  // A Historic City taken, from the NPCs or from a lord, is announced to the whole server (rules.announce.historicCity),
+  // and so is a lord's city taken by another lord (rules.announce.playerCity; Fox, Dec 12 2026: "it should show when a
+  // player city gets captured by another player").
   announceCapture(p, won){
-    const g = this.g, hc = world.historicAt(won.castle.fieldId);
-    if (!hc || g.rules.announce?.historicCity === false) return;
-    const { x, y } = world.xy(won.castle.fieldId), al = g.alliances?.of(p), name = String(hc.name || won.castle.name).replace(/^\ufeff/, '');
-    g.chat.system(null, `${g.fame.chatName(p)}${al ? ` of ${al.name}` : ''} has captured the Historic City ${name}(${x},${y})${won.lord ? ` from ${won.lord.name}` : ''}!`);
+    const g = this.g, hc = world.historicAt(won.castle.fieldId), A = g.rules.announce || {};
+    const { x, y } = world.xy(won.castle.fieldId), al = g.alliances?.of(p), who = `${g.fame.chatName(p)}${al ? ` of ${al.name}` : ''}`;
+    if (hc){
+      if (A.historicCity === false) return;
+      const name = String(hc.name || won.castle.name).replace(/^\ufeff/, '');
+      g.chat.system(null, `${who} has captured the Historic City ${name}(${x},${y})${won.lord ? ` from ${won.lord.name}` : ''}!`);
+      return;
+    }
+    if (!won.lord || A.playerCity === false) return;
+    const lal = g.alliances?.of(won.lord), name = String(won.castle.name || 'a city').replace(/^\ufeff/, '');
+    g.chat.system(null, `${who} has captured the city ${name}(${x},${y}) from ${won.lord.name}${lal ? ` of ${lal.name}` : ''}!`);
   }
   // (quiet: an automated army with No Report; the lord gets none of these, the lord it took the city from does)
   conquestReports(p, won, here, quiet = false){

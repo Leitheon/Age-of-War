@@ -4021,6 +4021,34 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         && css.includes('.ec-chat.aow-split>.ec-chat-box:not(.aow-ally-box){right:calc(50% + 16.5px)}') && css.includes('.ec-chat .aow-ally-box{left:calc(50% - 8.5px);right:400px}'),
         'World and Alliance chat sit side by side when the chat area is wide enough, each with its own box and emoji button, whispers in the Alliance half and one size button for both; narrower screens keep the combined chat');
     }
+    // Announced to everyone (Fox, Dec 12 2026: "System messages should also display when someone wins a jackpot from the
+    // aries amulet. And it should show when a player city gets captured by another player"): the Aries Amulet's grand
+    // place (rules.announce.amuletJackpot) and a lord's city taken by another lord (rules.announce.playerCity).
+    {
+      const G = srv.game, IU = G.itemUse, A = G.armies, city = G.db.castles[castle.id], said = [], pushWas = G.push, itemsWas = { ...me.items }, resWas = { ...city.res };
+      G.push = (to, cmd, data) => { if (cmd === 'server.SystemInfoMsg' && to === me.id) said.push(data.msg); return pushWas.call(G, to, cmd, data); };
+      const seq = list => { let i = 0; return () => i < list.length ? list[i++] : Math.random(); };
+      const spin = rnd => { IU.watchAt.clear(); G.items.add(me, 'player.box.gambling.3', 1); return IU.use(me, city, 'player.box.gambling.3', Date.now(), rnd); };
+      const grand = spin(seq([0, 0.9999999]));            // (Troop Banners, then its rarest prize: the grand place)
+      const n1 = said.length, common = spin(seq([0, 0]));  // (Troop Banners' commonest prize: not)
+      const n2 = said.length, annWas = G.rules.announce.amuletJackpot['player.box.gambling.3'];
+      G.rules.announce.amuletJackpot['player.box.gambling.3'] = 100;   // (only prizes 1 in 100 or rarer)
+      IU.announceJackpot(me, 'player.box.gambling.3', { id: 'player.relive.1', count: 1 }, null);   // (Support Items' top prize, a 1 in 10)
+      const n3 = said.length, rare = spin(seq([0, 0.9999999]));
+      const n4 = said.length; G.rules.announce.amuletJackpot['player.box.gambling.3'] = annWas;
+      // A lord's city taken by another lord, and a Historic City (as before)
+      const taker = G.createPlayer({ name: 'Citytaker' }, { userName: 'Citytaker' }), loser = G.createPlayer({ name: 'Citylost' }, { userName: 'Citylost' }), lc = G.castlesOf(loser)[0];
+      const { x, y } = world.xy(lc.fieldId);
+      A.announceCapture(taker, { castle: lc, lord: loser });
+      const offWas = G.rules.announce.playerCity; G.rules.announce.playerCity = false; A.announceCapture(taker, { castle: lc, lord: loser }); G.rules.announce.playerCity = offWas;
+      A.announceCapture(taker, { castle: lc });   // (no lord: a barbarian city, not announced)
+      G.push = pushWas; me.items = itemsWas; Object.assign(city.res, resWas);
+      const name = n => String(G.items.name(n)).trim();
+      ok(grand.wheel && n1 === 1 && said[0] === `Congratulations! ${G.fame.chatName(me)}${G.alliances.of(me) ? ` of ${G.alliances.of(me).name}` : ''} hit the jackpot on an Aries Amulet and won ${name('player.grank.catapult.a')}!`
+        && common.wheel && n2 === 1 && n3 === 1 && rare.wheel && n4 === 2
+        && said[2] === `Citytaker has captured the city ${lc.name}(${x},${y}) from Citylost!` && said.length === 3 && (G.db.newsboard || []).at(-1).msg === said[2],
+        `an Aries Amulet's jackpot (its grand place) and a lord's city taken by another lord are announced to everyone ("${said[0]}" / "${said[2]}"); the jackpot can be limited to the rarer prizes, and either turned off`);
+    }
     // Chat: the World channel (a Speaker a message, not for beginners), the Beginners' channel, whispers, the Governor.
     {
       const G = srv.game, F = G.fame, SP = 'consume.1.a', speakersWas = me.items[SP] || 0;

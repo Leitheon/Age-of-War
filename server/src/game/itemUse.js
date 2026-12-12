@@ -341,6 +341,23 @@ class ItemUse {
     return { board, won: same[0], ...(table ? { table } : {}), ...(hasJackpot(a) ? { jackpot: !!won.jackpot } : {}) };
   }
 
+  // An amulet's jackpot announced to everyone online and on the Newsboard (Fox, Dec 12 2026: "System messages should
+  // also display when someone wins a jackpot from the aries amulet"): rules.announce.amuletJackpot lists the amulets
+  // whose jackpot is announced, by id, each with the rarest a prize must be to count (oneIn: 1 in how many of its
+  // table's spins; 0 or true: any). The Aries Amulet's jackpot is the wheel's grand place, its table's rarest prize.
+  announceJackpot(p, itemId, won, res){
+    const want = this.g.rules.announce?.amuletJackpot?.[itemId];
+    if (want == null || want === false) return;
+    const own = this.g.rules.amulets?.[itemId], need = Number(want) > 1 ? Number(want) : 0;
+    if (need && Array.isArray(own?.tables)){
+      const rare = own.tables.some(t => (t.prizes || []).some(([what, count, oneIn]) => Number(oneIn) >= need && Number(count) === won.count
+        && (Array.isArray(what) ? what.some(r => RES_TILE[r] === won.id) : what === won.id)));
+      if (!rare) return;
+    }
+    const al = this.g.alliances?.of(p), what = res ? `${fmt(won.count)} ${RES_NAME[res]}` : `${won.count > 1 ? fmt(won.count) + ' ' : ''}${String(this.name(won.id)).trim()}`;
+    this.g.chat.system(null, `Congratulations! ${this.g.fame.chatName(p)}${al ? ` of ${al.name}` : ''} hit the jackpot on ${/^[aeiou]/i.test(String(this.name(itemId)).trim()) ? 'an' : 'a'} ${String(this.name(itemId)).trim()} and won ${what}!`);
+  }
+
   // ---------- using an item from the inventory (shop.useGoods) ----------
   // opts.fieldId: where a Bronze, Silver or Gold Amulet's city goes (the web client's Target X and Y).
   use(p, c, itemId, now, rnd = Math.random, opts = {}){
@@ -370,7 +387,7 @@ class ItemUse {
       out.wheel = board; out.awards.push({ id: won.id, count: won.count });
       out.text.push(`${fmt(won.count)} ${res ? RES_NAME[res] : won.id === WHEEL_CENTS ? 'cents' : this.name(won.id)}`);
       // (the top prize: a gift link story; with a jackpot, only it: rules.amulets jackpot)
-      if (jackpot ?? won.kind === 1){ this.g.giftLinks?.wheelWon(p, out.text[out.text.length - 1]); if (jackpot) out.jackpot = true; }
+      if (jackpot ?? won.kind === 1){ this.g.giftLinks?.wheelWon(p, out.text[out.text.length - 1]); if (jackpot) out.jackpot = true; this.announceJackpot(p, itemId, won, res); }
       p.spins = p.spins || {}; const day = new Date(now).toISOString().slice(0, 10); p.spins[day] = (p.spins[day] || 0) + 1;
       return out;
     }

@@ -1145,7 +1145,11 @@ const DEFAULTS = {
   // Server-wide [System] lines (chat for everyone online, and the Newsboard; Fox, Nov 25 2026: "when declaring war on
   // an alliance you dont see a notification in world chat/system for the entire server to see. The server should also
   // see historic city captures"): an alliance setting another hostile, a Historic City taken (from the NPCs or a lord).
-  announce: { allianceWar: true, historicCity: true },
+  // Announcements to everyone online and on the Newsboard: an alliance declaring war, a Historic City taken, a lord's
+  // city taken by another lord (Fox, Dec 12 2026), and an amulet's jackpot (amuletJackpot: the amulets announced, each
+  // 0 for any jackpot or the rarest it must be, 1 in how many of its table's spins; the Aries Amulet's jackpot is the
+  // wheel's grand place, about 1 spin in 128; 100 would leave out the General and Support Items tables' top prizes).
+  announce: { allianceWar: true, historicCity: true, playerCity: true, amuletJackpot: { 'player.box.gambling.3': 0 } },
   // An alliance's War Reports (Military Situation) are its own record, kept keepDays days and at most maxPages pages
   // of pageSize, whichever ends first (Fox, Nov 28 2026: 30 days or 300 pages).
   allianceWarReports: { keepDays: 30, maxPages: 300, pageSize: 10 },

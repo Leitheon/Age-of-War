@@ -649,6 +649,14 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Announced: Aries Amulet jackpots and lords' cities taken** (1.16.1, Fox, Dec 12 2026: "System messages should also
+  display when someone wins a jackpot from the aries amulet. And it should show when a player city gets captured by
+  another player, and when a player captures a historic city"). A [System] line goes to everyone online, and onto the
+  Newsboard, when a lord's Aries Amulet stops on the wheel's grand place ("Congratulations! Fox of Foxes hit the
+  jackpot on an Aries Amulet and won 10,000,000 gold!", about 1 spin in 128; `rules.announce.amuletJackpot` lists
+  the amulets announced and can leave out the commoner top prizes) and when a lord takes another lord's city ("Fox
+  of Foxes has captured the city Rome(12,34) from Bob of Wolves!", `rules.announce.playerCity`). Historic City
+  captures were already announced (Nov 25 2026) and still are.
 - **World and Alliance chat side by side** (1.16.0, Fox, Dec 12 2026: "Alliance chat and world chat share the same
   text box, but you have to toggle between them. This leads to people missing alliance chats." His choices: whispers
   in the Alliance half, "so any strategic information would be less insecure"; combined on smaller screens; both
