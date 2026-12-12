@@ -649,6 +649,17 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Selling items back to the shop; a loot popup for chests** (1.15.0, Fox, Dec 12 2026: "Let's add an option so that
+  players can sell their unwanted items for 2% of the gold it would cost to buy it" and "bring back the popup box
+  that shows the loot a player got whenever they open one or multiple chests and/or item packages. We already use
+  this for amulets"). In My Items, an item the shop sells gets a Sell button in its window, with what one fetches
+  beneath it: `rules.webShop.sellRate` (0.02) of its shop price, rounded down (2,000 gold for a Primary Guidelines).
+  Sell asks how many (all of them to start with), shows the total and the city the gold goes to (the one open), and
+  sends `shop.sellItem`; items the shop doesn't sell (hidden ones such as the Legendary Ring, retired ones, ones with
+  no price) can't be sold (`patch-sell-items.py`). Opening chests or packages from My Items now pops up what came
+  out, in the rows the amulets' Fast Open uses, several opened at once added together; items that give nothing
+  (buffs, speed-ups) pop nothing up (`patch-loot-popup.py`). The window's line after using several no longer counts
+  the used item among what was received.
 - **A speed-up finishes only the construction it was meant for** (1.14.1, Fox, Dec 12 2026: "I had a level 8 and
   level 9 of the same sawmill in que and I sped up the level 8 and both the 8 and 9th level finished"). Since 1.13.0 a
   building's next level can be queued while it upgrades, and it starts on the same plot the moment the level under

@@ -642,7 +642,9 @@ const DEFAULTS = {
   // Speech Text (loyalty to 100, grievance to 0) works on a city once in this many minutes (Fox, Nov 27 2026: "1 hour
   // use cooldown", "Cooldown is per city"); 0: no wait.
   speechTextCooldownMinutes: 60,
-  webShop: { goldPerCoin: 10000, goldFinish: true, goldFinishOff: ['troop', 'fort'],
+  // sellRate: what the shop pays for an item sold back to it, a share of its gold price (Fox, Dec 12 2026: "sell their
+  // unwanted items for 2% of the gold it would cost to buy it"); only items the shop sells can be sold. 0: no selling.
+  webShop: { goldPerCoin: 10000, goldFinish: true, goldFinishOff: ['troop', 'fort'], sellRate: 0.02,
     prices: {
       // Fox's prices (Nov 27 2026: "we only need 4 at these prices. the other can be hidden").
       'player.box.hero.c': 50,           // Plate Helm of Lancelot: a level 26-35 hero, one attribute 70-80 (500,000 gold)

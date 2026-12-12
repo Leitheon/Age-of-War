@@ -3966,6 +3966,37 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         && !js.includes('(J.buildCommands||[]).some(ae=>ae&&ae.positionId===s)'),
         'a building\'s speed-up goes only to the construction it was opened for: the next level queued on the same plot is left alone, and a speed-up naming a finished level is refused');
     }
+    // Selling items back to the shop (Fox, Dec 12 2026: "sell their unwanted items for 2% of the gold it would cost to
+    // buy it"), into the city the lord has open; only what the shop sells. And a loot popup when chests and packages
+    // are opened from My Items ("bring back the popup box that shows the loot a player got whenever they open one or
+    // multiple chests and/or item packages"; patch-sell-items.py, patch-loot-popup.py).
+    {
+      const G = srv.game, shop = require('../src/game/goldshop'), city = G.db.castles[castle.id], itemsWas = { ...me.items }, goldWas = city.res.gold;
+      const GL = G.data.items['consume.2.b'], RING = G.data.items['hero.gen.npc2'], each = shop.sellPrice(G.rules, GL);
+      G.items.add(me, 'consume.2.b', 10); G.items.add(me, 'hero.gen.npc2', 1);
+      const have = me.items['consume.2.b'];
+      const qGL = await c.call('shop.sellQuote', { itemId: 'consume.2.b' }), qRing = await c.call('shop.sellQuote', { itemId: 'hero.gen.npc2' });
+      G.logic.settle(city, me, G.now()); const gold0 = city.res.gold;
+      const sold = await c.call('shop.sellItem', { castleId: castle.id, itemId: 'consume.2.b', num: 3 });
+      const gained = city.res.gold - gold0, left = me.items['consume.2.b'];
+      const tooMany = await c.call('shop.sellItem', { castleId: castle.id, itemId: 'consume.2.b', num: left + 1 });
+      const none = await c.call('shop.sellItem', { castleId: castle.id, itemId: 'consume.2.b', num: 0 });
+      const ring = await c.call('shop.sellItem', { castleId: castle.id, itemId: 'hero.gen.npc2', num: 1 });
+      const ringLeft = me.items['hero.gen.npc2'];
+      me.items = itemsWas; city.res.gold = goldWas;
+      const pub = path.join(__dirname, '..', 'public'), html = fs.readFileSync(path.join(pub, 'index.html'), 'utf8'), js = fs.readFileSync(path.join(pub, 'assets', html.match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
+      const lootAdd = new Function(js.match(/function aowLootAdd\(acc,r,used\)\{[^\n]*\}/)[0] + '; return aowLootAdd;')();
+      const acc = lootAdd(lootAdd(new Map(), { itemBeans: [{ id: 'hero.loyalty.1', count: 4 }, { id: 'player.box.special.1', count: 2 }] }, 'player.box.special.1'), { itemBeans: [{ id: 'hero.loyalty.1', count: 3 }, { id: 'player.reward.bonus.food', count: 50000 }] }, 'player.box.special.1');
+      ok(G.rules.webShop.sellRate === 0.02 && each === Math.floor(shop.goldPrice(G.rules, GL) * 0.02) && each > 0 && shop.sellPrice(G.rules, RING) === 0
+        && qGL.each === each && qGL.count === have && qRing.each === 0
+        && sold.ok === 1 && sold.gold === 3 * each && Math.abs(gained - 3 * each) < 1 && left === have - 3 && sold.count === left
+        && tooMany.ok < 0 && /only/.test(tooMany.errorMsg) && none.ok < 0 && ring.ok === -44 && ringLeft === (itemsWas['hero.gen.npc2'] || 0) + 1
+        && js.includes('H("shop.sellItem",{castleId:n,itemId:h,num})') && js.includes('H("shop.sellQuote",{itemId:h})') && js.includes('p=c?Number(c[h])||0:e.count,')
+        && JSON.stringify([...acc]) === JSON.stringify([['hero.loyalty.1', 7], ['player.reward.bonus.food', 50000]])
+        && js.includes('G(A)?(aowLootBox("Opened 1 × "+d.n,aowLootAdd(new Map,A,h),aowDefs),s())') && js.includes('Q>0&&aowLootBox("Opened "+kn(Q)+" × "+d.n,aowAcc,aowDefs)')
+        && js.includes('t.jsx(GS,{item:m,castleId:a&&a.id,onClose:()=>p(null),defs:o})'),
+        `items the shop sells can be sold back for 2% of their price (${each.toLocaleString('en-US')} gold a Primary Guidelines) into the open city, no more than are owned; the rest can't; opening chests pops up what came out, several added up`);
+    }
     // Chat: the World channel (a Speaker a message, not for beginners), the Beginners' channel, whispers, the Governor.
     {
       const G = srv.game, F = G.fame, SP = 'consume.1.a', speakersWas = me.items[SP] || 0;

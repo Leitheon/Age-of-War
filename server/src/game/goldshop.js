@@ -12,6 +12,12 @@ const priceOf = (rules, it) => Math.round(coinsOf(rules, it) * rate(rules));
 // The gold price of an item the shop sells, else 0.
 const goldPrice = (rules, it) => (sells(rules, it) ? priceOf(rules, it) : 0);
 
+// What the shop pays for an item sold back to it (Fox, Dec 12 2026: "sell their unwanted items for 2% of the gold it
+// would cost to buy it"): rules.webShop.sellRate of its gold price each, rounded down. 0 (can't be sold) for an item
+// the shop doesn't sell (hidden, retired, no price), or with no sellRate.
+const sellRate = rules => { const r = Number(rules.webShop?.sellRate); return Number.isFinite(r) && r > 0 ? r : 0; };
+const sellPrice = (rules, it) => Math.floor(goldPrice(rules, it) * sellRate(rules));
+
 // Take cost gold from lord p's account-bound gold and cities: { ok, have, touched } (touched: the cities paid from).
 function payGold(game, p, cost, now = game.now()){
   const castles = game.castlesOf(p);
@@ -29,4 +35,4 @@ function payGold(game, p, cost, now = game.now()){
   return { ok: true, have, touched };
 }
 
-module.exports = { rate, coinsOf, sells, priceOf, goldPrice, payGold };
+module.exports = { rate, coinsOf, sells, priceOf, goldPrice, sellRate, sellPrice, payGold };

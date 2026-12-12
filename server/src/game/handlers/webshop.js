@@ -41,5 +41,28 @@ module.exports = (game, H) => {
     for (const c of touched) game.pushResources(c);
   };
 
+  // Selling items back to the shop (Fox, Dec 12 2026: "players can sell their unwanted items for 2% of the gold it
+  // would cost to buy it"): shop.sellPrice each (rules.webShop.sellRate of the shop's price), paid into the city the
+  // lord has open. sellQuote says what one fetches (0: the shop doesn't buy it).
+  H['shop.sellQuote'] = (conn, d, cmd) => {
+    const p = conn.player, it = game.data.items[String(d.itemId || '')], each = it ? shop.sellPrice(game.rules, it) : 0;
+    game.reply(conn, cmd, { itemId: it ? it.id : '', each, count: it ? p.items?.[it.id] || 0 : 0 });
+  };
+  H['shop.sellItem'] = (conn, d, cmd) => {
+    const p = conn.player, c = game.castleOr(conn, cmd, d.castleId); if (!c) return;
+    const it = game.data.items[String(d.itemId || '')], each = it ? shop.sellPrice(game.rules, it) : 0, n = Math.floor(Number(d.num));
+    if (!(each > 0)) return game.fail(conn, cmd, -44, 'The shop does not buy this item.');
+    if (!(n > 0)) return game.fail(conn, cmd, -40, 'Choose how many to sell.');
+    if (!game.items.take(p, it.id, n)) return game.fail(conn, cmd, -40, `You have only ${(p.items?.[it.id] || 0).toLocaleString('en-US')}.`);
+    const gold = each * n;
+    game.logic.settle(c, p, game.now());
+    c.res.gold = (c.res.gold || 0) + gold;
+    game.store.touch();
+    game.log.info(`${p.name} sold ${n} ${String(it.name).trim()} for ${gold} gold`);
+    game.reply(conn, cmd, { itemId: it.id, count: p.items[it.id] || 0, each, gold });
+    game.pushItems(p, [it.id]);
+    game.pushResources(c);
+  };
+
   H['shop.buyHalloween'] = (conn, d, cmd) => game.fail(conn, cmd, -1, 'The Halloween shop is closed.');
 };

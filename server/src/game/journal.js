@@ -130,7 +130,7 @@ class Journal {
     return out;
   }
   label(cmd){
-    return { 'shop.buy': 'Bought', 'shop.buyPooled': 'Bought', 'shop.useGoods': 'Used an item', 'shop.useCastleGoods': 'Used an item', 'shop.buyResource': 'Bought resources',
+    return { 'shop.buy': 'Bought', 'shop.buyPooled': 'Bought', 'shop.useGoods': 'Used an item', 'shop.useCastleGoods': 'Used an item', 'shop.buyResource': 'Bought resources', 'shop.sellItem': 'Sold to the shop',
       'quest.award': 'Quest reward', 'quest.awardAll': 'Quest rewards', 'hero.useItem': 'Used an item on a hero' }[cmd] || cmd;
   }
   describe(p, cmd, d, pre, c){
@@ -170,7 +170,7 @@ class Journal {
       case 'hero.setOfficial': return ['hero', `Appointed ${this.heroName(c, d.heroId)} ${String(d.post || 'official')}.`];
       case 'hero.removeOfficial': return ['hero', `Removed the ${String(d.post || 'official')}.`];
       case 'hero.releaseHero': return ['hero', `Released a captive hero${at}.`];
-      case 'shop.buy': case 'shop.buyPooled': case 'shop.useGoods': case 'shop.useCastleGoods': case 'hero.useItem': return null;   // (the items line says it)
+      case 'shop.buy': case 'shop.buyPooled': case 'shop.useGoods': case 'shop.useCastleGoods': case 'hero.useItem': case 'shop.sellItem': return null;   // (the items line says it)
       case 'city.giveupCastle': return ['other', `Gave up the city ${c ? c.name : ''}.`];
       default: {
         const keys = Object.entries(d).filter(([k]) => k !== 'packageId').map(([k, v]) => `${k}=${typeof v === 'object' ? JSON.stringify(v) : v}`).join(', ');
