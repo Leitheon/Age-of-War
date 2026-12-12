@@ -649,6 +649,13 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **A speed-up finishes only the construction it was meant for** (1.14.1, Fox, Dec 12 2026: "I had a level 8 and
+  level 9 of the same sawmill in que and I sped up the level 8 and both the 8 and 9th level finished"). Since 1.13.0 a
+  building's next level can be queued while it upgrades, and it starts on the same plot the moment the level under
+  way finishes. The speed-up window looked the construction up by its plot alone, so Instant Complete carried on into
+  the next level, spending more speed-ups than it said. The window now keeps the construction it was opened for
+  (direction and target level), stops and closes when that one is done, and sends its level with each speed-up;
+  `castle.speedUpBuildCommand` refuses one whose level has already finished (`patch-speedup-one-build.py`).
 - **Drag to rearrange the build queue; 25 places** (1.14.0, Fox, Dec 12 2026: "let's allow players to click and drag
   to rearrange their build ques. Also let's up the build que limit to 25"): in the Construction list, a queued row
   can be dragged up or down among the queued rows; a gold line shows where it will land (`patch-queue-drag.py`,

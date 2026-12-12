@@ -3943,6 +3943,29 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         && js.includes('function F2({b:e,onSpeed:n,aowDr:dr,aowDown:dn}){const s=Number(e.queueType)===0'),
         `the build queue can be dragged into any order, a building's own levels staying in order (${JSON.stringify(after1)}); an entry waits while its building is under way and those behind it go first (${JSON.stringify(afterFree)}, then ${JSON.stringify(afterA)})`);
     }
+    // A speed-up goes to the construction it was meant for (Fox, Dec 12 2026: "I had a level 8 and level 9 of the same
+    // sawmill in que and I sped up the level 8 and both the 8 and 9th level finished"): the web client's speed-up window
+    // keeps the construction it opened for (Instant Complete stops when that one is done) and sends its level, and
+    // the server refuses a speed-up whose level has already finished (patch-speedup-one-build.py).
+    {
+      const G = srv.game, city = G.db.castles[castle.id], now0 = Date.now();
+      const [pos, b] = Object.entries(city.buildings).map(([p, x]) => [Number(p), x]).find(([, x]) => x.status === 0 && x.level >= 1 && x.level <= 5 && x.typeId !== 31 && x.typeId !== 32);
+      const was = { ...b }, itemsWas = { ...me.items }, lv = b.level;
+      Object.assign(b, { status: 1, startTime: now0, endTime: now0 + 3600000, cost: null });
+      G.items.add(me, 'consume.2.a', 2);
+      const wrong = await c.call('castle.speedUpBuildCommand', { castleId: castle.id, positionId: pos, itemId: 'consume.2.a', level: lv + 2 });
+      const endWrong = b.endTime;
+      const right = await c.call('castle.speedUpBuildCommand', { castleId: castle.id, positionId: pos, itemId: 'consume.2.a', level: lv + 1 });
+      const endRight = b.endTime;
+      const plain = await c.call('castle.speedUpBuildCommand', { castleId: castle.id, positionId: pos, itemId: 'consume.2.a' });
+      for (const k of Object.keys(b)) delete b[k]; Object.assign(b, was); me.items = itemsWas;
+      const pub = path.join(__dirname, '..', 'public'), html = fs.readFileSync(path.join(pub, 'index.html'), 'utf8'), js = fs.readFileSync(path.join(pub, 'assets', html.match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
+      ok(wrong.ok === -45 && /already finished/.test(wrong.errorMsg) && endWrong === now0 + 3600000 && right.ok === 1 && endRight === now0 + 3600000 - 15 * 60000 && plain.ok === 1
+        && js.includes('[aowB0]=u.useState(()=>{if(e!=="build")return null;const J=((d&&d.buildCommands)||[]).find(x=>x&&x.positionId===s);return J?J.queueType+":"+J.level:null})')
+        && js.includes('const ae=(J.castle&&J.castle.buildCommands||[]).find(T=>aowSame(T));') && js.includes('...(aowB0?{level:Number(aowB0.split(":")[1])}:{})')
+        && !js.includes('(J.buildCommands||[]).some(ae=>ae&&ae.positionId===s)'),
+        'a building\'s speed-up goes only to the construction it was opened for: the next level queued on the same plot is left alone, and a speed-up naming a finished level is refused');
+    }
     // Chat: the World channel (a Speaker a message, not for beginners), the Beginners' channel, whispers, the Governor.
     {
       const G = srv.game, F = G.fame, SP = 'consume.1.a', speakersWas = me.items[SP] || 0;

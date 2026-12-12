@@ -86,6 +86,11 @@ module.exports = (game, H) => {
     // (live answers a free speed-up it won't give, nothing building or more than 5 minutes left, with -40)
     const FREE = d.itemId === 'free.speed', NO_FREE = [-40, 'Incorrect item application.'];
     if (!b || !b.status) return game.fail(conn, cmd, ...(FREE ? NO_FREE : [-45, 'Nothing is being built there.']));
+    // The web client names the construction it means by its target level (Fox, Dec 12 2026: "I sped up the level 8 and
+    // both the 8 and 9th level finished"): once that one is done, a level queued behind it starts on the same plot,
+    // and a speed-up meant for the one before must not go to it.
+    if (d.level != null && Number(d.level) !== (b.status === STATUS.DESTRUCTING ? b.level - 1 : b.level + 1))
+      return game.fail(conn, cmd, ...(FREE ? NO_FREE : [-45, 'That construction has already finished.']));
     const left = Math.max(0, b.endTime - now);
     // Dynamite: "Demolish building immediately. But acquire no resource." Without one it is bought there and then:
     // with coins, or with rules.noCents its worth in gold (account-bound first, then this city). If it can't be had,
