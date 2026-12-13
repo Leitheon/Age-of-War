@@ -4055,6 +4055,27 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         && js.includes('type:"range",className:"aow-tax-range",min:0,max:100') && !js.includes('Tax rate (1–20%)'),
         'the tax rate can be set anywhere from 0 to 100%, in the web client too (typed, stepped or on a slider)');
     }
+    // The amulets' gift-link pop-ups can be turned off (Fox, Dec 13 2026: "when rolling amulets add an option to ignore
+    // facebook popups"): gift.quiet { kind: 'wheel' } — no story is made for an amulet's top prize, and the ones waiting
+    // are turned down; other stories are unaffected (patch-amulet-quiet.py: the amulet window's checkbox, and a "Stop
+    // amulet pop-ups" button in an amulet story's pop-up).
+    {
+      const GL = srv.game.giftLinks, quietWas = me.giftQuiet, mine = () => Object.values(GL.db).filter(s => s.playerId === me.id);
+      const before = new Set(mine().map(s => s.id));
+      const waiting = GL.wheelWon(me, '1 Catapults Battalion');
+      const read0 = await c.call('gift.quiet', { kind: 'wheel' });
+      const on = await c.call('gift.quiet', { kind: 'wheel', on: true });
+      const madeQuiet = GL.wheelWon(me, '10,000,000 gold'), other = GL.story(me, 'title', 'bonus', `${me.name} is now a Knight!`, 'A new title.');
+      const bad = await c.call('gift.quiet', { kind: 'title', on: true });
+      const off = await c.call('gift.quiet', { kind: 'wheel', on: false }), madeAgain = GL.wheelWon(me, '1 Catapults Battalion');
+      for (const s of mine()) if (!before.has(s.id)) delete GL.db[s.id];
+      if (quietWas) me.giftQuiet = quietWas; else delete me.giftQuiet;
+      const pub = path.join(__dirname, '..', 'public'), html = fs.readFileSync(path.join(pub, 'index.html'), 'utf8'), js = fs.readFileSync(path.join(pub, 'assets', html.match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
+      ok(waiting && read0.ok === 1 && read0.quiet === false && on.ok === 1 && on.quiet === true && waiting.declined === true && madeQuiet === null && other && !other.declined
+        && bad.ok < 0 && off.ok === 1 && off.quiet === false && madeAgain && madeAgain.kind === 'wheel'
+        && js.includes('H("gift.quiet",{kind:"wheel",on})') && js.includes('"No gift pop-ups"') && js.includes('children:"Stop amulet pop-ups"') && js.includes('window.addEventListener("aow-gift-quiet",quiet)'),
+        'a lord can turn off the gift-link pop-ups of amulet top prizes (the amulet window\'s checkbox, or Stop amulet pop-ups): none are made, the waiting ones are turned down, other stories still come');
+    }
     // Announced to everyone (Fox, Dec 12 2026: "System messages should also display when someone wins a jackpot from the
     // aries amulet. And it should show when a player city gets captured by another player"): the Aries Amulet's grand
     // place (rules.announce.amuletJackpot) and a lord's city taken by another lord (rules.announce.playerCity).

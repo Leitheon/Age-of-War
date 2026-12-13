@@ -649,6 +649,13 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **No gift pop-ups when rolling amulets, if a lord wants** (1.16.4, Fox, Dec 13 2026: "when rolling amulets add an
+  option to ignore facebook popups"). The amulet window has a "No gift pop-ups" checkbox above its buttons, and an
+  amulet story's pop-up has a "Stop amulet pop-ups" button (the pop-up covers the screen, so after a Fast Open with
+  several top prizes the checkbox can't be reached until they're closed). Either turns the lord's own setting on
+  (`gift.quiet`, kept by the server): an amulet's top prize then makes no gift-link story, and the amulet stories
+  waiting to pop up are turned down. Other gift stories (titles, conquests, ...) still come. Unticking the checkbox
+  brings them back (`patch-amulet-quiet.py`).
 - **Tax rates up to 100%** (1.16.3, Fox, Dec 13 2026: "tax rates should be able to go up to 100%"). The web client's
   Modify Tax Rate window only stepped between 1 and 20%; the server already took 0-100. Now it goes from 0 to 100%,
   the rate can be typed or set on a slider as well as stepped, and the window says what heavy taxes do: the

@@ -19,6 +19,22 @@ module.exports = (game, H) => {
     if (Array.isArray(r)) return game.fail(conn, cmd, r[0], r[1]);
     game.reply(conn, cmd, { story: G.bean(r) });
   };
+  // A lord can turn off a kind of story, and so its pop-ups (Fox, Dec 13 2026: "when rolling amulets add an option to
+  // ignore facebook popups"): the amulets' top prizes ('wheel', the amulet window's checkbox). { kind, on }; without
+  // on, how it stands. { kind, quiet }.
+  H['gift.quiet'] = (conn, d, cmd) => {
+    const p = conn.player; if (!p) return game.fail(conn, cmd, -1, 'Not signed in.');
+    const kind = String(d?.kind || '');
+    if (!G.constructor.QUIET_KINDS.includes(kind)) return game.fail(conn, cmd, -1, 'That kind of gift story can\'t be turned off.');
+    if (d.on != null){
+      const q = { ...(p.giftQuiet || {}) };
+      if (d.on){ q[kind] = true; for (const st of G.pending(p)) if (st.kind === kind && !st.shared) G.dismiss(p, st.id); }   // (and the ones waiting to pop up go)
+      else delete q[kind];
+      if (Object.keys(q).length) p.giftQuiet = q; else delete p.giftQuiet;
+      game.store.touch();
+    }
+    game.reply(conn, cmd, { kind, quiet: !!p.giftQuiet?.[kind] });
+  };
   H['gift.claim'] = (conn, d, cmd) => {
     if (!conn.player) return game.fail(conn, cmd, -1, 'Sign in to Age of War to collect this gift.');
     const r = G.claim(conn.player, d?.id, { ip: conn.ip, local: conn.local, device: conn.device });

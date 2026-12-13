@@ -98,6 +98,7 @@ class GiftLinks {
   // once if he is on; else it waits (pending) for the next time he is, for its hours. As many as happen.
   story(p, kind, fam, headline, text, now = this.g.now()){
     const R = this.rules; if (!R.enabled || !p) return null;
+    if (p.giftQuiet?.[kind]) return null;   // (a kind the lord turned off: gift.quiet)
     const item = this.pack(p, fam); if (!this.g.data.items[item]) return null;
     this.prune(now);
     const id = crypto.randomBytes(12).toString('hex');
@@ -265,5 +266,9 @@ class GiftLinks {
     return null;
   }
 }
+
+// The kinds of story a lord can turn off (gift.quiet): the amulets' top prizes (Fox, Dec 13 2026: "when rolling amulets
+// add an option to ignore facebook popups").
+GiftLinks.QUIET_KINDS = ['wheel'];
 
 module.exports = { GiftLinks, TIERS, BONUS };
