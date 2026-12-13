@@ -649,6 +649,11 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Tax rates up to 100%** (1.16.3, Fox, Dec 13 2026: "tax rates should be able to go up to 100%"). The web client's
+  Modify Tax Rate window only stepped between 1 and 20%; the server already took 0-100. Now it goes from 0 to 100%,
+  the rate can be typed or set on a slider as well as stepped, and the window says what heavy taxes do: the
+  population settles at the limit less the tax rate, loyalty drifts toward 100 less the tax rate, and a city at 0
+  loyalty can be captured (`patch-tax-100.py`).
 - **A city can teleport back to where it stood** (1.16.2, Fox, Dec 12 2026: "I moved my city to a different location
   and now i'm trying to move it back and getting this message": "You can only move your city to an empty flat."). When
   a city leaves a spot that wasn't a flat to begin with, a flat is saved there, and the teleport refused any saved

@@ -4041,6 +4041,20 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         && css.includes('.ec-chat.aow-split>.ec-chat-box:not(.aow-ally-box){right:calc(50% + 16.5px)}') && css.includes('.ec-chat .aow-ally-box{left:calc(50% - 8.5px);right:400px}'),
         'World and Alliance chat sit side by side when the chat area is wide enough, each with its own box and emoji button, whispers in the Alliance half and one size button for both; narrower screens keep the combined chat');
     }
+    // The tax rate goes up to 100% (Fox, Dec 13 2026: "tax rates should be able to go up to 100%"): the web client's
+    // window stepped 1-20% only; the server takes 0-100 (patch-tax-100.py).
+    {
+      const city = srv.game.db.castles[castle.id], was = city.taxRate;
+      const full = await c.call('interior.modifyTaxRate', { castleId: castle.id, tax: 100 }), at100 = city.taxRate;
+      const none = await c.call('interior.modifyTaxRate', { castleId: castle.id, tax: 0 }), at0 = city.taxRate;
+      const over = await c.call('interior.modifyTaxRate', { castleId: castle.id, tax: 101 });
+      city.taxRate = was;
+      const pub = path.join(__dirname, '..', 'public'), html = fs.readFileSync(path.join(pub, 'index.html'), 'utf8'), js = fs.readFileSync(path.join(pub, 'assets', html.match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
+      ok(full.ok === 1 && at100 === 100 && none.ok === 1 && at0 === 0 && over.ok < 0
+        && js.includes('t.jsx("label",{children:"Tax rate (0–100%)"})') && js.includes('i(m=>Math.min(100,m+1))') && js.includes('i(m=>Math.max(0,m-1))')
+        && js.includes('type:"range",className:"aow-tax-range",min:0,max:100') && !js.includes('Tax rate (1–20%)'),
+        'the tax rate can be set anywhere from 0 to 100%, in the web client too (typed, stepped or on a slider)');
+    }
     // Announced to everyone (Fox, Dec 12 2026: "System messages should also display when someone wins a jackpot from the
     // aries amulet. And it should show when a player city gets captured by another player"): the Aries Amulet's grand
     // place (rules.announce.amuletJackpot) and a lord's city taken by another lord (rules.announce.playerCity).
