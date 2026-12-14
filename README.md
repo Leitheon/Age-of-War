@@ -649,6 +649,11 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Raise a barbarian city without waiting for the wave to get home** (1.16.5, Nap, Dec 14 2026: "can you fix building
+  npc's so that you dont have to wait for your wave to return before you build the npc"). Raising a barbarian city on
+  a held flat (`city.buildNpc`) was refused while any army had the flat as its target, and the wave that took the
+  flat keeps it as its target on the way home. Now only an army still on its way there stops it; a returning army
+  needs nothing from the flat (it brings its troops and loot home either way).
 - **No gift pop-ups when rolling amulets, if a lord wants** (1.16.4, Fox, Dec 13 2026: "when rolling amulets add an
   option to ignore facebook popups"). The amulet window has a "No gift pop-ups" checkbox above its buttons, and an
   amulet story's pop-up has a "Stop amulet pop-ups" button (the pop-up covers the screen, so after a Fast Open with

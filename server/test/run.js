@@ -6569,8 +6569,16 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       for (let r = 1; r < 30 && !flat; r++) for (let dx = -r; dx <= r && !flat; dx++){ const id = world.idOf(fx0 + dx, fy0 + r), t = world.tileAt(G.store, id); if (t.type === world.T.FLAT && !G.db.tiles[id]) flat = { id, t }; }
       const notHeld = ask('city.buildNpc', { fieldId: flat.id, level: 3 });
       city.valleys = [...(city.valleys || []), flat.id]; G.db.tiles[flat.id] = { type: world.T.FLAT, level: flat.t.level, ownerCastle: city.id };
+      // (an army on its way there stops it; the wave that took the flat, on its way home, doesn't: Nap, Dec 14 2026: "can
+      // you fix building npc's so that you dont have to wait for your wave to return before you build the npc")
+      const AL = G.armies.list(), t0w = Date.now(), wave = { id: 'npcwave', playerId: pa.id, castleId: city.id, target: flat.id, mission: 1, troops: {}, startTime: t0w, reachTime: t0w + 600000, oneWay: 600000 };
+      AL.npcgoing = { ...wave, id: 'npcgoing', direction: 1 };
+      const going = ask('city.buildNpc', { fieldId: flat.id, level: 3 }); delete AL.npcgoing;
+      AL.npcwave = { ...wave, direction: 2 };
       const raised = ask('city.buildNpc', { fieldId: flat.id, level: 3 }), nt = world.tileAt(G.store, flat.id);
-      ok(notHeld.ok < 0 && raised.ok === 1 && nt.type === world.T.NPC && nt.level === 3 && !city.valleys.includes(flat.id), 'a lord can raise a barbarian city of his chosen level on a flat he holds');
+      const waveHome = !!AL.npcwave; delete AL.npcwave;
+      ok(notHeld.ok < 0 && going.ok < 0 && /on its way there/.test(going.errorMsg) && raised.ok === 1 && waveHome && nt.type === world.T.NPC && nt.level === 3 && !city.valleys.includes(flat.id),
+        'a lord can raise a barbarian city of his chosen level on a flat he holds, while the wave that took it is still on its way home (not while an army is on its way there)');
       // After 7 days it's his flat again, so he can raise another (Fox, Dec 3 2026: "after 7 days the npc city will revert
       // to a flat and the player will own it so they can use the button again"); a wild historic hero there moves on,
       // keeping his points.

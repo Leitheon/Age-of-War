@@ -2,6 +2,7 @@
 // The web client's smaller additions: alliance banner colours, castle skins, items attached to mail, and raising a
 // barbarian city on a flat the lord holds.
 const world = require('../world');
+const { DIR } = require('../armies');
 
 const FLAG = ['', 'green', 'blue', 'white', 'orange'], TEXT = ['', 'white', 'yellow', 'red', 'blue', 'green'];
 const SKINS = { castle: ['', 'alpha', 'halloween', 'pumpkin'], historic: ['', 'hollow'] };
@@ -88,7 +89,9 @@ module.exports = (game, H) => {
     if (!(level >= 1 && level <= 10)) return game.fail(conn, cmd, -1, 'Choose a level from 1 to 10.');
     const t = world.tileAt(game.store, id, game.now());
     if (t.type !== world.T.FLAT || !(c.valleys || []).includes(id)) return game.fail(conn, cmd, -1, 'This city must hold the flat first.');
-    if (Object.values(game.armies.list()).some(a => a.target === id)) return game.fail(conn, cmd, -1, 'An army is on its way there.');
+    // (only an army still on its way there: the wave that took the flat can be on its way home; Nap, Dec 14 2026: "can
+    // you fix building npc's so that you dont have to wait for your wave to return before you build the npc")
+    if (Object.values(game.armies.list()).some(a => a.target === id && a.direction !== DIR.BACK)) return game.fail(conn, cmd, -1, 'An army is on its way there.');
     const r = game.armies.giveUp(c, id);
     if (Array.isArray(r)) return game.fail(conn, cmd, r[0], r[1]);
     const now = game.now(), days = Math.max(0, Number(game.rules.buildNpc?.revertDays) || 0);
