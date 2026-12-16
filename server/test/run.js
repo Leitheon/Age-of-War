@@ -1063,6 +1063,47 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         ok(!wide.length && rA.round === 6 && rA0.round > 6 && raLost('archer') < 2581256 * 1.2 && raLost('heavyCavalry') < 1747231 * 1.2,
           `Fox's CC2 tests come out near live's kills (ours/live: ${got.map(([k, o, l]) => `${k} ${o}/${l}`).join(', ')}), and Report A ends in live's 6 rounds (${rA0.round} without carried-over damage), killing ${raLost('archer')} archers and ${raLost('heavyCavalry')} cataphracts (live 2,581,256 and 1,747,231; before the refit 10.8 and 9.7 million)`);
       }
+      // 1.17.0: Fox's battles on a level 14 Historic City (Luxembourg, CC2, Dec 16 2026): 150,000 of one or two kinds
+      // under five heroes (research 10, gear +569.7 attack, the recording's power, intelligence and leadership), each
+      // against the garrison and defenses its own report shows (they regrow between waves). With the King's or Queen's
+      // 5-star set (+50% life to the city's troops) and melee hitting the closest enemy, then the one with the most
+      // combined attack, these 8
+      // end in live's rounds with 0.85-1.15 times live's hero experience, and the melee waves kill the city's warriors
+      // as well as its swordsmen. (Two more, archers on the city once its swordsmen were gone, lasted 2 rounds longer
+      // live than here and never touched its archers; not matched yet.)
+      {
+        const world = require('../src/game/world'), rules = srv.game.rules, L = rules.leadership, kpp = rules.heroAttackPerPoint;
+        const F = { 3: 'militia', 5: 'pikemen', 6: 'swordsmen', 7: 'archer', 10: 'heavyCavalry', 12: 'batteringRam', 14: 'trap', 15: 'abatis', 16: 'arrowTower', 17: 'rollingLogs', 18: 'rockfall' };
+        const HERO = { Queen: [184, 85, 100, 100], Longhurst: [317, 110, 120, 120], Merida: [339, 51, 120, 120], AYOMIM: [356, 108, 120, 120], Walter: [210, 86, 249, 150] };
+        // [report, hero, wave, { typeId: [count, lost] } as the report has them, live rounds, live hero experience]
+        const B = [
+          ['9', 'Merida', { pikemen: 150000 }, { 17: [5209, 1563], 16: [6666, 0], 18: [4648, 1395], 3: [2800000, 0], 6: [406666, 0], 7: [171228, 0], 10: [97142, 74373], 12: [271111, 0], 14: [18269, 3655], 15: [11000, 0] }, 4, 3334388],
+          ['10', 'Walter', { pikemen: 150000 }, { 17: [4850, 1940], 16: [6666, 0], 18: [4481, 1796], 3: [2800000, 0], 6: [406666, 38220], 7: [171228, 0], 10: [22844, 22844], 12: [271111, 0], 14: [16630, 3827], 15: [11000, 0] }, 5, 1355019],
+          ['11', 'Walter', { pikemen: 150000 }, { 17: [5485, 2196], 16: [6666, 0], 18: [5000, 2000], 3: [2800000, 0], 6: [406666, 25104], 7: [171228, 0], 10: [48899, 48899], 12: [271111, 0], 14: [18875, 4344], 15: [11000, 0] }, 5, 2418962],
+          ['14', 'Queen', { archer: 150000 }, { 17: [4017, 2412], 16: [6666, 0], 18: [4272, 2568], 3: [2800000, 0], 6: [323908, 0], 7: [171228, 130986], 10: [378, 378], 12: [271111, 0], 14: [12783, 4221], 15: [11000, 0] }, 7, 1023385],
+          ['15', 'Longhurst', { swordsmen: 50000, archer: 100000 }, { 17: [3463, 2082], 16: [6666, 0], 18: [3964, 2382], 3: [2800000, 0], 6: [324021, 106841], 7: [40289, 0], 10: [75, 75], 12: [271111, 0], 14: [10889, 3706], 15: [11000, 0] }, 7, 832456],
+          ['17', 'Walter', { pikemen: 150000 }, { 17: [3286, 1645], 16: [6666, 0], 18: [3930, 1965], 3: [2800000, 35495], 6: [237707, 63429], 7: [48931, 0], 10: [13684, 13684], 12: [271111, 0], 14: [10331, 2688], 15: [11000, 0] }, 6, 1166143],
+          ['18', 'Merida', { swordsmen: 150000 }, { 17: [2917, 2044], 16: [6666, 0], 18: [3702, 2597], 3: [2769191, 47936], 6: [174958, 88011], 7: [49217, 0], 10: [453, 453], 12: [271111, 0], 14: [9157, 3667], 15: [11000, 0] }, 8, 795991],
+          ['19', 'AYOMIM', { pikemen: 1000, swordsmen: 100000 }, { 17: [2446, 1470], 16: [6666, 0], 18: [3390, 2034], 3: [2721255, 44216], 6: [86947, 66224], 7: [49217, 0], 12: [271111, 0], 14: [7506, 3756], 15: [11000, 0] }, 7, 599552],
+        ];
+        const tile = { id: 343233, type: world.T.NPC, level: 10, historic: { level: 14 } }, ruler = N.ruler(tile), off = [], ratios = [];
+        let split = 0;
+        for (const [id, h, att, rows, liveR, liveExp] of B){
+          const troops = {}, forts = {};
+          for (const [t, [n]] of Object.entries(rows)) (+t >= 14 ? forts : troops)[F[t]] = n;
+          const [pw, int, ldr, lvl] = HERO[h], n = Object.values(att).reduce((a, b) => a + b, 0), cap = (ldr * L.perPoint + lvl) * ldr;
+          const led = n <= cap ? 1 : (cap + (n - cap) * L.attackShare) / n, ledD = n <= cap ? 1 : (cap + (n - cap) * L.defenceShare) / n;
+          const am = { attack: 50 + (pw + 569.7) * kpp * led, defence: 50 + int * rules.heroDefencePerIntelligence * ledD, life: 50 + 250, range: 50, fortLife: 0, speedFoot: 100, speedHorse: 50 };
+          const r = C.fight({ troops: att, mods: am }, { troops, forts, mods: N.mods(tile, techs, ruler, troops) }), ratio = r.expAttacker / liveExp;
+          ratios.push(`${id} ${ratio.toFixed(2)}`);
+          if (r.round !== liveR || ratio < 0.85 || ratio > 1.15) off.push(`report ${id}: ${r.round} rounds (live ${liveR}), ${ratio.toFixed(2)} times live's experience`);
+          const lost = f => r.def.find(u => u.field === f)?.lose || 0;
+          if (rows[3][1] && lost('militia') > 0 && lost('swordsmen') > 0) split++;
+        }
+        const presetRam = require('../src/game/battlecalc').presets(srv.game).find(p => /^HC14\b.*\bram$/.test(p.name));
+        ok(!off.length && split === 3 && N.mods(tile, techs, ruler).life === 100 && presetRam?.def.troops.batteringRam === 271111 && presetRam?.def.stars === 5,
+          `Fox's 8 battles on a level 14 Historic City end in live's rounds with live's kills (ours/live experience: ${ratios.join(', ')}), the 3 melee waves that met its warriors kill them as well as its swordsmen, the city's troops get its ruler's 5-star set (+50% life), and the calculator's level 14 preset has 271,111 rams and the ruler's 5 stars${off.length ? ' (off: ' + off.join('; ') + ')' : ''}`);
+      }
       // m3.112: Fox's 101 live valley battles (NA62, Nov 2026, from the battle capture): 200 archers, heroes of
       // known attack, Military Tradition 5 (+25%), Archery 6 (+30% range). Archers at 0.63 (Age I's 0.5 was ~25%
       // short): 78 come out in the live number of rounds (59 at 0.5), every one within a round, no archer lost.

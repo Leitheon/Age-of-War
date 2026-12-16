@@ -649,6 +649,21 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Battles refitted to retail Historic City fights** (1.17.0, Fox, Dec 16 2026: "match retail as closely as
+  possible"). Fox's waves on a level 14 Historic City on CC2 (150,000 of one or two kinds under five heroes, each
+  report showing the garrison it met) showed two things the battles got wrong. Melee troops now hit the closest enemy
+  in range and, of those as close, the one with the most combined attack (count × attack), as the Age II battle guide
+  has it, not the fastest: a wave that met the city's swordsmen went on into its warriors in the same battle
+  (`rules.battle.meleeTarget: 'closest'`; `'fastest'` restores the old rule). And a
+  Historic City's King or Queen wears a 5-star gear set, which gives the city's troops their star-set life bonus
+  (`rules.historicGarrison.hero.stars`); without it attackers killed 1.2-1.5 times what they did live. Eight of the
+  battles now end in live's number of rounds with 0.90-1.04 times live's kills. A level 14 Historic City that rolls
+  Battering Rams has 271,111 of them (Fox's scout report), not 36,600. The Battle Calculator's Historic City presets
+  and scout loads fill in the ruler's stars (the web client keeps them: `patch-calc-stars.py`), so it fights them as
+  the map does. Still open: archers on a Historic City whose swordsmen are gone lasted 2 rounds longer live and never
+  hit its archers. The same tests settled two questions about decoys: archers shoot the enemy's ranged troops before
+  closer melee troops (live, not "whatever comes into range first"), and these battles can't tell whether damage
+  left over after a small stack dies carries on.
 - **Raise a barbarian city without waiting for the wave to get home** (1.16.5, Nap, Dec 14 2026: "can you fix building
   npc's so that you dont have to wait for your wave to return before you build the npc"). Raising a barbarian city on
   a held flat (`city.buildNpc`) was refused while any army had the flat as its target, and the wave that took the

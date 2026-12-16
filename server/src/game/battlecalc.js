@@ -32,7 +32,9 @@ function npcSide(game, tile, troops, forts, hero = null){
   if (tile.historic){ const hg = game.rules.historicGarrison.hero, s = hg[tile.historic.level] || hg[12]; att = s.attack; int = s.intelligence; }
   else if (hero){ att = hero.attack; int = hero.intelligence; }
   else att = int = game.rules.npcHero?.[L] || 0;
-  return { troops, forts, tech, walls: L, heroAtt: att, heroInt: int, heroLdr: LEADS_ALL, vs: 'npc' };
+  // (a Historic City's King or Queen wears a star set: its troops' life bonus, as npc.mods gives it)
+  const stars = tile.historic ? game.rules.historicGarrison.hero.stars || 0 : 0;
+  return { troops, forts, tech, walls: L, heroAtt: att, heroInt: int, heroLdr: LEADS_ALL, ...(stars ? { stars } : {}), vs: 'npc' };
 }
 
 // Every NPC city and Historic City garrison, by name.

@@ -180,7 +180,7 @@
     for (const x of DATA.forts) set('d', 'f-' + x.field, c.forts?.[x.field] || 0);
     for (const [k] of [...RESEARCH, ['engineering']]) set('d', k, Math.min(10, c.tech?.[k] || 0));
     set('d', 'walls', Math.min(10, c.walls || 0)); set('d', 'heroAtt', c.heroAtt); set('d', 'heroInt', c.heroInt); set('d', 'heroLdr', c.heroLdr);
-    set('d', 'heroLevel', 0); set('d', 'stars', 0); set('d', 'horn', false); set('d', 'corselet', false); set('d', 'lord', c.vs === 'lord');
+    set('d', 'heroLevel', 0); set('d', 'stars', Math.min(15, c.stars || 0)); set('d', 'horn', false); set('d', 'corselet', false); set('d', 'lord', c.vs === 'lord');
     $('#result').textContent = '';
   }
 

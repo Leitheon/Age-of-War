@@ -386,6 +386,11 @@ const DEFAULTS = {
     simultaneous: true,             // ...from the numbers at the start of the strikes
     // A stack strikes what it counters first (rules.counters: pikemen at horsemen...); Fox, from the live game.
     counterFirst: 'all',
+    // ...otherwise a melee stack hits the closest enemy in range and, of those as close, the one with the most
+    // combined attack (count x attack), not the fastest (the Age II battle guide; Fox's 10 battles on a level 14
+    // Historic City, CC2, Dec 16 2026: melee waves killed the city's warriors as well as its swordsmen, where
+    // 'fastest' killed only swordsmen). His CC2 tests and the valley battles come out as before.
+    meleeTarget: 'closest',
     // Refit Nov 28 2026 (Fox: "Our battles are killing way too many troops compared to retail") to his 24 CC2 tests
     // and Report A, a city of 2.1 billion of every troop, and to the live valley battles in test/ at the same time.
     // With the heroes' attack as the recording has it (gear included), 0.5% a point of it (heroAttackPerPoint), the
@@ -502,14 +507,19 @@ const DEFAULTS = {
   historicGarrison: {
     levels: {
       12: [[['militia'], 1120000], [['swordsmen', 'pikemen'], 162666], [['archer'], 42807], [['heavyCavalry', 'lightCavalry'], 108444], [[['ballista', 108444], 'catapult', 'batteringRam'], 14640]],
-      14: [[['militia'], 2800000], [['swordsmen', 'pikemen'], 406666], [['archer'], 171228], [['heavyCavalry', 'lightCavalry'], 271111], [[['ballista', 271111], 'catapult', 'batteringRam'], 36600]],
+      // (live, Fox's scout report of Luxembourg, Dec 16 2026: 271,111 Battering Rams, as many as the Ballistae)
+      14: [[['militia'], 2800000], [['swordsmen', 'pikemen'], 406666], [['archer'], 171228], [['heavyCavalry', 'lightCavalry'], 271111], [[['ballista', 271111], 'catapult', ['batteringRam', 271111]], 36600]],
       16: [[['militia'], 7000000], [['swordsmen', 'pikemen'], 1016665], [['archer'], 428070], [['heavyCavalry'], 677777], [['catapult'], 91500]],
       18: [[['militia'], 14000000], [['swordsmen', 'pikemen'], 2033330], [['archer'], 856140], [['heavyCavalry'], 1355555], [['catapult'], 183000]],
     },
     forts: { rollingLogs: 6000, arrowTower: 6666, rockfall: 5000, trap: 22000, abatis: 11000 },
     // The ruler's level, and the attack/intelligence dxcalc's presets use for each level (they model what
     // players actually saw; the in-game estimate was about 300). Historic Cities fight with research 10.
-    hero: { level: 100, 12: { attack: 635, intelligence: 335 }, 14: { attack: 735, intelligence: 435 },
+    // stars: the ruler's gear star set, which gives the city's troops its life bonus (starSetLife.tiers: 5 stars,
+    // +50%). Fox's 10 battles on a level 14 Historic City (CC2, Dec 16 2026, 150,000 of one or two kinds under five
+    // heroes): with it 8 of them end in live's rounds with 0.90-1.04 times live's kills (hero experience); without it
+    // the attackers killed 1.2-1.5 times as many. (Kept for every level; only level 14 is measured.)
+    hero: { level: 100, stars: 5, 12: { attack: 635, intelligence: 335 }, 14: { attack: 735, intelligence: 435 },
             16: { attack: 935, intelligence: 635 }, 18: { attack: 1335, intelligence: 1035 } },
     // Stores are a level 10 NPC city's times this factor: live, levels 12 and 14 both hold exactly an NPC 10's
     // (Fox's scout reports, Oct 22 2026). Levels 16 and 18 are UNVERIFIED.

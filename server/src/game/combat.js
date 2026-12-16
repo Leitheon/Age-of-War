@@ -9,9 +9,10 @@
 //     round both strike in it. Defending troops march out too.
 //   - Ranged stacks (archers, ballistae, catapults, archer's towers) shoot the closest enemy ranged stack in range
 //     first (rangedFirst, rangedOverCounter). Otherwise a stack strikes the enemy it counters first (counterFirst:
-//     pikemen at horsemen, archers at cavalry...); otherwise melee stacks hit the fastest enemy in range and ranged
-//     stacks the closest. With rules.battle.overflow, damage beyond what kills the target stack goes on to the next
-//     enemy in range (otherwise it is lost).
+//     pikemen at horsemen, archers at cavalry...); otherwise melee stacks hit the closest enemy in range, the one
+//     with the most combined attack (count x attack) among those as close (rules.battle.meleeTarget 'closest'; the
+//     fastest before 1.17.0, 'fastest'), and ranged stacks the closest. With rules.battle.overflow, damage beyond
+//     what kills the target stack goes on to the next enemy in range (otherwise it is lost).
 //   - Kills = count x attack x bonus x max(minDefenceFactor, 1 - defence/1000) x damageScale x (rangedScale or
 //     towerScale) / life, rounded up (players' Age I formula; bonus from rules.counters, e.g. pikemen x1.8
 //     against horsemen; defence counts as at least defenceFloor; however high it is, minDefenceFactor of the
@@ -91,6 +92,12 @@ class Combat {
       const pool = this.cfg.rangedFirst && inRange.some(e => e.ranged) ? inRange.filter(e => e.ranged) : inRange;
       return pool.sort((a, b) => d(a) - d(b) || total(b) - total(a))[0];
     }
+    // Melee: the closest enemy in range, and of those as close, the one with the most combined attack (the Age II
+    // battle guide's rule; Fox's level 14 Historic City battles on CC2, Dec 16 2026: a wave that met the city's
+    // swordsmen went on into its far bigger warriors once they stood as close, 35,495 / 63,429, 47,936 / 88,011 and
+    // 44,216 / 66,224 of them, where going for the fastest killed only swordsmen; his 10,000 rams on a city of
+    // billions still hit only the Cavalry that reached them first).
+    if (this.cfg.meleeTarget === 'closest') return inRange.sort((a, b) => d(a) - d(b) || total(b) - total(a) || b.speed - a.speed)[0];
     return inRange.sort((a, b) => b.speed - a.speed || total(b) - total(a))[0];
   }
 

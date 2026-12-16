@@ -180,7 +180,14 @@ class NpcLogic {
     const L = this.techLevel(tile), e = id => id === 16 && !tile.historic && L < (this.rules.npcMedicineFrom ?? 1) ? 0 : techs[id]?.levels[L - 1]?.effect || 0;
     const h = ruler || { attack: this.rules.npcHero[L] || 0, intelligence: this.rules.npcHero[L] || 0 }, led = this.ledShare(h, troops);
     return { attack: e(9) + h.attack * this.rules.heroAttackPerPoint * led, defence: e(10) + h.intelligence * this.rules.heroDefencePerIntelligence * led,
-      life: e(16), range: e(14) + L * (this.rules.battle?.wallRangePerLevel || 0), wall: L * (this.rules.battle?.wallRangePerLevel || 0), fortLife: e(18), speedFoot: e(12), speedHorse: e(13) };
+      life: e(16) + (tile.historic ? this.starLife(this.rules.historicGarrison?.hero?.stars) : 0), range: e(14) + L * (this.rules.battle?.wallRangePerLevel || 0), wall: L * (this.rules.battle?.wallRangePerLevel || 0), fortLife: e(18), speedFoot: e(12), speedHorse: e(13) };
+  }
+  // The life bonus (%) a gear star set of this many stars gives its troops (rules.starSetLife.tiers): a Historic City's
+  // King or Queen wears one (rules.historicGarrison.hero.stars).
+  starLife(stars){
+    let life = 0;
+    for (const [need, l] of this.rules.starSetLife?.tiers || []) if ((stars || 0) >= need) life = Math.max(life, l);
+    return life;
   }
   // The share of its hero's bonus a garrison gets. A hero with a leadership (a historic hero in a barbarian city: his
   // own at level 30, historicHeroes.defender) leads (leadership x perPoint + level) x leadership troops in full and
