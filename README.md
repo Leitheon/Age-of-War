@@ -649,6 +649,12 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Historic City siege at retail strength** (1.17.1, Fox, Dec 16 2026: "I think the numbers we originally used were
+  retail beta numbers. 108444 is correct count for a 12 and 271111 is the correct count for a 14"). A level 12
+  Historic City now has 108,444 of whichever siege it rolls (Ballistae, Catapults or Battering Rams) and a level 14
+  271,111, as many as their cavalry; Catapults and Rams had the beta's 14,640 and 36,600. A level 16 has 410,825
+  Catapults (Fox's battle report of a fresh one, which matched every other row), not 91,500. Level 18, every row of
+  which is a level 16's doubled, gets 821,650 (unverified; 183,000 before). The Battle Calculator's presets follow.
 - **Battles refitted to retail Historic City fights** (1.17.0, Fox, Dec 16 2026: "match retail as closely as
   possible"). Fox's waves on a level 14 Historic City on CC2 (150,000 of one or two kinds under five heroes, each
   report showing the garrison it met) showed two things the battles got wrong. Melee troops now hit the closest enemy

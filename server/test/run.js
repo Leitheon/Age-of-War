@@ -862,25 +862,28 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
     }
     const g14 = srv.game.npc.full(world.tileAt(srv.store, world.idOf(33, 165))), g16 = srv.game.npc.full(world.tileAt(srv.store, world.idOf(100, 100))), g18 = srv.game.npc.full(world.tileAt(srv.store, 0));
     {
-      // Live (Fox's scout reports): a level 12 with 108,444 Ballistae and a level 14 with 271,111 (as many as their cavalry);
-      // NPC 6 has 2,250 abatis; levels 12 and 14 hold an NPC 10's stores.
+      // Live (Fox's scout reports): a level 12 with 108,444 Ballistae and a level 14 with 271,111 (as many as their cavalry),
+      // and so with Catapults and Battering Rams (Fox, Dec 16 2026); NPC 6 has 2,250 abatis; levels 12 and 14 hold an
+      // NPC 10's stores.
       const N = srv.game.npc, siege = (t, at) => { const x = N.full(t, at).troops; return ['ballista', 'catapult', 'batteringRam'].map(k => x[k] ? `${k} ${x[k]}` : '').join(''); };
-      const t12 = world.tileAt(srv.store, world.idOf(9, 9)), t14 = world.tileAt(srv.store, world.idOf(33, 165)), seen = new Set();
-      for (let d = 0; d < 30; d++){ const at = Date.now() + d * 86400000; seen.add(siege(t12, at)); seen.add(siege(t14, at)); }
+      const t12 = world.tileAt(srv.store, world.idOf(9, 9)), t14 = world.tileAt(srv.store, world.idOf(33, 165)), seen12 = new Set(), seen14 = new Set();
+      for (let d = 0; d < 60; d++){ const at = Date.now() + d * 86400000; seen12.add(siege(t12, at)); seen14.add(siege(t14, at)); }
       const npc10s = N.full({ type: 12, level: 10 }).res, s14 = N.full(t14).res;
-      ok(seen.has('ballista 108444') && seen.has('ballista 271111') && (seen.has('catapult 14640') || seen.has('batteringRam 14640')) && !seen.has('ballista 14640')
+      const only = (seen, n) => [...seen].every(s => s.endsWith(` ${n}`)) && seen.size >= 2;
+      ok(only(seen12, 108444) && only(seen14, 271111)
         && N.full({ type: 12, level: 6 }).forts.abatis === 2250 && s14.food === npc10s.food && s14.gold === npc10s.gold,
-        'Historic City Ballistae come as many as their cavalry (108,444 at level 12, 271,111 at 14); NPC 6 has 2,250 abatis; a level 14 holds an NPC 10\'s stores');
+        `Historic City siege comes as many as its cavalry, whichever kind it rolls (level 12: ${[...seen12].sort().join(', ')}; level 14: ${[...seen14].sort().join(', ')}); NPC 6 has 2,250 abatis; a level 14 holds an NPC 10's stores`);
     }
     ok(g14.troops.militia === 2800000 && g14.troops.archer === 171228 && g16.troops.militia === 7000000 && g16.troops.archer === 428070
       && g18.troops.militia === 14000000 && g18.troops.archer === 856140 && g18.forts.arrowTower === 6666, 'level 14, 16 and 18 Historic Cities have their real garrisons');
     {
       // Levels 16 and 18 (the guide): always Cataphracts and Catapults; only swordsmen and pikemen change day to day.
+      // (Live, Fox's report of a fresh level 16, Dec 16 2026: 677,777 Cataphracts and 410,825 Catapults; 18 doubled.)
       const t16 = world.tileAt(srv.store, world.idOf(100, 100)), t18 = world.tileAt(srv.store, 0), seen = new Set();
       let fixed = true;
       for (let d = 0; d < 20; d++){
         const at = Date.now() + d * 86400000, a = srv.game.npc.full(t16, at).troops, b = srv.game.npc.full(t18, at).troops;
-        for (const [x, cav, cat] of [[a, 677777, 91500], [b, 1355555, 183000]])
+        for (const [x, cav, cat] of [[a, 677777, 410825], [b, 1355555, 821650]])
           if (x.heavyCavalry !== cav || x.catapult !== cat || x.lightCavalry || x.ballista || x.batteringRam) fixed = false;
         seen.add(a.swordsmen ? 'swordsmen' : 'pikemen');
       }
