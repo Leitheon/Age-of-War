@@ -649,6 +649,13 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Historic City troops without the merged servers' star set** (1.18.3, Dec 17 2026). A player's retail report from
+  2012 (an original server): 120,000 ballistae on a fresh level 12 Historic City lost 12,798, and dxcalc, with the
+  city at 0 stars, gives 10,040; here they lost about 52,000, because 1.17.0 gave the city's King or Queen a 5-star set
+  (+50% life to its troops), fitted to Fox's battles on CC2, a merged server. Original servers' rulers have none
+  (`rules.historicGarrison.hero.stars: 0`), which brings that battle to about 21,000; the CC2 fit stays in the tests
+  as a merged server's. The rest of the gap (trebuchets' UNVERIFIED triple damage on siege, a volley from the city's
+  archers, the archer's towers as the ballistae come up to the walls) is still open.
 - **Historic City Ballistae as many as its Catapults or Rams** (1.18.2, Fox, Dec 17 2026: "our ballistae numbers are
   wrong. they should be the same as the pults or rams"). A level 12 Historic City has 14,640 of whichever siege it
   rolls and a level 14 36,600; their Ballistae had a merged server's 108,444 and 271,111. The calculator's presets

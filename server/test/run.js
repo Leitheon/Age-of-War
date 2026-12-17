@@ -1088,6 +1088,10 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           ['18', 'Merida', { swordsmen: 150000 }, { 17: [2917, 2044], 16: [6666, 0], 18: [3702, 2597], 3: [2769191, 47936], 6: [174958, 88011], 7: [49217, 0], 10: [453, 453], 12: [271111, 0], 14: [9157, 3667], 15: [11000, 0] }, 8, 795991],
           ['19', 'AYOMIM', { pikemen: 1000, swordsmen: 100000 }, { 17: [2446, 1470], 16: [6666, 0], 18: [3390, 2034], 3: [2721255, 44216], 6: [86947, 66224], 7: [49217, 0], 12: [271111, 0], 14: [7506, 3756], 15: [11000, 0] }, 7, 599552],
         ];
+        // (CC2 is a merged server: its rulers wear the 5-star set that original servers' don't; rules.historicGarrison)
+        const starsWas = rules.historicGarrison.hero.stars, lifeOriginal = N.mods({ id: 1, type: world.T.NPC, level: 10, historic: { level: 14 } }, techs, N.ruler({ id: 1, type: world.T.NPC, level: 10, historic: { level: 14 } })).life;
+        const presetOriginal = require('../src/game/battlecalc').presets(srv.game).find(p => /^HC14\b.*\bram$/.test(p.name));
+        rules.historicGarrison.hero.stars = 5;
         const tile = { id: 343233, type: world.T.NPC, level: 10, historic: { level: 14 } }, ruler = N.ruler(tile), off = [], ratios = [];
         let split = 0;
         for (const [id, h, att, rows, liveR, liveExp] of B){
@@ -1102,9 +1106,10 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           const lost = f => r.def.find(u => u.field === f)?.lose || 0;
           if (rows[3][1] && lost('militia') > 0 && lost('swordsmen') > 0) split++;
         }
-        const presetRam = require('../src/game/battlecalc').presets(srv.game).find(p => /^HC14\b.*\bram$/.test(p.name));
-        ok(!off.length && split === 3 && N.mods(tile, techs, ruler).life === 100 && presetRam?.def.troops.batteringRam === 36600 && presetRam?.def.stars === 5,
-          `Fox's 8 battles on a level 14 Historic City end in live's rounds with live's kills (ours/live experience: ${ratios.join(', ')}), the 3 melee waves that met its warriors kill them as well as its swordsmen, the city's troops get its ruler's 5-star set (+50% life), and the calculator's level 14 preset has the original servers' 36,600 rams and the ruler's 5 stars${off.length ? ' (off: ' + off.join('; ') + ')' : ''}`);
+        const presetRam = require('../src/game/battlecalc').presets(srv.game).find(p => /^HC14\b.*\bram$/.test(p.name)), lifeMerged = N.mods(tile, techs, ruler).life;
+        rules.historicGarrison.hero.stars = starsWas;
+        ok(!off.length && split === 3 && lifeMerged === 100 && presetRam?.def.stars === 5 && starsWas === 0 && lifeOriginal === 50 && presetOriginal?.def.troops.batteringRam === 36600 && !presetOriginal?.def.stars,
+          `Fox's 8 battles on a level 14 Historic City end in live's rounds with live's kills (ours/live experience: ${ratios.join(', ')}), the 3 melee waves that met its warriors kill them as well as its swordsmen, a merged server's ruler's 5-star set (+50% life) is what fits them, while an original server's city (ours) has none, and the calculator's level 14 preset has the original servers' 36,600 rams and no stars${off.length ? ' (off: ' + off.join('; ') + ')' : ''}`);
       }
       // m3.112: Fox's 101 live valley battles (NA62, Nov 2026, from the battle capture): 200 archers, heroes of
       // known attack, Military Tradition 5 (+25%), Archery 6 (+30% range). Archers at 0.63 (Age I's 0.5 was ~25%

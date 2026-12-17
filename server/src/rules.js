@@ -518,11 +518,13 @@ const DEFAULTS = {
     forts: { rollingLogs: 6000, arrowTower: 6666, rockfall: 5000, trap: 22000, abatis: 11000 },
     // The ruler's level, and the attack/intelligence dxcalc's presets use for each level (they model what
     // players actually saw; the in-game estimate was about 300). Historic Cities fight with research 10.
-    // stars: the ruler's gear star set, which gives the city's troops its life bonus (starSetLife.tiers: 5 stars,
-    // +50%). Fox's 10 battles on a level 14 Historic City (CC2, Dec 16 2026, 150,000 of one or two kinds under five
-    // heroes): with it 8 of them end in live's rounds with 0.90-1.04 times live's kills (hero experience); without it
-    // the attackers killed 1.2-1.5 times as many. (Kept for every level; only level 14 is measured.)
-    hero: { level: 100, stars: 5, 12: { attack: 635, intelligence: 335 }, 14: { attack: 735, intelligence: 435 },
+    // stars: the ruler's gear star set, which gives the city's troops its life bonus (starSetLife.tiers). None on the
+    // original servers (Fox, Dec 17 2026: a player's retail report from 2012, 120,000 ballistae on a fresh level 12,
+    // lost 12,798; dxcalc, with the city at 0 stars, 10,040; with 5 stars here they lost 52,000, with none 21,000).
+    // Merged servers' Historic Cities are stronger: on CC2 (Fox's 10 battles on a level 14, Dec 16 2026) 5 stars
+    // (+50%) put 8 of them in live's rounds with 0.90-1.04 times live's kills; without it the attackers killed
+    // 1.2-1.5 times as many. 1.17.0-1.18.2 used 5.
+    hero: { level: 100, stars: 0, 12: { attack: 635, intelligence: 335 }, 14: { attack: 735, intelligence: 435 },
             16: { attack: 935, intelligence: 635 }, 18: { attack: 1335, intelligence: 1035 } },
     // Stores are a level 10 NPC city's times this factor: live, levels 12 and 14 both hold exactly an NPC 10's
     // (Fox's scout reports, Oct 22 2026). Levels 16 and 18 are UNVERIFIED.
