@@ -657,6 +657,20 @@ const DEFAULTS = {
   // Speech Text (loyalty to 100, grievance to 0) works on a city once in this many minutes (Fox, Nov 27 2026: "1 hour
   // use cooldown", "Cooldown is per city"); 0: no wait.
   speechTextCooldownMinutes: 60,
+  // The winter holiday event (winterEvent.js; Fox, Dec 17 2026): every attack has a 0.1% chance to find a Relic of the
+  // Krampus (no daily cap), until Jan 6; relics buy the shop's Holiday tab until Jan 13 ("Drops end Jan 6, shop stays a
+  // week"). Prices in relics; at 0.1% an attack, a lord sending ~1,000 attacks a day finds about one a day. To end the
+  // event early, set dropsUntil (and shopUntil) to null or an earlier date in data/rules.json.
+  winterEvent: { relic: 'player.item.relicofthekrampus', dropChance: 0.001, from: null,
+    dropsUntil: '2027-01-06T00:00:00Z', shopUntil: '2027-01-13T00:00:00Z', tab: 'Holiday',
+    shop: [
+      ['player.haunted.castle.adv', 20],        // Christmas Castle Adv: all cities, 15 days, +10% resources, Rally Spot +25%
+      ['player.haunted.castle', 5],             // Christmas Castle: one city, the same
+      ['player.box.present.money.113', 6],      // Christmas Chest: one of its five holiday sets
+      ['player.santa.stoptoopsupkeep', 2],      // Santa's Milk and Cookies: no troop upkeep in all cities for 24 hours
+      ['player.christmas.gift', 1],             // Christmas Gift: 24 hours of +15% heal, +25% resources, +10% recruiting
+      ['player.snowball.pile', 1],              // Snowball Pile: one random prize
+    ] },
   // sellRate: what the shop pays for an item sold back to it, a share of its gold price (Fox, Dec 12 2026: "sell their
   // unwanted items for 2% of the gold it would cost to buy it"); only items the shop sells can be sold. 0: no selling.
   webShop: { goldPerCoin: 10000, goldFinish: true, goldFinishOff: ['troop', 'fort'], sellRate: 0.02,

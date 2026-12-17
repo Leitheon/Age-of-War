@@ -22,7 +22,23 @@ module.exports = (game, H) => {
       const items = all.filter(i => i.type === id);
       if (items.length) tabs.push({ id, name, items: items.map(ware) });
     }
+    // The winter event's Holiday tab (winterEvent.js): its goods priced in Relics of the Krampus, bought one at a time
+    // with shop.buyHoliday; `token` names the relic for the price, the coin icon and the tab's count.
+    const W = game.winterEvent;
+    if (W?.shopOpen()){
+      const relic = game.data.items[W.relicId()];
+      tabs.push({ id: 'holiday', name: W.cfg.tab || 'Holiday', token: { id: relic.id, name: W.plural(2), short: 'Relics', icon: relic.icon || '' },
+        items: W.wares().map(([id, price]) => ({ ...ware(game.data.items[id]), price, token: true })) });
+    }
     game.reply(conn, cmd, { tabs, halloweenEnabled: false });
+  };
+
+  // One of the Holiday tab's goods for its price in relics.
+  H['shop.buyHoliday'] = (conn, d, cmd) => {
+    const p = conn.player, itemId = String(d.itemId || ''), r = game.winterEvent.buy(p, itemId);
+    if (Array.isArray(r)) return game.fail(conn, cmd, r[0], r[1]);
+    game.reply(conn, cmd, r);
+    game.pushItems(p, [itemId, game.winterEvent.relicId()]);
   };
 
   // Gold from every city, the account-bound gold first, then the richest city's.

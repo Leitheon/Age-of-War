@@ -649,6 +649,17 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **The winter holiday event** (1.18.0, Fox, Dec 17 2026: "every single attack hit to have a 0.1% chance to drop the
+  relic of krampus item. These items will be able to be turned in for items in the shop in the holiday tab"). Until
+  Jan 6, 2027, every attack (on a valley, a barbarian or Historic City, or a lord's city; won or lost) has a 0.1%
+  chance to find a Relic of the Krampus, the client's own item, with no daily cap; it shows with the battle's treasure
+  in the report and the journal. A Coordinated Attack's chance is halved, like every drop. Until Jan 13 (Fox: "Drops
+  end Jan 6, shop stays a week"), the shop's Holiday tab sells holiday goods for relics, one at a time: Christmas
+  Castle Adv 20, Christmas Castle 5, Christmas Chest 6 (one of its five holiday sets; no key needed), Santa's Milk and
+  Cookies 2, Christmas Gift 1, Snowball Pile 1. All of it is in `rules.winterEvent` (`winterEvent.js`); to end the
+  event early set `dropsUntil` and `shopUntil` to `null` in data/rules.json. The web client's shop shows a tab's
+  prices, coin and count in that tab's token and buys with `shop.buyHoliday` (`patch-holiday-shop.py`; Halloween's
+  Pumpkin Tokens work as before).
 - **Historic City siege at retail strength** (1.17.1, Fox, Dec 16 2026: "I think the numbers we originally used were
   retail beta numbers. 108444 is correct count for a 12 and 271111 is the correct count for a 14"). A level 12
   Historic City now has 108,444 of whichever siege it rolls (Ballistae, Catapults or Battering Rams) and a level 14

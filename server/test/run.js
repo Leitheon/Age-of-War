@@ -1194,6 +1194,10 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
     ok(scoutMil.ok < 0 && /Scouts/.test(scoutMil.errorMsg), 'scouting with Warriors is refused');
     // (Fox, Oct 29 2026: valleys drop medals too; this attack is sure to turn one up)
     const dropsWas0 = srv.game.rules.battleDrops; srv.game.rules.battleDrops = { ...dropsWas0, items: { 'hero.loyalty.1': { valley: Array(10).fill(100) } } };
+    // (and the winter event's Relic of the Krampus: Fox, Dec 17 2026, "every single attack hit to have a 0.1% chance";
+    // this attack is sure to find one)
+    const winterWas = srv.game.rules.winterEvent, relicsWas = srv.store.db.players[srv.store.db.castles[castle.id].playerId].items?.['player.item.relicofthekrampus'] || 0;
+    srv.game.rules.winterEvent = { ...winterWas, dropChance: 1, from: null, dropsUntil: '2999-01-01T00:00:00Z' };
     const send = await c.call('army.newArmy', { castleId: castle.id, newArmyBean: { missionType: 5, heroId: hero.id, targetPoint: target, troops: { militia: 70 }, resource: {}, restTime: 0 } });
     ok(send.ok === 1, 'an attack with a hero and 70 Warriors marches' + (send.ok === 1 ? '' : ': ' + send.errorMsg));
     {
@@ -1220,8 +1224,10 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
     const reps = await c.call('report.receiveReportList', { pageNo: 1, pageSize: 10, reportType: 1 });
     const br = reps.reports[0];
     ok(br && /<battleReport isAttack="true" isAttackSuccess="true"/.test(br.content) && /<troopUnit typeId="3" count="70"/.test(br.content) && /<backTroop/.test(br.content), 'the report has the battle details the client reads');
-    srv.game.rules.battleDrops = dropsWas0;
-    ok(/attackWinnerItems="hero\.loyalty\.1"/.test(br?.content || ''), 'a won attack on a valley turns up medals too');
+    srv.game.rules.battleDrops = dropsWas0; srv.game.rules.winterEvent = winterWas;
+    ok(/attackWinnerItems="hero\.loyalty\.1[,"]/.test(br?.content || ''), 'a won attack on a valley turns up medals too');
+    ok(/attackWinnerItems="[^"]*player\.item\.relicofthekrampus/.test(br?.content || '') && (srv.store.db.players[srv.store.db.castles[castle.id].playerId].items?.['player.item.relicofthekrampus'] || 0) === relicsWas + 1,
+      'during the winter event an attack can find a Relic of the Krampus, which the battle report lists with the treasure');
     const read = await c.call('report.markAsRead', { reportId: br.id });
     ok(read.ok === 1 && read.report.isRead === 1, 'reports can be read');
     const fields = await c.call('field.getCastleFieldInfo', { castleId: castle.id });
@@ -4061,6 +4067,37 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         && js.includes('t.jsx(GS,{item:m,castleId:a&&a.id,onClose:()=>p(null),defs:o})'),
         `items the shop sells can be sold back for 2% of their price (${each.toLocaleString('en-US')} gold a Primary Guidelines) into the open city, no more than are owned; the rest can't; opening chests pops up what came out, several added up`);
     }
+    // The winter holiday event (Fox, Dec 17 2026): Relics of the Krampus, 0.1% an attack until Jan 6 (halved for a
+    // Coordinated Attack), buy the shop's Holiday tab until Jan 13, one item at a time (patch-holiday-shop.py).
+    {
+      const pub = path.join(__dirname, '..', 'public'), html = fs.readFileSync(path.join(pub, 'index.html'), 'utf8'), js = fs.readFileSync(path.join(pub, 'assets', html.match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
+      const G = srv.game, W = G.winterEvent, R = 'player.item.relicofthekrampus', was = G.rules.winterEvent, CHEST = 'player.box.present.money.113';
+      const cfg = G.rules.winterEvent, t = s => Date.parse(s);
+      const timing = [W.dropsOpen(t('2027-01-05T23:59:00Z')), W.dropsOpen(t('2027-01-06T00:00:00Z')), W.shopOpen(t('2027-01-12T23:59:00Z')), W.shopOpen(t('2027-01-13T00:00:00Z'))];
+      const rolls = [W.drop(t('2027-01-01T00:00:00Z'), () => 0.0009), W.drop(t('2027-01-01T00:00:00Z'), () => 0.001), W.drop(t('2027-01-07T00:00:00Z'), () => 0)];
+      const halved = [0.2, 0.7].map(x => G.armies.autoShare({ auto: true }, [{ id: R, n: 1 }], () => x).length);
+      G.rules.winterEvent = { ...was, from: null, shopUntil: '2999-01-01T00:00:00Z' };
+      const cat = await c.call('shop.getCatalog', {}), tab = (cat.tabs || []).find(x => x.id === 'holiday');
+      const have0 = me.items[R] || 0, chest0 = me.items[CHEST] || 0;
+      const poor = await c.call('shop.buyHoliday', { itemId: CHEST });
+      G.items.add(me, R, 7 - have0 > 0 ? 7 - have0 : 0); const have = me.items[R];
+      const tooDear = await c.call('shop.buyHoliday', { itemId: 'player.haunted.castle.adv' }), notSold = await c.call('shop.buyHoliday', { itemId: 'consume.2.a' });
+      const bought = await c.call('shop.buyHoliday', { itemId: CHEST });
+      G.rules.winterEvent = { ...was, from: null, dropsUntil: '2000-01-01T00:00:00Z', shopUntil: '2000-01-01T00:00:00Z' };
+      const closedCat = await c.call('shop.getCatalog', {}), closed = await c.call('shop.buyHoliday', { itemId: CHEST });
+      G.rules.winterEvent = was;
+      const want = cfg.shop.map(([id, n]) => `${id}=${n}`).join(','), got = (tab?.items || []).map(i => `${i.id}=${i.price}`).join(',');
+      ok(JSON.stringify(timing) === '[true,false,true,false]' && rolls[0]?.id === R && rolls[1] === null && rolls[2] === null && JSON.stringify(halved) === '[1,0]'
+        && cfg.dropChance === 0.001 && tab && tab.name === 'Holiday' && tab.token?.id === R && tab.token.name === 'Relics of the Krampus' && got === want && tab.items.every(i => i.token === true && i.name)
+        && poor.ok < 0 && have >= 7 && tooDear.ok === -28 && /20 Relics of the Krampus/.test(tooDear.errorMsg) && notSold.ok === -44
+        && bought.ok === 1 && me.items[R] === have - 6 && me.items[CHEST] === chest0 + 1 && bought.relics === have - 6
+        && !(closedCat.tabs || []).some(x => x.id === 'holiday') && closed.ok === -1 && /closed/.test(closed.errorMsg)
+        && js.includes('H(aowTk?"shop.buyHoliday":"shop.buyHalloween",{itemId:k.id})') && js.includes('src:k.token?ni(x&&x.token?x.token.icon:Hf)')
+        && js.includes('a[x&&x.token?x.token.id:Uf]'),
+        `the winter event: an attack finds a Relic of the Krampus 0.1% of the time until Jan 6 (half that for a Coordinated Attack), and the shop's Holiday tab sells ${tab?.items.length} holiday items for relics (${got}) until Jan 13, one at a time, only with enough relics`);
+      if ((me.items[R] || 0) > have0) G.items.take(me, R, me.items[R] - have0);
+      await new Promise(r => setTimeout(r, 300));   // (let the request limit fill again)
+    }
     // My Items and the Shop show more items in a bigger window (Fox, Dec 12 2026: "The items list and shop list should
     // show more items when the window is resized to be larger"; patch-resizable-lists.py): their panels stretch with the
     // window, and a Shop page holds as many as fit (9 at the normal size).
@@ -4944,6 +4981,8 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
     }
     // The Coordinates List (map signs): "Add to CL" on another lord's city.
     {
+      // (after the busy tests above, a second for the request limit to fill again: 50 a second, 200 at most)
+      await new Promise(r => setTimeout(r, 1000));
       const G = srv.game, other = Object.values(G.db.castles).find(x => x.playerId && x.playerId !== me.id);
       const mine = await c.call('castle.saveCastleSignList', { id: castle.id, x: 0, y: 0 });
       const s1 = await c.call('castle.saveCastleSignList', { id: other.id, x: 0, y: 0 });
@@ -5147,10 +5186,10 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         const fl = srv.game.quests.state(pw).flags, hs = await call2('npchero.getNpcHerosList', { castleId: home.id });
         ok(fl.buy === true && hs.data.ok === 1 && fl.hearsay === true, 'buying in the web shop completes Items Purchase, and opening Folk Hearsay completes its quest');
       }
-      const listed = cat.data.tabs.flatMap(x => x.items).map(x => x.id), off = srv.game.rules.webShop.hidden, speaker = await call2('shop.buyPooled', { itemId: 'consume.1.a', amount: 1 });
+      const listed = cat.data.tabs.filter(x => !x.token).flatMap(x => x.items).map(x => x.id), off = srv.game.rules.webShop.hidden, speaker = await call2('shop.buyPooled', { itemId: 'consume.1.a', amount: 1 });
       ok(off.length === 76 && !listed.some(id => off.includes(id)) && listed.length > 50 && ['consume.1.a', 'player.box.present.money.43', 'hero.item.Lugui_Wine', 'player.item.stoneoffinding'].every(id => off.includes(id))
         && speaker.data.ok < 0 && !pw.items['consume.1.a'],
-        `the shop leaves out the ${off.length} items Fox hid (Speakers, Rituals of Pact, Truce Agreements, holiday chests...) and won't sell them; ${listed.length} are listed`);
+        `the shop leaves out the ${off.length} items Fox hid (Speakers, Rituals of Pact, Truce Agreements, holiday chests...) and won't sell them for gold; ${listed.length} are listed (the winter event's Holiday tab sells some for relics)`);
       {
         // The hero recruitment items (Fox, Nov 27 2026): sold at rules.webShop.prices (the client's table has them at
         // 0): Fox's four (Plate Helm of Lancelot 500,000 gold, Holy Helm of Mars 1,000,000, Crystal of Attunement

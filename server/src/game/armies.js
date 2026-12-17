@@ -709,6 +709,10 @@ class ArmyLogic {
     // Historic Cities and valleys, amulets and teleporters from lords' cities.
     // (Coordinated Attacks find less: rules.automation.dropShare of what a lord's own attack would)
     const found = this.autoShare(a, this.battleTreasure(p, tile, dc, r, now));
+    // The winter holiday event (winterEvent.js; Fox, Dec 17 2026: "every single attack hit to have a 0.1% chance to
+    // drop the relic of krampus item"): a Relic of the Krampus, found with the treasure, won or lost. (Halved for a
+    // Coordinated Attack, as every drop is.)
+    { const relic = g.winterEvent?.drop(now); if (relic) found.push(...this.autoShare(a, [relic])); }
     if (found.length){ for (const f of found) g.items.add(p, f.id, f.n); g.pushItems(p, found.map(f => f.id)); }
     if (dc) this.repairForts(dp, defender.forts, fortsAfter, dc);
     if (!dc && tile.type === world.T.NPC) Object.assign(fortsAfter, g.npc.repair(tile, defender.forts || {}, fortsAfter));

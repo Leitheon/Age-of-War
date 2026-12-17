@@ -29,6 +29,7 @@ const { Packages } = require('./packages');
 const { Charms } = require('./charms');
 const { Gifts } = require('./gifts');
 const { GiftLinks } = require('./giftlinks');
+const { WinterEvent } = require('./winterEvent');
 const { BuildingStats } = require('./buildingstats');
 const goldShop = require('./goldshop');
 const { War } = require('./war');
@@ -155,6 +156,7 @@ class Game {
     this.charms = new Charms(this);
     this.gifts = new Gifts(this);
     this.giftLinks = new GiftLinks(this);   // stories with a gift link to share (giftlinks.js)
+    this.winterEvent = new WinterEvent(this);   // the winter holiday event: relics from attacks, the Holiday shop tab
     this.buildingStats = new BuildingStats(this);   // what a building's level gives, for its window (buildingstats.js)
     this.logic.hooks.buildingStats = (c, p, b, top) => this.buildingStats.of(c, p, b, top);
     // No cents (rules.noCents): an item a lord uses without having it (the Award Hero window's books and medals, a
@@ -421,7 +423,7 @@ class Game {
       case 'castle.speedUpBuildCommand': if (item === 'consume.2.a') flag('guideBuild'); break;
       case 'tech.speedUpResearch': if (item === 'consume.2.b') flag('guideResearch'); break;
       // (the web client's shop buys with shop.buyPooled, and Halloween goods with shop.buyHalloween; Fox, Nov 28 2026)
-      case 'shop.buy': case 'shop.buyPooled': case 'shop.buyHalloween': flag('buy'); break;
+      case 'shop.buy': case 'shop.buyPooled': case 'shop.buyHalloween': case 'shop.buyHoliday': flag('buy'); break;
       // (the web client's Folk Hearsay lists the rumours and has no task to accept: opening it counts)
       case 'quest.accept': case 'npchero.getNpcHerosList': flag('hearsay'); break;
       case 'npchero.getNpcHeroInfroByID': flag('enquire'); break;
