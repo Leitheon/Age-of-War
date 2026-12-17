@@ -506,16 +506,14 @@ const DEFAULTS = {
   // intelligence below, from dxcalc).
   historicGarrison: {
     levels: {
-      // Siege comes as many as the cavalry, whichever kind it rolls (live, Fox, Dec 16 2026: 108,444 at level 12 and
-      // 271,111 at 14, and his scout report of Luxembourg's 271,111 Battering Rams; the 14,640 and 36,600 Catapults and
-      // Rams these rows had before were the retail beta's).
-      12: [[['militia'], 1120000], [['swordsmen', 'pikemen'], 162666], [['archer'], 42807], [['heavyCavalry', 'lightCavalry'], 108444], [['ballista', 'catapult', 'batteringRam'], 108444]],
-      14: [[['militia'], 2800000], [['swordsmen', 'pikemen'], 406666], [['archer'], 171228], [['heavyCavalry', 'lightCavalry'], 271111], [['ballista', 'catapult', 'batteringRam'], 271111]],
-      // Level 16 (live, Fox's battle report of a fresh one, Dec 16 2026): every row as here, with 410,825 Catapults
-      // (the beta's 91,500 before). Level 18 is every level 16 row doubled, as it always was here; its 821,650
-      // Catapults follow that and are UNVERIFIED (183,000 before).
-      16: [[['militia'], 7000000], [['swordsmen', 'pikemen'], 1016665], [['archer'], 428070], [['heavyCavalry'], 677777], [['catapult'], 410825]],
-      18: [[['militia'], 14000000], [['swordsmen', 'pikemen'], 2033330], [['archer'], 856140], [['heavyCavalry'], 1355555], [['catapult'], 821650]],
+      // Siege: these are the original servers' counts (Fox, Dec 17 2026: "the numbers we have before for HC12/14/16
+      // mechs were correct. We were using the original server values"). Merged servers such as CC2 field more: as
+      // many of each kind as the cavalry at levels 12 and 14 (108,444 / 271,111; Fox's scout report of Luxembourg:
+      // 271,111 Battering Rams) and 410,825 Catapults at 16. 1.17.0-1.18.0 used those; 1.18.1 put these back.
+      12: [[['militia'], 1120000], [['swordsmen', 'pikemen'], 162666], [['archer'], 42807], [['heavyCavalry', 'lightCavalry'], 108444], [[['ballista', 108444], 'catapult', 'batteringRam'], 14640]],
+      14: [[['militia'], 2800000], [['swordsmen', 'pikemen'], 406666], [['archer'], 171228], [['heavyCavalry', 'lightCavalry'], 271111], [[['ballista', 271111], 'catapult', 'batteringRam'], 36600]],
+      16: [[['militia'], 7000000], [['swordsmen', 'pikemen'], 1016665], [['archer'], 428070], [['heavyCavalry'], 677777], [['catapult'], 91500]],
+      18: [[['militia'], 14000000], [['swordsmen', 'pikemen'], 2033330], [['archer'], 856140], [['heavyCavalry'], 1355555], [['catapult'], 183000]],
     },
     forts: { rollingLogs: 6000, arrowTower: 6666, rockfall: 5000, trap: 22000, abatis: 11000 },
     // The ruler's level, and the attack/intelligence dxcalc's presets use for each level (they model what

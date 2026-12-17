@@ -649,6 +649,11 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Historic City siege back to the original servers' counts** (1.18.1, Fox, Dec 17 2026: "the numbers we have before
+  for HC12/14/16 mechs were correct. We were using the original server values. What we changed them to was the server
+  merge values."). A level 12 Historic City again has 108,444 Ballistae but 14,640 Catapults or Battering Rams, a level
+  14 271,111 Ballistae but 36,600 Catapults or Rams, a level 16 91,500 Catapults and a level 18 183,000; 1.17.0-1.18.0
+  had a merged server's (CC2's) counts. The calculator's presets follow.
 - **The winter holiday event** (1.18.0, Fox, Dec 17 2026: "every single attack hit to have a 0.1% chance to drop the
   relic of krampus item. These items will be able to be turned in for items in the shop in the holiday tab"). Until
   Jan 6, 2027, every attack (on a valley, a barbarian or Historic City, or a lord's city; won or lost) has a 0.1%

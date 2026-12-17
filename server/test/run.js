@@ -863,27 +863,26 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
     const g14 = srv.game.npc.full(world.tileAt(srv.store, world.idOf(33, 165))), g16 = srv.game.npc.full(world.tileAt(srv.store, world.idOf(100, 100))), g18 = srv.game.npc.full(world.tileAt(srv.store, 0));
     {
       // Live (Fox's scout reports): a level 12 with 108,444 Ballistae and a level 14 with 271,111 (as many as their cavalry),
-      // and so with Catapults and Battering Rams (Fox, Dec 16 2026); NPC 6 has 2,250 abatis; levels 12 and 14 hold an
-      // NPC 10's stores.
+      // but Catapults and Battering Rams only 14,640 and 36,600 (the original servers'; Fox, Dec 17 2026); NPC 6 has
+      // 2,250 abatis; levels 12 and 14 hold an NPC 10's stores.
       const N = srv.game.npc, siege = (t, at) => { const x = N.full(t, at).troops; return ['ballista', 'catapult', 'batteringRam'].map(k => x[k] ? `${k} ${x[k]}` : '').join(''); };
       const t12 = world.tileAt(srv.store, world.idOf(9, 9)), t14 = world.tileAt(srv.store, world.idOf(33, 165)), seen12 = new Set(), seen14 = new Set();
       for (let d = 0; d < 60; d++){ const at = Date.now() + d * 86400000; seen12.add(siege(t12, at)); seen14.add(siege(t14, at)); }
       const npc10s = N.full({ type: 12, level: 10 }).res, s14 = N.full(t14).res;
-      const only = (seen, n) => [...seen].every(s => s.endsWith(` ${n}`)) && seen.size >= 2;
-      ok(only(seen12, 108444) && only(seen14, 271111)
+      const only = (seen, ok) => [...seen].every(s => ok.includes(s)) && seen.size >= 2;
+      ok(only(seen12, ['ballista 108444', 'catapult 14640', 'batteringRam 14640']) && only(seen14, ['ballista 271111', 'catapult 36600', 'batteringRam 36600'])
         && N.full({ type: 12, level: 6 }).forts.abatis === 2250 && s14.food === npc10s.food && s14.gold === npc10s.gold,
-        `Historic City siege comes as many as its cavalry, whichever kind it rolls (level 12: ${[...seen12].sort().join(', ')}; level 14: ${[...seen14].sort().join(', ')}); NPC 6 has 2,250 abatis; a level 14 holds an NPC 10's stores`);
+        `Historic City Ballistae come as many as their cavalry, Catapults and Rams fewer (level 12: ${[...seen12].sort().join(', ')}; level 14: ${[...seen14].sort().join(', ')}); NPC 6 has 2,250 abatis; a level 14 holds an NPC 10's stores`);
     }
     ok(g14.troops.militia === 2800000 && g14.troops.archer === 171228 && g16.troops.militia === 7000000 && g16.troops.archer === 428070
       && g18.troops.militia === 14000000 && g18.troops.archer === 856140 && g18.forts.arrowTower === 6666, 'level 14, 16 and 18 Historic Cities have their real garrisons');
     {
       // Levels 16 and 18 (the guide): always Cataphracts and Catapults; only swordsmen and pikemen change day to day.
-      // (Live, Fox's report of a fresh level 16, Dec 16 2026: 677,777 Cataphracts and 410,825 Catapults; 18 doubled.)
       const t16 = world.tileAt(srv.store, world.idOf(100, 100)), t18 = world.tileAt(srv.store, 0), seen = new Set();
       let fixed = true;
       for (let d = 0; d < 20; d++){
         const at = Date.now() + d * 86400000, a = srv.game.npc.full(t16, at).troops, b = srv.game.npc.full(t18, at).troops;
-        for (const [x, cav, cat] of [[a, 677777, 410825], [b, 1355555, 821650]])
+        for (const [x, cav, cat] of [[a, 677777, 91500], [b, 1355555, 183000]])
           if (x.heavyCavalry !== cav || x.catapult !== cat || x.lightCavalry || x.ballista || x.batteringRam) fixed = false;
         seen.add(a.swordsmen ? 'swordsmen' : 'pikemen');
       }
@@ -1068,7 +1067,8 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       }
       // 1.17.0: Fox's battles on a level 14 Historic City (Luxembourg, CC2, Dec 16 2026): 150,000 of one or two kinds
       // under five heroes (research 10, gear +569.7 attack, the recording's power, intelligence and leadership), each
-      // against the garrison and defenses its own report shows (they regrow between waves). With the King's or Queen's
+      // against the garrison and defenses its own report shows (they regrow between waves; CC2 is a merged server, so its
+      // 271,111 rams are more than an original server's). With the King's or Queen's
       // 5-star set (+50% life to the city's troops) and melee hitting the closest enemy, then the one with the most
       // combined attack, these 8
       // end in live's rounds with 0.85-1.15 times live's hero experience, and the melee waves kill the city's warriors
@@ -1104,8 +1104,8 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           if (rows[3][1] && lost('militia') > 0 && lost('swordsmen') > 0) split++;
         }
         const presetRam = require('../src/game/battlecalc').presets(srv.game).find(p => /^HC14\b.*\bram$/.test(p.name));
-        ok(!off.length && split === 3 && N.mods(tile, techs, ruler).life === 100 && presetRam?.def.troops.batteringRam === 271111 && presetRam?.def.stars === 5,
-          `Fox's 8 battles on a level 14 Historic City end in live's rounds with live's kills (ours/live experience: ${ratios.join(', ')}), the 3 melee waves that met its warriors kill them as well as its swordsmen, the city's troops get its ruler's 5-star set (+50% life), and the calculator's level 14 preset has 271,111 rams and the ruler's 5 stars${off.length ? ' (off: ' + off.join('; ') + ')' : ''}`);
+        ok(!off.length && split === 3 && N.mods(tile, techs, ruler).life === 100 && presetRam?.def.troops.batteringRam === 36600 && presetRam?.def.stars === 5,
+          `Fox's 8 battles on a level 14 Historic City end in live's rounds with live's kills (ours/live experience: ${ratios.join(', ')}), the 3 melee waves that met its warriors kill them as well as its swordsmen, the city's troops get its ruler's 5-star set (+50% life), and the calculator's level 14 preset has the original servers' 36,600 rams and the ruler's 5 stars${off.length ? ' (off: ' + off.join('; ') + ')' : ''}`);
       }
       // m3.112: Fox's 101 live valley battles (NA62, Nov 2026, from the battle capture): 200 archers, heroes of
       // known attack, Military Tradition 5 (+25%), Archery 6 (+30% range). Archers at 0.63 (Age I's 0.5 was ~25%
