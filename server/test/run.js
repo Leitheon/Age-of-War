@@ -1004,6 +1004,23 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       ok(!hc.attackerWon && hc.att.every(u => u.lose === u.count) && ['militia', 'swordsmen', 'archer', 'lightCavalry'].every(f => lost(f) === hc.def.find(u => u.field === f).count)
         && lost('arrowTower') === 0 && lost('trap') === 2 && lost('abatis') === 1 && lost('ballista') < 1000,
         `Fox's HC 12 wave: the wave dies, the HC loses every troop but its ballistae, its traps and abatis, and no tower, as in dxcalc (${hc.round} rounds)`);
+      // 1.18.4: a player's 120,000 ballistae (research 10, a hero of 500 attack, 15 stars) on a fresh level 12 Historic
+      // City (Dec 17 2026). Retail (2012 report): 12,798 lost. dxcalc: 10,040 in 33 rounds, and with its trebuchets,
+      // towers or archers taken out 7,780, 7,691 and 4,609, so they kill 2,260, 2,349 and 5,431 (22% under retail
+      // all through). Before: 21,861, the trebuchets' x3 on siege engines 9,200 and the towers 5,528.
+      {
+        const bal = { ballista: 120000 }, am = { attack: 300, defence: 50, life: 300, range: 50, wall: 0, fortLife: 0, speedFoot: 100, speedHorse: 50 };
+        const city = { militia: 1120000, pikemen: 162666, archer: 42807, lightCavalry: 108444, batteringRam: 14640 };
+        const walls = { trap: 22000, abatis: 11000, arrowTower: 6666, rollingLogs: 6000, rockfall: 5000 };
+        const dm = N.mods(hcTile, techs, { attack: 635, intelligence: 335 });
+        const lostTo = (troops, forts) => { const r = C.fight({ troops: bal, mods: am }, { troops, forts, mods: dm }); return [r.att[0].lose, r.round, r.attackerWon]; };
+        const [all, rounds, won] = lostTo(city, walls), share = {
+          trebuchets: all - lostTo(city, { ...walls, rockfall: 0 })[0], towers: all - lostTo(city, { ...walls, arrowTower: 0 })[0], archers: all - lostTo({ ...city, archer: 0 }, walls)[0] };
+        const retail = 12798 / 10040, dx = { trebuchets: 2260, towers: 2349, archers: 5431 };
+        const off = Object.entries(share).filter(([k, v]) => v < dx[k] || v > dx[k] * retail * 1.15).map(([k, v]) => `${k} ${v}`);
+        ok(won && rounds === 33 && all >= 10040 && all <= 12798 * 1.1 && !off.length,
+          `120,000 ballistae on a level 12 Historic City win in dxcalc's 33 rounds losing ${all} (retail 12,798, dxcalc 10,040): its trebuchets kill ${share.trebuchets}, its towers ${share.towers} and its archers ${share.archers} (dxcalc 2,260, 2,349 and 5,431; retail-sized 2,880, 2,990 and 6,920)${off.length ? ' (off: ' + off.join(', ') + ')' : ''}`);
+      }
       // m3.102: Fox's 156,000 pikemen (hero 100/25, leadership 30, 9 stars) on a level 18 Historic City (Oct 30
       // 2026). dxcalc, with 796,264 archers or 79,264: 3 rounds, the pikemen all die but kill 12,779 cataphracts
       // as they meet them, 1,568 traps, 6 rolling logs and 6 trebuchets used. m3.101 let the faster cataphracts

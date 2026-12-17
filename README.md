@@ -649,6 +649,13 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Trebuchets and archer's towers refitted against ballistae** (1.18.4, Dec 17 2026). The same 120,000 ballistae on a
+  level 12 Historic City, run through dxcalc with the city's trebuchets, towers and archers each taken out in turn:
+  they kill 2,260, 2,349 and 5,431 of its 10,040, about 22% under the retail report's 12,798 all through. Ours killed
+  9,200, 5,528 and 7,132. Defensive trebuchets no longer do triple damage to siege engines
+  (`rules.battle.trebuchetSiegeBonus: 1`; they still aim at them first), and archer's towers hit softer
+  (`towerScale` 0.2, as m3.101's fit had it). The battle now loses about 13,200 in dxcalc's 33 rounds, with each
+  share near the retail-sized split; it is in the tests.
 - **Historic City troops without the merged servers' star set** (1.18.3, Dec 17 2026). A player's retail report from
   2012 (an original server): 120,000 ballistae on a fresh level 12 Historic City lost 12,798, and dxcalc, with the
   city at 0 stars, gives 10,040; here they lost about 52,000, because 1.17.0 gave the city's King or Queen a 5-star set

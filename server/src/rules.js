@@ -416,7 +416,12 @@ const DEFAULTS = {
     // Nov 28 2026 refit (see damageScale): 0.562, so ranged troops do 0.5 of their attack (damageScale x this) with
     // 0.5% a point of hero attack, the same 78 / 84% of the valley battles in live's rounds.
     rangedScale: 0.562,
-    towerScale: 0.373,              // fitted: archer's towers
+    // Archer's towers. Fitted (Dec 17 2026) to a player's 120,000 ballistae (research 10, 15 stars) on a level 12
+    // Historic City: a retail report from 2012 lost 12,798; dxcalc 10,040, of which, taking each out in turn, its
+    // trebuchets killed 2,260, its towers 2,349 and its archers 5,431 (22% under retail all through). At 0.373 our
+    // towers killed 5,528 as the ballistae walked up to the walls, about twice the retail-sized 2,990; 0.2 gives
+    // 2,967 (m3.101's fit had 0.2 too), and the archers' 7,132 were already near retail's 6,920.
+    towerScale: 0.2,
     towerLifeFromEngineering: true, // Engineering adds its fortification life to archer's towers (fits better)
     // Archers, ballistae, catapults and archer's towers shoot enemy archers, ballistae, catapults and towers in
     // their range before anything else they don't counter (the Age I combat guide: "they will always attack
@@ -454,7 +459,10 @@ const DEFAULTS = {
     trapKill: { foot: 0.496, mounted: 0.45 },  // fitted: units killed per trap that fires, before trapPower
     abatisKill: 1.57,               // fitted: mounted units killed per abatis
     logPower: 1.18, trebuchetPower: 0.31,  // fitted
-    trebuchetSiegeBonus: 3,         // UNVERIFIED: "excellent at destroying enemy siege weapons"
+    // Extra damage defensive trebuchets do to siege engines (they still aim at them first). None: dxcalc's 5,000
+    // trebuchets kill 2,260 of the 120,000 ballistae above (retail-sized 2,880), our plain formula 3,070; the x3
+    // kept until 1.18.3 (unverified, from "excellent at destroying enemy siege weapons") killed 9,200.
+    trebuchetSiegeBonus: 1,
     towerRangePad: 0,               // archer's towers reach (1300 + this) x (1 + Archery + Walls)
     // A city's Walls give its defending archers, ballistae, catapults and archer's towers 4.5% more range per
     // level, added to Archery's (Fox, from the live game: archers 2,340 and towers 2,535 behind level 10 Walls
