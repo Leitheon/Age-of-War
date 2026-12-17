@@ -499,19 +499,19 @@ const DEFAULTS = {
   // Historic Cities: Evony's real garrisons (Fox's scouting notes, Oct 2026; level 12 cavalry 108,444 as in Evony
   // Advanced Guide, which fits the x2.5 a level every other troop type follows). Where a line lists several troop
   // types, the city has that many of ONE of them, chosen again at every daily reset; a type written [type, n]
-  // comes n strong instead (Fox's live scout reports, Oct 22 2026: a level 12 with 108,444 Ballistae and a level
-  // 14 with 271,111, as many as their cavalry; that level 14 had 171,228 archers, 4 x the level 12's); at levels 16 and 18 only
+  // comes n strong instead (that level 14 had 171,228 archers, 4 x the level 12's); at levels 16 and 18 only
   // swordsmen and pikemen change, and the cavalry and siege are always Cataphracts and Catapults (Evony Advanced
   // Guide, "Capturing Level 16/18 Historic Cities"). Defenses are the same at every level. Every Historic City is led by a level 100 King or Queen who can't be captured (attack and
   // intelligence below, from dxcalc).
   historicGarrison: {
     levels: {
-      // Siege: these are the original servers' counts (Fox, Dec 17 2026: "the numbers we have before for HC12/14/16
-      // mechs were correct. We were using the original server values"). Merged servers such as CC2 field more: as
-      // many of each kind as the cavalry at levels 12 and 14 (108,444 / 271,111; Fox's scout report of Luxembourg:
-      // 271,111 Battering Rams) and 410,825 Catapults at 16. 1.17.0-1.18.0 used those; 1.18.1 put these back.
-      12: [[['militia'], 1120000], [['swordsmen', 'pikemen'], 162666], [['archer'], 42807], [['heavyCavalry', 'lightCavalry'], 108444], [[['ballista', 108444], 'catapult', 'batteringRam'], 14640]],
-      14: [[['militia'], 2800000], [['swordsmen', 'pikemen'], 406666], [['archer'], 171228], [['heavyCavalry', 'lightCavalry'], 271111], [[['ballista', 271111], 'catapult', 'batteringRam'], 36600]],
+      // Siege: the original servers' counts, the same whichever kind it rolls (Fox, Dec 17 2026: "the numbers we have
+      // before for HC12/14/16 mechs were correct. We were using the original server values", and "our ballistae
+      // numbers are wrong. they should be the same as the pults or rams"). Merged servers such as CC2 field more: as
+      // many of each kind as the cavalry at levels 12 and 14 (108,444 / 271,111; Fox's scout reports of Oct 22 and of
+      // Luxembourg) and 410,825 Catapults at 16. 1.17.0-1.18.0 used those for some kinds; 1.18.1-1.18.2 put these back.
+      12: [[['militia'], 1120000], [['swordsmen', 'pikemen'], 162666], [['archer'], 42807], [['heavyCavalry', 'lightCavalry'], 108444], [['ballista', 'catapult', 'batteringRam'], 14640]],
+      14: [[['militia'], 2800000], [['swordsmen', 'pikemen'], 406666], [['archer'], 171228], [['heavyCavalry', 'lightCavalry'], 271111], [['ballista', 'catapult', 'batteringRam'], 36600]],
       16: [[['militia'], 7000000], [['swordsmen', 'pikemen'], 1016665], [['archer'], 428070], [['heavyCavalry'], 677777], [['catapult'], 91500]],
       18: [[['militia'], 14000000], [['swordsmen', 'pikemen'], 2033330], [['archer'], 856140], [['heavyCavalry'], 1355555], [['catapult'], 183000]],
     },

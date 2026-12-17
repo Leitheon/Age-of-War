@@ -862,17 +862,16 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
     }
     const g14 = srv.game.npc.full(world.tileAt(srv.store, world.idOf(33, 165))), g16 = srv.game.npc.full(world.tileAt(srv.store, world.idOf(100, 100))), g18 = srv.game.npc.full(world.tileAt(srv.store, 0));
     {
-      // Live (Fox's scout reports): a level 12 with 108,444 Ballistae and a level 14 with 271,111 (as many as their cavalry),
-      // but Catapults and Battering Rams only 14,640 and 36,600 (the original servers'; Fox, Dec 17 2026); NPC 6 has
-      // 2,250 abatis; levels 12 and 14 hold an NPC 10's stores.
+      // The original servers' siege (Fox, Dec 17 2026): 14,640 at level 12 and 36,600 at 14, whichever kind it rolls
+      // (merged servers field as many as the cavalry); NPC 6 has 2,250 abatis; levels 12 and 14 hold an NPC 10's stores.
       const N = srv.game.npc, siege = (t, at) => { const x = N.full(t, at).troops; return ['ballista', 'catapult', 'batteringRam'].map(k => x[k] ? `${k} ${x[k]}` : '').join(''); };
       const t12 = world.tileAt(srv.store, world.idOf(9, 9)), t14 = world.tileAt(srv.store, world.idOf(33, 165)), seen12 = new Set(), seen14 = new Set();
       for (let d = 0; d < 60; d++){ const at = Date.now() + d * 86400000; seen12.add(siege(t12, at)); seen14.add(siege(t14, at)); }
       const npc10s = N.full({ type: 12, level: 10 }).res, s14 = N.full(t14).res;
       const only = (seen, ok) => [...seen].every(s => ok.includes(s)) && seen.size >= 2;
-      ok(only(seen12, ['ballista 108444', 'catapult 14640', 'batteringRam 14640']) && only(seen14, ['ballista 271111', 'catapult 36600', 'batteringRam 36600'])
+      ok(only(seen12, ['ballista 14640', 'catapult 14640', 'batteringRam 14640']) && only(seen14, ['ballista 36600', 'catapult 36600', 'batteringRam 36600'])
         && N.full({ type: 12, level: 6 }).forts.abatis === 2250 && s14.food === npc10s.food && s14.gold === npc10s.gold,
-        `Historic City Ballistae come as many as their cavalry, Catapults and Rams fewer (level 12: ${[...seen12].sort().join(', ')}; level 14: ${[...seen14].sort().join(', ')}); NPC 6 has 2,250 abatis; a level 14 holds an NPC 10's stores`);
+        `Historic City siege comes the original servers' numbers, the same whichever kind it rolls (level 12: ${[...seen12].sort().join(', ')}; level 14: ${[...seen14].sort().join(', ')}); NPC 6 has 2,250 abatis; a level 14 holds an NPC 10's stores`);
     }
     ok(g14.troops.militia === 2800000 && g14.troops.archer === 171228 && g16.troops.militia === 7000000 && g16.troops.archer === 428070
       && g18.troops.militia === 14000000 && g18.troops.archer === 856140 && g18.forts.arrowTower === 6666, 'level 14, 16 and 18 Historic Cities have their real garrisons');

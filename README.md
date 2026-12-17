@@ -649,6 +649,10 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Historic City Ballistae as many as its Catapults or Rams** (1.18.2, Fox, Dec 17 2026: "our ballistae numbers are
+  wrong. they should be the same as the pults or rams"). A level 12 Historic City has 14,640 of whichever siege it
+  rolls and a level 14 36,600; their Ballistae had a merged server's 108,444 and 271,111. The calculator's presets
+  follow.
 - **Historic City siege back to the original servers' counts** (1.18.1, Fox, Dec 17 2026: "the numbers we have before
   for HC12/14/16 mechs were correct. We were using the original server values. What we changed them to was the server
   merge values."). A level 12 Historic City again has 108,444 Ballistae but 14,640 Catapults or Battering Rams, a level
