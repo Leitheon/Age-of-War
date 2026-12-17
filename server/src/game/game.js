@@ -840,6 +840,8 @@ class Game {
     const p = this.playerOf(c), now = this.now();
     const changed = this.logic.completeDue(c, p, now);
     for (const pos of changed){ if (notify) this.pushBuilding(c, pos); this.logic.removeEmpty(c, pos); }
+    // (queue entries left with nothing to build on go, with their cost back: buildQueue.prune)
+    this.buildQueue.prune(c, p);
     // Building queues: the next queued building starts once a builder is free (when catching up, it may finish too).
     for (let i = 0; i < 20 && this.buildQueue.advance(c, p, now, notify); i++){
       const more = this.logic.completeDue(c, p, now);

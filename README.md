@@ -649,6 +649,13 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Empty plots that couldn't be built on** (1.18.6, Dec 17 2026). A mobile player tapping an empty plot got the
+  Building window's "This plot is now empty." with only Close, instead of the build list. The Town and City views
+  opened that window whenever the build queue had anything for the plot, but it only shows a queued new building;
+  what was there was the later level of a queued building that had been called off, left waiting for a free builder
+  to be dropped. Calling off a queued entry now takes that building's later queued levels with it (cost back), any
+  such leftovers go when the city's timers run (on login too), and the plot tap opens the build list unless a new
+  building is queued there (`extras/patch-empty-plot.py`).
 - **Ranged troops close in on archers that out-range them** (1.18.5, Dec 17 2026). A player found his 120,000 ballistae
   losing more with more hero attack on a level 12 Historic City: 9,319 at 500, 14,368 at 1,010, 44,662 at 600. Having
   cleared the city's cavalry sooner, the ballistae had stepped up to where its archers (2,340 range behind the walls)

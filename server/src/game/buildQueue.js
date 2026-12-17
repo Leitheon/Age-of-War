@@ -53,6 +53,39 @@ class BuildQueue {
   beans(c){ return this.list(c).map(q => this.bean(c, q)); }
   push(c, q, ev){ this.g.push(c.playerId, 'server.BuildingQueueUpdate', { castleId: c.id, buildingQueueBean: this.bean(c, q, ev) }); }
 
+  // What a plot will hold once the work under way on it is done (busy: a building is being built or demolished there).
+  base(c, pos){
+    const b = c.buildings[pos];
+    let level = b ? b.level : 0;
+    if (b?.status === STATUS.UPGRADING) level += 1;
+    if (b?.status === STATUS.DESTRUCTING) level -= 1;
+    return { typeId: b ? b.typeId : null, level, busy: !!b?.status };
+  }
+  // Whether queue entry q can follow s (a plot's base, or what the entry before it there leaves), as add() queues them:
+  // a new building on an empty plot, the next level of what's there, one level off it.
+  follows(s, q){
+    const typeId = s.level > 0 || s.busy ? s.typeId : null;
+    if (q.kind === DEMOLISH) return typeId === q.typeId && s.level === q.level + 1;
+    return q.level === 1 ? s.level === 0 && (typeId == null || typeId === q.typeId) : typeId === q.typeId && s.level === q.level - 1;
+  }
+  // 1.18.6: drop the entries that can no longer start. Calling off a queued new building (or a building's work being
+  // cancelled or dropped) left its later levels queued for an empty plot until a builder came free; the client then
+  // showed that plot as "This plot is now empty." with no way to build on it (a mobile player, Dec 17 2026).
+  prune(c, p){
+    const list = this.list(c); if (!list.length) return 0;
+    const at = new Map(), gone = [];
+    for (const q of list){
+      const s = at.get(q.pos) || this.base(c, q.pos);
+      if (this.follows(s, q)) at.set(q.pos, { typeId: q.typeId, level: q.level, busy: s.busy });
+      else { gone.push(q); at.set(q.pos, s); }
+    }
+    for (const q of gone){
+      this.drop(c, q, EV.DROPPED);
+      this.g.log.info(`${c.name}: queued ${this.logic.typeName(q.typeId)} level ${q.level} dropped (nothing to build it on)`);
+      if (p) this.g.journal?.add(p, 'build', `Queued ${q.kind === DEMOLISH ? `demolishing ${this.logic.typeName(q.typeId)}` : `${this.logic.typeName(q.typeId)} level ${q.level}`} in ${c.name} was dropped (what it built on was called off); its cost came back.`, c);
+    }
+    return gone.length;
+  }
   // What a plot will hold once the work on it and its queue entries are done.
   projected(c, pos){
     const b = c.buildings[pos];
@@ -147,6 +180,7 @@ class BuildQueue {
   cancel(c, id){
     const q = this.find(c, id); if (!q) return [ERR_QUEUE, 'That building is no longer queued.'];
     this.drop(c, q, EV.REMOVE);
+    this.prune(c, this.g.playerOf(c));   // (its later levels go with it)
     return {};
   }
   drop(c, q, ev){

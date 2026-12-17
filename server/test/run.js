@@ -3896,6 +3896,25 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       ok(free.ok === 1 && need.coinsNeed >= 1 && sped.ok === 1 && coinsLeft === 100 - need.coinsNeed && Q.list(city).slice(0, 2).every(q => Q.seconds(city, me, q) === 0)
         && cancel.ok === 1 && Q.list(city).length === 3 && bean.buildingQueues.length === 3 && bean.buildingQueues[2].name === 'Cottage',
         'a queued building can be sped up before it starts, and called off; the city shows its queue');
+      // 1.18.6 (a mobile player, Dec 17 2026, "can't build a building in this spot"): calling off a queued new building
+      // takes its queued later levels with it, cost back, rather than leaving them waiting for a free builder with the
+      // plot empty; a leftover from before goes when the city's timers run; and tapping an empty plot opens the build
+      // list unless a new building is queued there (the Building window said "This plot is now empty." for anything else).
+      {
+        const a1 = await c.call('castle.newBuildingQueue', { castleId: castle.id, type: 1, level: 1, positionId: plot2 });
+        const a2 = await c.call('castle.newBuildingQueue', { castleId: castle.id, type: 1, level: 2, positionId: plot2 });
+        const both = Q.list(city).filter(q => q.pos === plot2).map(q => q.level).join();
+        pays.length = 0;
+        const off = await c.call('castle.cancelBuildingQueue', { castleId: castle.id, queueId: Q.list(city).find(q => q.pos === plot2 && q.level === 1)?.id });
+        const left = Q.list(city).filter(q => q.pos === plot2).length, refunds = pays.filter(([, sign]) => sign === 1).length;
+        Q.list(city).push({ id: 9999, pos: plot2, typeId: 1, level: 2, kind: 1, cost: null, secs: 60, saved: 0, at: Date.now() });
+        G.completeDue(city, true);
+        const stale = Q.list(city).some(q => q.pos === plot2), busy = L.busy(city, me);
+        await sleep(200); for (let i = c.inbox.length - 1; i >= 0; i--) if (c.inbox[i].cmd === 'server.BuildingQueueUpdate') c.inbox.splice(i, 1);   // (not to be taken for the next check's)
+        ok(a1.ok === 1 && a2.ok === 1 && both === '1,2' && off.ok === 1 && left === 0 && refunds === 2 && !stale && busy && Q.list(city).length === 3
+          && jsQ.includes('N.kind==="plot"?a(aowQueuedPlot(s,Number(N.el.dataset.pid))?') && jsQ.includes('M.kind==="plot"&&l(aowQueuedPlot(n,N)?'),
+          `calling off a queued new Cottage takes its queued level 2 with it, both refunded (${both} queued, ${left} left, ${refunds} refunds); a leftover level 2 on the empty plot goes while the builders are still busy (${stale ? 'still there' : 'gone'}); an empty plot's tap opens the build list unless a new building is queued there`);
+      }
       // The builder comes free: the queue runs in order; an entry whose plot was taken meanwhile is dropped and refunded.
       city.buildings[plot] = { typeId: 3, level: 1, status: 0, startTime: 0, endTime: 0 };
       pays.length = 0;
@@ -6593,7 +6612,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           // (and their windows act like a building being built: Fox, Dec 5 2026, "buildings that are in que should act
           // like a building being built and only have the speedup and cancel option available")
           ok(js.includes('function aowQueuedOf(') && js.includes('children:!I&&aowQ.length?') && js.includes('H("castle.cancelBuildingQueue",{castleId:l,queueId:q.id})')
-            && js.includes('t.jsx(Bs,{kind:"queue",castleId:l,queueId:q.id') && js.includes('!I&&!aowQ.length&&oe&&') && js.includes('aowQueuedAt(n&&n.buildingQueues).has(N)?t.jsx(zs,{positionId:N})'),
+            && js.includes('t.jsx(Bs,{kind:"queue",castleId:l,queueId:q.id') && js.includes('!I&&!aowQ.length&&oe&&') && js.includes('aowQueuedPlot(n,N)?t.jsx(zs,{positionId:N})'),
             'a queued building\'s window shows it queued with only Speed Up and Cancel (no Upgrade or Demolish), and a queued empty plot opens its building\'s window (patch-queued-building-window.py)'); }
         // Updates that carry a whole state go at most once a second for each city or hero (rules.pushEveryMs, 1.10.2; Fox,
         // Dec 5 2026: "I and a couple other players just started noticing some lag today"): the first at once, the
