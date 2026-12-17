@@ -1020,6 +1020,17 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         const off = Object.entries(share).filter(([k, v]) => v < dx[k] || v > dx[k] * retail * 1.15).map(([k, v]) => `${k} ${v}`);
         ok(won && rounds === 33 && all >= 10040 && all <= 12798 * 1.1 && !off.length,
           `120,000 ballistae on a level 12 Historic City win in dxcalc's 33 rounds losing ${all} (retail 12,798, dxcalc 10,040): its trebuchets kill ${share.trebuchets}, its towers ${share.towers} and its archers ${share.archers} (dxcalc 2,260, 2,349 and 5,431; retail-sized 2,880, 2,990 and 6,920)${off.length ? ' (off: ' + off.join(', ') + ')' : ''}`);
+        // 1.18.5: the player's own runs in the Battle Calculator (Musashi, 1,054 intelligence, leadership 224, War Horn
+        // and Corselet): 9,319 lost at 500 hero attack but 14,368 at 1,010 and 44,662 at 600. The ballistae, done with
+        // the cavalry sooner, had stepped up to where the city's archers (2,340 range behind its walls) could shoot them
+        // and they (2,100) couldn't shoot back, and kept shooting the warriors marching in while the archers fired
+        // every round. Now they step up to the archers shooting them (rules.battle.rangedCloseIn).
+        const calc = atk => srv.game.calcBattle({ attacker: { troops: bal, mt: 10, iw: 10, compass: 10, hbr: 10, archery: 10, medicine: 10, heroAtt: atk, heroInt: 1054, heroLdr: 224, heroLevel: 150, stars: 15, horn: true, corselet: true },
+          defender: { troops: city, forts: walls, walls: 10, mt: 10, iw: 10, compass: 10, hbr: 10, archery: 10, medicine: 10, engineering: 10, heroAtt: 635, heroInt: 335, heroLdr: 9999, stars: 0, vs: 'npc' } }).attackLostTroop.ballista;
+        const byAtk = [500, 600, 700, 800, 900, 1010, 1200, 1500].map(a => [a, calc(a)]), was = C.rules.battle.rangedCloseIn;
+        C.rules.battle.rangedCloseIn = false; const old = [600, 1010].map(calc); C.rules.battle.rangedCloseIn = was;
+        ok(byAtk.every(([, n]) => n <= byAtk[0][1]) && old[0] > byAtk[0][1] * 3 && old[1] > byAtk[0][1] * 1.4,
+          `more hero attack never costs more ballistae on the level 12 Historic City (the player's hero: ${byAtk.map(([a, n]) => `${a} attack ${n}`).join(', ')}; standing out of the city archers' reach, 600 and 1,010 attack lost ${old.join(' and ')})`);
       }
       // m3.102: Fox's 156,000 pikemen (hero 100/25, leadership 30, 9 stars) on a level 18 Historic City (Oct 30
       // 2026). dxcalc, with 796,264 archers or 79,264: 3 rounds, the pikemen all die but kill 12,779 cataphracts

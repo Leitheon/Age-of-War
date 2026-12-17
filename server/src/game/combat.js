@@ -17,6 +17,8 @@
 //     towerScale) / life, rounded up (players' Age I formula; bonus from rules.counters, e.g. pikemen x1.8
 //     against horsemen; defence counts as at least defenceFloor; however high it is, minDefenceFactor of the
 //     damage gets through).
+//   - Ballistae and catapults that enemy ranged troops can shoot but can't reach step toward them in the moving phase, even with
+//     other enemies in its range (rules.battle.rangedCloseIn), so it can't stand taking volleys it can't answer.
 //   - Transporters stay back while anything else of their side is still fighting (rules.battle.transportersHoldBack;
 //     Fox: farming an NPC 5 or lower with ballistae and transporters costs nothing, as on live, when the
 //     ballistae lose nothing); with nothing else left they move up like the rest.
@@ -162,12 +164,28 @@ class Combat {
           else { const foes = alive('A'); if (foes.length) step(s, foes); }
         }
       };
+      // rangedCloseIn: a ranged stack ('siege': ballistae and catapults only) that enemy ranged troops can shoot but
+      // can't reach steps toward the closest of them (no further than brings it into range), even with other enemies
+      // in its range. Otherwise ballistae
+      // shooting the warriors marching in stood still while a Historic City's archers, out of their reach behind
+      // the walls' range bonus, fired every round (Fox's player, Dec 17 2026: 120,000 ballistae on a level 12 lost
+      // 9,319 at 500 hero attack, 14,368 at 1,010, and 44,662 at 600, wherever their kills had left them standing).
+      const outranger = (s, enemies) => {
+        if (!cfg.rangedCloseIn || !s.ranged || s.tower || !s.speed || (cfg.rangedCloseIn === 'siege' && s.cls !== 'siege')) return null;
+        const d = e => Math.abs(e.x - s.x);
+        return enemies.filter(e => e.ranged && !e.tower && d(e) <= e.range + 1e-9 && d(e) > s.range + 1e-9).sort((a, b) => d(a) - d(b))[0] || null;
+      };
       for (const s of order){
         if (s.count <= 0) continue;
         const enemies = alive(s.who === 'A' ? 'D' : 'A');
         if (!enemies.length) break;
         let target = this.pick(s, enemies);
-        if (mode === 'phases'){ if (!target && !holds(s)) step(s, enemies); continue; }
+        if (mode === 'phases'){
+          const o = holds(s) ? null : outranger(s, enemies);
+          if (o) s.x += Math.sign(o.x - s.x) * Math.min(s.speed, Math.abs(o.x - s.x) - s.range);
+          else if (!target && !holds(s)) step(s, enemies);
+          continue;
+        }
         if (!target){
           if (holds(s)) continue;
           step(s, enemies);

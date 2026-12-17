@@ -435,6 +435,11 @@ const DEFAULTS = {
     // troops (Archery 5 or more; at Archery 4 or less the archers can't reach across the field at the start). Fox's
     // live CC2 test G3 agrees: its archers, ballistae and catapults killed the city's archers (none before).
     rangedOverCounter: true,
+    // Ballistae and catapults that enemy archers (or ballistae, catapults) can shoot but can't reach step toward them,
+    // even with other enemies in their own range, rather than standing out of reach taking their volleys (combat.js).
+    // 'siege': not archers, which live stay put (Fox's CC2 level 14 Historic City battles, Dec 16 2026: archers never
+    // went for the city's archers, and report 15 takes live's 7 rounds only so; with true, 6). true: all ranged.
+    rangedCloseIn: 'siege',
     // Transporters stay back while anything else of their side still fights, so ballistae and transporters farm
     // NPC 1-5 without losses, as on live (Fox, Nov 2026: they walked up to the walls, and the towers killed them
     // while the ballistae lost nothing). With nothing else of their side left they move up like the rest.

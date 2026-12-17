@@ -649,6 +649,14 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Ranged troops close in on archers that out-range them** (1.18.5, Dec 17 2026). A player found his 120,000 ballistae
+  losing more with more hero attack on a level 12 Historic City: 9,319 at 500, 14,368 at 1,010, 44,662 at 600. Having
+  cleared the city's cavalry sooner, the ballistae had stepped up to where its archers (2,340 range behind the walls)
+  could shoot them and they (2,100) couldn't shoot back, then kept shooting the warriors marching in while the archers
+  fired every round. Ballistae and catapults that enemy ranged troops can shoot but can't reach now step toward them,
+  even with other enemies in range (`rules.battle.rangedCloseIn: 'siege'`; archers stay put, as in Fox's live level 14
+  Historic City battles); his hero loses 9,319 from 575 attack up. (A narrow band just
+  above where the ballistae first step forward, 525-550 for him, still lets the warriors reach them once.)
 - **Trebuchets and archer's towers refitted against ballistae** (1.18.4, Dec 17 2026). The same 120,000 ballistae on a
   level 12 Historic City, run through dxcalc with the city's trebuchets, towers and archers each taken out in turn:
   they kill 2,260, 2,349 and 5,431 of its 10,040, about 22% under the retail report's 12,798 all through. Ours killed
