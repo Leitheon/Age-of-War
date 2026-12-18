@@ -649,6 +649,10 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **One-way Time counts the camp** (1.18.8, Dec 18 2026). The march window's One-way Time showed the march alone while
+  Arrival (server) already added the camp time (Fox: "Camp time should also change the one-way time displayed"). It
+  now shows the whole way there, camping or waiting for an "Arrive at" time included, with the march and the wait in
+  its tooltip (`extras/patch-oneway-camp.py`).
 - **March limit shown as the server holds it** (1.18.7, Dec 18 2026). A level 14 Historic City's march window showed a
   March limit of 156,250 at Rally Spot 10, but marching more than 150,000 was refused. The client had its own factor
   by power level, 1.25 a step (1.25, 1.5625, 1.953125, 2.44140625), where the server uses 1.25, 1.5, 2 and 3 (150,000

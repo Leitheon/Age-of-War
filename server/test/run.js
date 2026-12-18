@@ -1836,6 +1836,10 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           }
           h.powerLevel = plWas; h.buildings[5].level = rallyWas;
           const oldServer = shown({ powerlevel: 2 }, 10, false, false);   // (a castle bean without marchFactor: the server's table)
+          // 1.18.8 (Fox, Dec 18 2026: "Camp time should also change the one-way time displayed"): One-way Time is the march
+          // plus the camp (or the wait for an Arrive at time), as Arrival (server) already counted; the split is its tooltip.
+          ok(jsM.includes('children:Nt.ms>0?It((Nt.ms+wm)/1e3):"—"') && jsM.includes('marching + ${It(wm/1e3)}') && jsM.includes('bm=Nt.ms>0&&!(D==="arrive"&&te&&!Kn)?c+Nt.ms+wm:null'),
+            "the march window's One-way Time takes the camp time in, as its Arrival (server) does, with the march and the camp in its tooltip (patch-oneway-camp.py)");
           ok(!off.length && cb.marchFactor === 1.5 && shown(cb, 10, false, false) === 150000 && oldServer === 150000,
             `the march window shows this Historic City's march limit as the server's ${A.troopLimit(h, me).toLocaleString('en-US')} (it showed 156,250), from the castle bean's marchFactor (${cb.marchFactor}), and agrees with the server for every power level, Rally Spot level, War Ensign and Stygandr's Banner${off.length ? ' (off: ' + off.slice(0, 4).join('; ') + ')' : ''}`);
         }
