@@ -649,6 +649,11 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **March limit shown as the server holds it** (1.18.7, Dec 18 2026). A level 14 Historic City's march window showed a
+  March limit of 156,250 at Rally Spot 10, but marching more than 150,000 was refused. The client had its own factor
+  by power level, 1.25 a step (1.25, 1.5625, 1.953125, 2.44140625), where the server uses 1.25, 1.5, 2 and 3 (150,000
+  is right, Fox). The castle bean now carries the city's `marchFactor` (a castle theme's 0.25 included), and the
+  march window works the limit from it exactly as the server does (`extras/patch-march-limit.py`).
 - **Empty plots that couldn't be built on** (1.18.6, Dec 17 2026). A mobile player tapping an empty plot got the
   Building window's "This plot is now empty." with only Close, instead of the build list. The Town and City views
   opened that window whenever the build queue had anything for the plot, but it only shows a queued new building;

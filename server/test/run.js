@@ -1820,6 +1820,25 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         h.buildings[1001].level = 13; const farm13 = G.logic.checkOut(h, me, h.buildings[1001]); h.buildings[1001].level = 14;
         ok(farm14.ok === -57 && rally10.ok === -57 && farm13.ok === 1 && farm13.conditionBean.food === G.logic.condition(h, me, 7, 14).food,
           'in a level 14 Historic City a Farm goes from 13 to 14 but no further, and the Rally Spot stops at 10 (live)');
+        // 1.18.7 (Fox, Dec 18 2026: the march window showed this city's limit as 156,250 where the server sends 150,000):
+        // the castle bean carries marchFactor and the march window works the limit from it as the server does.
+        {
+          const pubM = path.join(__dirname, '..', 'public'), jsM = fs.readFileSync(path.join(pubM, 'assets', fs.readFileSync(path.join(pubM, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
+          const src = jsM.match(/De=Number\(i==null\?void 0:i\.marchFactor\)[^;]*?\*\(z\?10:1\)/)?.[0];
+          const shown = src ? new Function('i', 'n', 'F', 'z', `let De,Le;${src};return Le`) : () => NaN;
+          const cb = G.beans.castle(h, me), off = [], plWas = h.powerLevel, rallyWas = h.buildings[5].level;
+          for (const pl of [0, 1, 2, 3, 4]) for (const L of [1, 5, 10, 12]){
+            h.powerLevel = pl; h.buildings[5].level = L;
+            const b = G.beans.castle(h, me), lim = A.troopLimit(h, me), withE = A.troopLimit(h, me, true);
+            for (const [F, z, want] of [[false, false, lim], [true, false, withE], [false, true, lim * 10], [true, true, withE * 10]]){
+              const got = shown(b, L, F, z); if (got !== want) off.push(`power ${pl} rally ${L}${F ? ' ensign' : ''}${z ? ' banner' : ''}: ${got} for ${want}`);
+            }
+          }
+          h.powerLevel = plWas; h.buildings[5].level = rallyWas;
+          const oldServer = shown({ powerlevel: 2 }, 10, false, false);   // (a castle bean without marchFactor: the server's table)
+          ok(!off.length && cb.marchFactor === 1.5 && shown(cb, 10, false, false) === 150000 && oldServer === 150000,
+            `the march window shows this Historic City's march limit as the server's ${A.troopLimit(h, me).toLocaleString('en-US')} (it showed 156,250), from the castle bean's marchFactor (${cb.marchFactor}), and agrees with the server for every power level, Rally Spot level, War Ensign and Stygandr's Banner${off.length ? ' (off: ' + off.slice(0, 4).join('; ') + ')' : ''}`);
+        }
         // Fox (Nov 24 2026): Poseidon rules Atlantis, and each capital the hero most associated with it
         // (rules.historic.rulers). He leads its defence with the city's own hero numbers and is out of the barbarian
         // cities and the Inn's rumours. "lock them to their city. They cannot be reinforced to another city, and they

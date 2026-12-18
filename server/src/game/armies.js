@@ -33,7 +33,9 @@ const valleyBonus = (t, table) => {
   return out;
 };
 
-// The client's Rally Spot factor by power level (FieldConstants: 0 City, 1 Fort, 2 Town, 3 Village, 4 ordinary).
+// The Rally Spot factor by power level (FieldConstants: 0 City, 1 Fort, 2 Town, 3 Village, 4 ordinary). The client's own
+// table was 1.25 a step (1.25, 1.5625, 1.953125, 2.44140625), so a Town showed 156,250 at Rally Spot 10 where this
+// sends 150,000 (Fox, Dec 18 2026: 150,000 is right); the client now takes marchFactor from the castle bean.
 const POWER_FACTOR = { 0: 3, 1: 2, 2: 1.5, 3: 1.25, 4: 1 };
 
 class ArmyLogic {
@@ -82,9 +84,12 @@ class ArmyLogic {
   // Haunted or Christmas Castle adds 0.25 to that, and a War Ensign 25% on top of everything.
   troopLimit(c, p, ensign = false, now = Date.now()){ return this.troopLimitAt(c, p, this.rallyLevel(c), ensign, now); }
   // (the same for a Rally Spot of level L: the Rally Spot window's next level)
+  // The city's Rally Spot factor: its power level's (POWER_FACTOR), and 0.25 more while a castle theme is on. The
+  // castle bean carries it (marchFactor) so the march window shows the limit the server holds the army to (1.18.7).
+  marchFactor(c, p, now = Date.now()){ return (POWER_FACTOR[c.powerLevel ?? 4] ?? 1) + (p && this.g.items.castleThemeActive(p, now) ? 0.25 : 0); }
   troopLimitAt(c, p, L, ensign = false, now = Date.now()){
     const per = this.g.rules.rallyTroopsPerLevel;
-    const mult = (POWER_FACTOR[c.powerLevel ?? 4] ?? 1) + (this.g.items.castleThemeActive(p, now) ? 0.25 : 0);
+    const mult = this.marchFactor(c, p, now);
     const base = L <= 10 ? L * per * mult : 10 * per * mult + (L - 10) * (this.g.rules.rallyTroopsPerLevelAbove10 ?? 15000);
     return Math.floor(base * (ensign ? 1.25 : 1));
   }
