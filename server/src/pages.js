@@ -2,7 +2,7 @@
 // The sign-in screen's reference pages (DoA's /heroes and /droptable, and our /calculator), from the templates in pages/, with
 // their numbers from this server's own rules and data:
 //   /heroes              Historic Heroes (its list from /heroes.json and /heroes-status.json)
-//   /heroes.json         every historic hero: id, name, leadership, attack, politics, intelligence, bio
+//   /heroes.json         every historic hero: id, name, female, leadership, attack, politics, intelligence, bio
 //   /heroes-status.json  { id: { k, t } }: owned (hired or held), barb (in a barbarian city: its level, not where),
 //                        hc (rules a Historic City), or no rumors
 //   /droptable           rules.battleDrops, as tables, and every amulet's prizes (also at /droptables)
@@ -56,7 +56,7 @@ module.exports = game => {
 
   const heroesJson = () => {
     // (a Historic City's ruler with his ruler's stats, rules.historic.rulerStats)
-    const list = [...game.hh.roster.values()].map(h => { const b = game.hh.baseOf(h); return { id: h.id, name: h.name, leadership: b.ldr || 0, attack: b.atk || 0, politics: b.pol || 0, intelligence: b.int || 0, bio: h.bio || '' }; });
+    const list = [...game.hh.roster.values()].map(h => { const b = game.hh.baseOf(h); return { id: h.id, name: h.name, female: !!h.female, leadership: b.ldr || 0, attack: b.atk || 0, politics: b.pol || 0, intelligence: b.int || 0, bio: h.bio || '' }; });   // (female: the roster's Sex column, for the page's Male / Female toggle)
     return { body: JSON.stringify(list), type: JSON_T };
   };
 

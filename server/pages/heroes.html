@@ -107,6 +107,14 @@
   .sortbtn:hover{color:var(--gold-bright)} .sortbtn.on{background:var(--panel); color:var(--gold-bright); border-color:var(--bronze)}
 
   .count{color:var(--muted); font-size:.85rem; margin-left:auto}
+  /* Male / Female toggle: one bar of three buttons */
+  .showgrp{display:inline-flex; align-items:center; gap:10px}   /* (the label wraps with its buttons) */
+  .toggle{display:inline-flex}
+  .toggle .sortbtn{border-radius:0; margin-left:-1px}
+  .toggle .sortbtn:first-child{border-radius:7px 0 0 7px; margin-left:0}
+  .toggle .sortbtn:last-child{border-radius:0 7px 7px 0}
+  .toggle .sortbtn.on{position:relative; z-index:1}
+  .sortbtn:focus-visible{outline:2px solid var(--gold); outline-offset:1px}
 
 
   /* hero grid */
@@ -210,6 +218,15 @@
 
       <input class="search" id="search" type="search" placeholder="Search a hero by name or ID…" autocomplete="off">
 
+      <span class="showgrp">
+        <span class="sortlbl" id="showlbl">Show</span>
+        <span class="toggle" role="group" aria-labelledby="showlbl">
+          <button class="sortbtn on" data-sex="all" aria-pressed="true">All</button>
+          <button class="sortbtn" data-sex="m" aria-pressed="false">Male</button>
+          <button class="sortbtn" data-sex="f" aria-pressed="false">Female</button>
+        </span>
+      </span>
+
       <span class="sortlbl">Sort</span>
 
       <button class="sortbtn on" data-sort="name">Name</button>
@@ -247,9 +264,9 @@
 
   var grid = document.getElementById('hgrid'), search = document.getElementById('search'), count = document.getElementById('count');
 
-  var sortBtns = document.querySelectorAll('.sortbtn');
+  var sortBtns = document.querySelectorAll('.sortbtn[data-sort]'), sexBtns = document.querySelectorAll('.sortbtn[data-sex]');
 
-  var heroes = [], sortKey = 'name', statusById = {};
+  var heroes = [], sortKey = 'name', sex = 'all', statusById = {};
 
   function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
 
@@ -289,18 +306,26 @@
 
     // (a number, or #number, finds the hero with that ID)
     var qid = /^#?\d+$/.test(q) ? q.replace('#', '') : null;
-    var list = heroes.filter(function(h){ return !q || h.name.toLowerCase().indexOf(q) !== -1 || (qid !== null && String(h.id) === qid); });
+    // (All, or only the male or the female heroes)
+    var pool = sex === 'all' ? heroes : heroes.filter(function(h){ return !!h.female === (sex === 'f'); });
+    var list = pool.filter(function(h){ return !q || h.name.toLowerCase().indexOf(q) !== -1 || (qid !== null && String(h.id) === qid); });
 
     // (Name and ID go up; the stats, highest first)
     list.sort(function(a,b){ return sortKey==='name' ? a.name.localeCompare(b.name) : sortKey==='id' ? a.id-b.id : (b[sortKey]-a[sortKey]) || a.name.localeCompare(b.name); });
 
-    count.textContent = list.length + ' of ' + heroes.length + ' heroes';
+    var kind = sex === 'f' ? 'female ' : sex === 'm' ? 'male ' : '';
+    count.textContent = list.length + ' of ' + pool.length + ' ' + kind + 'heroes';
 
-    grid.innerHTML = list.length ? list.map(card).join('') : '<p class="loading">No hero matches “'+esc(q)+'”.</p>';
+    grid.innerHTML = list.length ? list.map(card).join('') : '<p class="loading">'+(q ? 'No '+kind+'hero matches “'+esc(q)+'”.' : 'No '+kind+'heroes.')+'</p>';
 
   }
 
   search.addEventListener('input', render);
+
+  sexBtns.forEach(function(b){ b.addEventListener('click', function(){
+    sexBtns.forEach(function(x){ x.classList.remove('on'); x.setAttribute('aria-pressed', 'false'); });
+    b.classList.add('on'); b.setAttribute('aria-pressed', 'true'); sex = b.dataset.sex; render();
+  }); });
 
   sortBtns.forEach(function(b){ b.addEventListener('click', function(){
 

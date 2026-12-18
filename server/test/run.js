@@ -1890,6 +1890,13 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
             && JSON.parse(json).find(h => h.name === 'Julius Caesar').attack === 151 && JSON.parse(json).find(h => h.name === 'Julius Caesar').leadership === 201
             && copyKept,
             `Historic City captures are announced to everyone ("${newsHc.join('" / "')}"); Historic City rulers: Poseidon in Atlantis, 16 capitals (Napoleon in Paris) and 128 level 14s, leading with the city's own hero numbers (${base.attack} attack) under their names, out of the barbarian cities; whoever takes Paris from the NPCs gets Napoleon there at level 1 (151 in each stat, leadership 201; Fox, Dec 2 2026), bound to it: no reinforcing ("${send?.[1]}"), no dismissing, never a prisoner; Poseidon 176 in each stat, leadership 226; a lord's own copy of a ruler keeps the sheet's stats; another lord taking Paris gets him as he is (level 50); given up, he rules Paris again, and the next taker gets him at level 1`);
+          // 1.18.9 (Fox, Dec 18 2026: "allow a toggle on the heroes webpage to select male or female heroes"): /heroes.json
+          // says which are female (the roster's Sex column) and /heroes has an All / Male / Female toggle.
+          const all = JSON.parse(json), fem = all.filter(h => h.female === true), page = (await get('/heroes')).body.toString();
+          ok(all.every(h => typeof h.female === 'boolean') && fem.length === [...HH.roster.values()].filter(h => h.female).length && fem.length > 50
+            && fem.some(h => h.name === 'Cleopatra') && !fem.some(h => h.name === 'Julius Caesar')
+            && ['all', 'm', 'f'].every(k => page.includes(`data-sex="${k}"`)) && page.includes("!!h.female === (sex === 'f')"),
+            `/heroes has an All / Male / Female toggle, from /heroes.json's female (${fem.length} of ${all.length} heroes, Cleopatra among them)`);
         }
         // Fox (Oct 29 2026): taking a level 8 NPC city didn't finish the Queen's "Conquer a level 8 NPC city".
         const qs = G.quests.state(me), rec = qs.max.npcCity, q8 = G.quests.check(me, city, { kind: 'npcCity', level: 8 }, Date.now());

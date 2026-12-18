@@ -649,6 +649,9 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Male / Female toggle on /heroes** (1.18.9, Dec 18 2026). The Historic Heroes page has an All / Male / Female toggle
+  beside its sort buttons (it works with the search and the sorting, and its count says "female heroes" and so on);
+  `/heroes.json` now gives each hero's `female`, from the roster's Sex column.
 - **One-way Time counts the camp** (1.18.8, Dec 18 2026). The march window's One-way Time showed the march alone while
   Arrival (server) already added the camp time (Fox: "Camp time should also change the one-way time displayed"). It
   now shows the whole way there, camping or waiting for an "Arrive at" time included, with the march and the wait in
