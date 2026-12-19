@@ -3064,6 +3064,32 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       city.powerLevel = 3; G.rules.policies.range[14] = r14; city.policies = null;
       ok(same.ok < 0 && higher.ok < 0 && /below your Historic City's level \(12\); that is a level 12/.test(same.errorMsg) && /level 14 Historic City/.test(higher.errorMsg) && lower.ok === 1,
         `policies only go down: a level 12 can't use them on another 12 or a 14, a 14 can on a 12 (${same.errorMsg})`);
+      // 1.18.10 (Fox, Dec 19 2026: a 14 against an NPC 12, a 16 against an NPC 14 and so on get Tax Imposition, Pop.
+      // Redeployment and Food Levy): an unclaimed Historic City below the issuing city takes those three, not Draft or
+      // Disarmament, nor any from a city of its level or lower; the Policies window offers just those three there.
+      {
+        const hcOf = L => { for (let id = 0; id < world.SIZE * world.SIZE; id++){ const h = world.historicAt(id); if (h && h.level === L) return id; } };
+        const npc12 = hcOf(12), npc14 = hcOf(14), r14 = G.rules.policies.range[14], r12 = G.rules.policies.range[12];
+        G.rules.policies.range[14] = 400; G.rules.policies.range[12] = 400;
+        city.powerLevel = 2; city.policies = null;
+        const tax = await c.call('capital.levyTaxes', { castleId: castle.id, targetFieldId: npc12 });
+        const food = await c.call('capital.levyFood', { castleId: castle.id, targetFieldId: npc12 });
+        const pop = await c.call('capital.levyPopulation', { castleId: castle.id, targetFieldId: npc12 });
+        const draft = await c.call('capital.levyArmy', { castleId: castle.id, targetFieldId: npc12 });
+        const disarm = await c.call('capital.reduceArmaments', { castleId: castle.id, targetFieldId: npc12 });
+        const level14 = await c.call('capital.levyTaxes', { castleId: castle.id, targetFieldId: npc14 });
+        city.powerLevel = 3; city.policies = null;
+        const from12 = await c.call('capital.levyTaxes', { castleId: castle.id, targetFieldId: npc12 });
+        G.rules.policies.range[14] = r14; G.rules.policies.range[12] = r12; city.policies = null;
+        const bean = G.mapBean({ player: G.db.players[city.playerId] }, world.tileAt(srv.store, npc12));
+        const pubP = path.join(__dirname, '..', 'public'), jsP = fs.readFileSync(path.join(pubP, 'assets', fs.readFileSync(path.join(pubP, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
+        ok(tax.ok === 1 && food.ok === 1 && pop.ok === 1 && draft.ok < 0 && /Draft can't be used on a Historic City/.test(draft.errorMsg) && disarm.ok < 0
+          && level14.ok < 0 && /level 14 Historic City/.test(level14.errorMsg) && from12.ok < 0 && /that is a level 12/.test(from12.errorMsg)
+          && bean.npc === true && Number(bean.powerLevel) === 3
+          && jsP.includes('gt=!!Le&&(P?!$||Bi(F)<Bi(Le.powerlevel):fw(') && jsP.includes('H("field.getOtherFieldInfo",{castleId:e,fieldId:Y*ut+X})')
+          && jsP.includes('(aowNpcHC?gw.filter(I=>I.key!=="army"&&I.key!=="reduce"):gw)') && jsP.includes('aowAbove=aowTLv>0&&c>0&&aowTLv>=c'),
+          `a level 14 Historic City can tax (${tax.amount} gold), levy and redeploy an unclaimed level 12, not draft or disarm it (${draft.errorMsg}), nor touch an unclaimed 14, nor a 12 another 12; the Policies window offers only those three on an unclaimed Historic City below it (patch-hc-policies.py)`);
+      }
       { // Fox's tester Nap (Nov 26 2026): a city takes one policy every 24 hours, whoever issues it; the next day it can take another.
         G.rules.policies.targetHours = 24; city.policies = null; delete G.db.policyTargets; const T0 = Date.now(), Pn = G.policies || P;
         // (the city's last policy is moved back in time, not the clock forward: the cities would settle a day ahead)

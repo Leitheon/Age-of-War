@@ -649,6 +649,13 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Policies on an unclaimed Historic City** (1.18.10, Dec 19 2026). A Historic City using policies on an unclaimed one
+  below it (a 14 on an NPC 12, a 16 on an NPC 14, and so on) gets Tax Imposition, Population Redeployment and Food
+  Levy, as on live (Fox). The server already allowed just those; the Policies window listed all five whatever the
+  target, and the map showed its Policies button on unclaimed Historic Cities of the lord's own level or higher. The
+  window now looks up its target as the coordinates change: an unclaimed Historic City gets those three, with a line
+  saying why, and one at or above the issuing city's level is refused before anything is pressed. The map shows
+  Policies there only to a Historic City above it (`extras/patch-hc-policies.py`).
 - **Male / Female toggle on /heroes** (1.18.9, Dec 18 2026). The Historic Heroes page has an All / Male / Female toggle
   beside its sort buttons (it works with the search and the sorting, and its count says "female heroes" and so on);
   `/heroes.json` now gives each hero's `female`, from the roster's Sex column.
