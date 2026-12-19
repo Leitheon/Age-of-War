@@ -270,6 +270,13 @@ class Game {
           this.log.info(`${p.name}: ${off.length} mayor${off.length === 1 ? '' : 's'} outside the capital stepped down (1.9.0)`);
         }
         if (!p.capitalNotice){ p.capitalNotice = 1; this.store.touch?.(); } }
+      // 1.19.0: each city but the capital has a Defender post (rules.cityDefenders); lords with other cities are told once.
+      if (this.rules.cityDefenders !== false && !p.defenderNotice){
+        const cap = this.capitalOf(p), others = this.castlesOf(p).filter(c => c !== cap);
+        if (others.length) this.reports?.add(p, { type: REPORT_TYPE.OTHER, title: 'Choose a Defender for each city',
+          content: `Each of your cities other than your capital now has a Defender post, in its Feasting Hall (open a hero and press Make Defender, or use the Defender card). The hero you appoint leads that city's defence; a city without a Defender fights with no hero, so its troops get no hero bonuses. Your capital, ${cap?.name || ''}, is still defended by its strongest hero at home. Cities without a Defender now: ${others.map(c => c.name).join(', ')}.` });
+        p.defenderNotice = 1; this.store.touch?.();
+      }
       // (items taken out of the game, rules.retiredItems: Bernini's Hammer, 1.8.11)
       for (const id of this.rules.retiredItems || []) if (id in p.items){ this.log.info(`${p.name}: ${p.items[id]} ${this.items.name(id)} removed (retired)`); delete p.items[id]; this.store.touch?.(); }
       this.research.all(p);   // (p.researches; an older save's p.research moves into it)
@@ -356,7 +363,9 @@ class Game {
     const cap = this.capitalOf(p), out = [];
     for (const c of this.castlesOf(p)) for (const h of this.heroes.list(c)){
       if (h.status !== HERO_STATUS.CHIEF) continue;
-      if (c !== cap){ h.status = HERO_STATUS.FREE; delete h.post; out.push([c, h]); }
+      // (1.19.0: another city keeps its Defender; a city that becomes the capital loses its own)
+      if (c !== cap){ if (h.post === 'defender') continue; h.status = HERO_STATUS.FREE; delete h.post; out.push([c, h]); }
+      else if (h.post === 'defender'){ h.status = HERO_STATUS.FREE; delete h.post; out.push([c, h]); }
       else if (!POSTS[h.post] && !this.heroes.list(c).some(x => x !== h && x.status === HERO_STATUS.CHIEF && x.post === 'mayor')) h.post = 'mayor';
       else if (!POSTS[h.post]){ h.status = HERO_STATUS.FREE; out.push([c, h]); }
     }
@@ -370,8 +379,11 @@ class Game {
       const h = cap && this.heroes.official(cap, k), v = h ? Math.floor(this.heroes.effective(h, P.stat)) : 0;
       posts[k] = h ? { heroId: h.id, name: h.name, level: h.level, value: v, effects: this.heroes.postEffects(k, v) } : null;
     }
+    // (1.19.0: another city's Defender, who leads its defence; null when it has none)
+    const d = cap && cap !== c ? this.heroes.cityDefender(c) : null, eff = k => Math.floor(this.heroes.effective(d, k));
     return { capitalId: cap?.id || 0, capitalName: cap?.name || '', isCapital: !!cap && cap === c, posts,
-      roles: Object.entries(POSTS).map(([k, P]) => ({ post: k, name: P.name, stat: P.label })) };
+      roles: Object.entries(POSTS).map(([k, P]) => ({ post: k, name: P.name, stat: P.label })),
+      ...(cap && cap !== c ? { defender: d ? { heroId: d.id, name: d.name, level: d.level, attack: eff('atk'), intelligence: eff('int') } : null } : {}) };
   }
   playerOf(c){ return this.db.players[c.playerId]; }
   castleFor(conn, id){

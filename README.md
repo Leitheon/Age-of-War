@@ -649,6 +649,15 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **A Defender for each city** (1.19.0, Dec 19 2026). Fox: "Let's have the other cities use the old mayor slot as the
+  defender slot. So players will have to select a defender for each city." Each city other than the capital has one
+  post, its Defender: the hero there leads its defence (attacks, colonies' suppression battles, and what a scout sees),
+  and a city without one fights with no hero, an ally's stationed hero no longer stepping in
+  (`rules.cityDefenders`; false: every city as the capital). The capital's defence stays with its strongest hero at
+  home. A Defender stays home while he holds the post, as officials do; a city that becomes the capital loses its
+  Defender. The Feasting Hall shows a Defender card beside the capital's officials (Appoint / Change / Remove, with the
+  hero picker), a hero there has Make Defender, and a Defender's tag is green; the Flash client's promote and
+  discharge use the post too. Lords with other cities get a report once (`extras/patch-city-defender.py`).
 - **Policies on an unclaimed Historic City** (1.18.10, Dec 19 2026). A Historic City using policies on an unclaimed one
   below it (a 14 on an NPC 12, a 16 on an NPC 14, and so on) gets Tax Imposition, Population Redeployment and Food
   Levy, as on live (Fox). The server already allowed just those; the Policies window listed all five whatever the

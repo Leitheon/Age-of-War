@@ -5051,6 +5051,38 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         qc.heroes = G.heroes.list(qc).filter(h => h !== strong && h !== weak);
         ok(leadStrong === strong && leadWeak === homeBest, 'the defence is led by the hero with the highest total stats: an ally\'s stationed hero only when he beats every hero at home');
       }
+      // 1.19.0 (Fox, Dec 19 2026: "Let's have the other cities use the old mayor slot as the defender slot. So players
+      // will have to select a defender for each city"): another city is led by its Defender or by no hero; the capital
+      // as before (above). The post is the old mayor's: one hero, at home, who can't march out while he holds it.
+      {
+        const H = G.heroes, HS = require('../src/game/heroes').HERO_STATUS;
+        const dl = G.createPlayer({ name: 'Wardlord' }, { userName: 'Wardlord' }), capW = G.castlesOf(dl)[0], twoW = G.createCastle(dl, { name: 'Wardpost' });
+        const mk = (c, n) => { const h = { id: G.store.id(), name: 'Ward' + n, level: 10, face: 1, status: HS.FREE, base: { pol: n, atk: n, int: n }, added: { pol: 0, atk: 0, int: 0 }, equip: {}, loyalty: 100, points: 0, exp: 0 }; H.list(c).push(h); return h; };
+        const capHero = mk(capW, 50), weak = mk(twoW, 10), strong = mk(twoW, 90), ally = { id: G.store.id(), name: 'WardAlly', level: 50, face: 1, status: HS.SENT, base: { pol: 999, atk: 999, int: 999 }, added: { pol: 0, atk: 0, int: 0 }, equip: {} };
+        H.list(capW).push(ally);
+        const guests = [{ castleId: capW.id, heroId: ally.id }];
+        const none = A.defender(twoW, guests), capLed = A.defender(capW, []);
+        const atCap = H.appoint(capW, capHero.id, 'defender');
+        const made = H.appoint(twoW, weak.id, 'defender'), led = A.defender(twoW, guests), scout = A.cityPlace(twoW, dl).hero?.name;
+        const bean = G.officialsBean(dl, twoW), capBean = G.officialsBean(dl, capW);
+        const moved = H.promote(twoW, strong.id), ledNow = A.defender(twoW), weakFree = weak.status === HS.FREE && !weak.post;
+        const postName = H.postName(strong), stays = strong.status === HS.CHIEF;   // (armies.send refuses a hero holding a post: "is your Defender")
+        const off = H.discharge(twoW), after = A.defender(twoW);
+        H.appoint(twoW, strong.id, 'defender');
+        // The city becomes the capital (the top of the city list): its Defender steps down; the old capital has none.
+        dl.cityOrder = `${twoW.id},${capW.id}`; const down = G.syncOfficials(dl, false); const capNow = A.defender(twoW, []);
+        dl.cityOrder = `${capW.id},${twoW.id}`; G.syncOfficials(dl, false);
+        // Lords with other cities are told once.
+        delete dl.defenderNotice; const seq0 = (dl.reports || []).length; G.migrate();
+        const told = (dl.reports || []).slice(seq0).filter(r => /Choose a Defender for each city/.test(r.title)).length, once = (G.migrate(), (dl.reports || []).slice(seq0).filter(r => /Choose a Defender/.test(r.title)).length);
+        ok(none === null && capLed === capHero && Array.isArray(atCap) && /is your capital/.test(atCap[1]) && made.changed?.includes(weak) && led === weak && scout === weak.name
+          && bean.defender?.name === weak.name && bean.defender.attack === Math.floor(H.effective(weak, 'atk')) && !('defender' in capBean)
+          && moved.changed?.includes(strong) && ledNow === strong && weakFree && postName === 'Defender' && stays && off.changed?.includes(strong) && after === null
+          && down.some(([c, h]) => c === twoW && h === strong) && strong.status === HS.FREE && capNow === strong
+          && told === 1 && once === 1,
+          `a city other than the capital is defended by its Defender (${weak.name}, then ${strong.name} through the old mayor's promote), or by no hero, not even a stronger ally's; the capital keeps its strongest hero (${capLed?.name}); a scout sees the Defender; the post steps down when its city becomes the capital; lords are told once`);
+        G.abandonCastle(dl, twoW);
+      }
       // The host sends them home from the Embassy.
       const seqQ2 = q.reportSeq || 0, wasHere = ga.direction === 3;
       const sentBack = wasHere ? await c.call('army.callBackArmy', { castleId: castle.id, armyId: ga.id }) : { ok: 1 };

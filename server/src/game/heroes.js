@@ -7,6 +7,8 @@ const STATUS = { FREE: 0, CHIEF: 1, GUARD: 2, SENT: 3, SEIZED: 4, BACK: 5 };
 // The capital's officials (Fox, Dec 5 2026: "Designate 1 city as the "capital" and house those 3 heroes there, set
 // them, and they buff the whole account"): the post, its name and the attribute that counts.
 const POSTS = { mayor: { name: 'Mayor', stat: 'pol', label: 'Politics' }, general: { name: 'General', stat: 'atk', label: 'Attack' }, scientist: { name: 'Scientist', stat: 'int', label: 'Intelligence' } };
+// 1.19.0: every other city's one post, the old mayor's (rules.cityDefenders): its Defender leads its defence.
+const DEFENDER = 'defender';
 
 // Ordinary heroes have a single name and one of the client's generic portraits (the same ones lords pick
 // from). Two-part names and the numbered images/icon/hero/N.png portraits belong to historic heroes.
@@ -39,8 +41,10 @@ class HeroLogic {
   // The capital system: a lord's officials serve from his capital (capitalOf, set by Game: the top city of his city
   // list) and their bonuses count in all his cities. Each holds one post and stays home (status CHIEF). An official
   // from before posts (a city's mayor) is its Mayor.
-  postOf(h){ return h && h.status === STATUS.CHIEF ? (POSTS[h.post] ? h.post : 'mayor') : null; }
-  postName(h){ return POSTS[this.postOf(h)]?.name || ''; }
+  postOf(h){ return h && h.status === STATUS.CHIEF ? (POSTS[h.post] || h.post === DEFENDER ? h.post : 'mayor') : null; }
+  postName(h){ const k = this.postOf(h); return k === DEFENDER ? 'Defender' : POSTS[k]?.name || ''; }
+  // A city's Defender (1.19.0): the hero holding the post there, or null.
+  cityDefender(c){ return c ? this.list(c).find(h => h.status === STATUS.CHIEF && h.post === DEFENDER) || null : null; }
   capital(c){ return (this.capitalOf && c && this.capitalOf(c)) || c; }
   official(c, post){ const cap = c && this.capital(c); return cap ? this.list(cap).find(h => this.postOf(h) === post) || null : null; }
   chief(c){ return this.official(c, 'mayor'); }
@@ -289,6 +293,7 @@ class HeroLogic {
   // Appoint hero id, at home in the capital c, to post: whoever held it steps down, and a hero moving from another
   // post leaves that one empty.
   appoint(c, id, post){
+    if (post === DEFENDER) return this.appointDefender(c, id);
     if (!POSTS[post]) return [-1, 'There is no such post.'];
     const cap = this.capital(c);
     if (cap !== c) return [-1, `Officials serve from your capital, ${cap?.name || 'the top city in your city list'}. Appoint them in its Feasting Hall.`];
@@ -301,11 +306,25 @@ class HeroLogic {
     h.status = STATUS.CHIEF; h.post = post; changed.push(h);
     return { changed };
   }
-  promote(c, id){ return this.appoint(c, id, 'mayor'); }   // (hero.promoteToChief, the Flash client's: the Mayor)
-  // A hero of city c leaves his post (no hero named: c's Mayor).
+  // Make hero id, at home in city c (not the capital), its Defender; whoever held the post steps down (1.19.0).
+  appointDefender(c, id){
+    if (this.capital(c) === c) return [-1, `${c.name} is your capital: its strongest hero at home leads its defence. Defenders are for your other cities.`];
+    const h = this.find(c, id); if (!h) return [-1, 'No such hero.'];
+    if (h.status === STATUS.SEIZED) return [-1, `${h.name} is a captive.`];
+    if (h.status !== STATUS.FREE && h.status !== STATUS.CHIEF) return [-1, `${h.name} is away. Only a hero at home in ${c.name} can be its Defender.`];
+    if (this.postOf(h) === DEFENDER) return { changed: [] };
+    const old = this.cityDefender(c), changed = [];
+    if (old){ old.status = STATUS.FREE; delete old.post; changed.push(old); }
+    h.status = STATUS.CHIEF; h.post = DEFENDER; changed.push(h);
+    return { changed };
+  }
+  // hero.promoteToChief (the Flash client's): the capital's Mayor, another city's Defender (the old mayor's slot).
+  promote(c, id){ return this.appoint(c, id, this.capital(c) === c ? 'mayor' : DEFENDER); }
+  // A hero of city c leaves his post (no hero named: the capital's Mayor, another city's Defender).
   discharge(c, id){
-    const h = id != null ? this.find(c, id) : this.list(c).find(x => this.postOf(x) === 'mayor');
-    if (!h || !this.postOf(h)) return [-1, id != null ? 'That hero holds no post.' : 'This city has no mayor.'];
+    const own = this.capital(c) === c ? 'mayor' : DEFENDER;
+    const h = id != null ? this.find(c, id) : this.list(c).find(x => this.postOf(x) === own);
+    if (!h || !this.postOf(h)) return [-1, id != null ? 'That hero holds no post.' : own === DEFENDER ? 'This city has no Defender.' : 'This city has no mayor.'];
     h.status = STATUS.FREE; delete h.post;
     return { changed: [h] };
   }

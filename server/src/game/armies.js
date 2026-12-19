@@ -363,11 +363,15 @@ class ArmyLogic {
       g.store.touch();
     }
   }
-  // The hero who leads a city's defence (Fox: live, in attacks and suppression fights alike): the one with the
-  // highest total of politics, attack and intelligence (gear and item buffs included) among the city's heroes at
-  // home and the heroes of allied armies stationed there; on a tie the mayor.
+  // The hero who leads a city's defence (in attacks and suppression fights alike, and whom a scout finds there). A city
+  // other than its lord's capital: the hero he made its Defender, or none (rules.cityDefenders, 1.19.0: Fox, Dec 19
+  // 2026, "players will have to select a defender for each city"). The capital (and every city with cityDefenders
+  // off), as live (Fox): the one with the highest total of politics, attack and intelligence (gear and item buffs
+  // included) among the city's heroes at home and the heroes of allied armies stationed there; on a tie an official.
   defender(dc, guests = this.guests(dc), now = this.g.now()){
-    const H = this.g.heroes, home = H.list(dc).filter(h => [HERO_STATUS.CHIEF, HERO_STATUS.FREE, HERO_STATUS.GUARD].includes(h.status))
+    const H = this.g.heroes;
+    if (this.g.rules.cityDefenders !== false && H.capital(dc) !== dc) return H.cityDefender(dc);
+    const home = H.list(dc).filter(h => [HERO_STATUS.CHIEF, HERO_STATUS.FREE, HERO_STATUS.GUARD].includes(h.status))
       .sort((x, y) => (y.status === HERO_STATUS.CHIEF) - (x.status === HERO_STATUS.CHIEF));
     const allied = guests.map(a => { const gc = this.db.castles[a.castleId]; return gc && a.heroId ? H.find(gc, a.heroId) : null; }).filter(Boolean);
     let best = null, top = -Infinity;

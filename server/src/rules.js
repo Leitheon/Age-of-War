@@ -316,6 +316,11 @@ const DEFAULTS = {
   heroAwardLoyalty: 5,
   // What attributes do, in % per point. UNVERIFIED but in line with how Evony described them.
   mayorProductionPerPolitics: 1,   // the capital's Mayor raises resource production in every city
+  // 1.19.0 (Fox, Dec 19 2026: "Let's have the other cities use the old mayor slot as the defender slot. So players will
+  // have to select a defender for each city"): a city other than the capital is defended under the hero its lord made
+  // its Defender (its Feasting Hall), or under none. The capital's defence stays with its strongest hero at home (allied
+  // heroes stationed there included). false: every city as the capital (armies.defender).
+  cityDefenders: true,
   // Building, research and training speed: each whole point of the mayor's politics, intelligence or attack takes
   // this share off what is left (live for building: Fox's captures; training: the guide's 0.87 a hundred points).
   mayorStepPerPoint: 0.9986,

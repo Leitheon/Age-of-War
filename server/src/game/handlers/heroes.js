@@ -86,7 +86,8 @@ module.exports = (game, H) => {
   H['hero.dischargeChief'] = officialAct((c, d) => heroes.discharge(c, d.heroId));
   H['hero.setOfficial'] = officialAct((c, d) => heroes.appoint(c, d.heroId, String(d.post || '')));
   H['hero.removeOfficial'] = officialAct((c, d) => {
-    const h = heroes.capital(c) === c ? heroes.official(c, String(d.post || '')) : null;
+    const post = String(d.post || '');
+    const h = post === 'defender' ? heroes.cityDefender(c) : heroes.capital(c) === c ? heroes.official(c, post) : null;   // (1.19.0: a city's Defender)
     return h ? heroes.discharge(c, h.id) : [-1, 'No one holds that post in this city.'];
   });
   H['hero.getOfficials'] = (conn, d, cmd) => { const c = game.castleOr(conn, cmd, d.castleId); if (c) game.reply(conn, cmd, game.officialsBean(conn.player, c)); };
