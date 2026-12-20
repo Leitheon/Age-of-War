@@ -32,6 +32,13 @@ module.exports = (game, H) => {
   };
   H['hero.hireHero'] = (conn, d, cmd) => {
     const c = game.castleOr(conn, cmd, d.castleId); if (!c) return;
+    // (1.19.3: a historic hero left in a city's Inn from old saves, innHistoric, whom a lord holds or a Historic City
+    // keeps, has left it: hiring him made a second copy and moved the record to the hirer)
+    const old = (c.innHistoric || []).find(o => o.name === d.heroName && o.historic);
+    if (old && !(c.inn?.offers || []).some(o => o.name === d.heroName)){
+      const st = game.hh.state(old.historic)?.status;
+      if (st && st !== 'free'){ c.innHistoric = c.innHistoric.filter(o => o !== old); game.store.touch(); return game.fail(conn, cmd, -1, `${old.name} has already left the Inn.`); }
+    }
     const r = heroes.hire(c, d.heroName, () => game.store.id(), pool());
     if (Array.isArray(r)) return game.fail(conn, cmd, r[0], r[1]);
     game.store.touch();
@@ -77,7 +84,8 @@ module.exports = (game, H) => {
   }, true);
   // A released historic hero goes back to an NPC city somewhere else; another lord's hero goes home (captives.js).
   H['hero.releaseHero'] = heroAct((c, d) => { const r = heroes.release(c, d.heroId); return Array.isArray(r) ? r : { ...r, deleted: true }; },
-    (c, p, r) => { if (r.hero.capturedFrom) game.captives.releaseHome(r.hero); else if (r.hero.historic) game.hh.release(r.hero.historic); }, true);
+    // (1.19.3: another lord's historic hero who can't go home, his city gone or full, goes back to the world)
+    (c, p, r) => { if (r.hero.capturedFrom && game.captives.releaseHome(r.hero)) return; if (r.hero.historic && r.hero.bound == null) game.hh.release(r.hero.historic); }, true);
   // The capital's officials (game.capitalOf): their bonuses count in every city, so all the lord's cities are settled
   // first (what was produced so far at the old rates) and their resources sent after.
   const settleAll = p => { const now = game.now(); for (const x of game.castlesOf(p)) game.logic.settle(x, p, now); };

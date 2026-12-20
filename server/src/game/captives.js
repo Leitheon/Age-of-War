@@ -29,6 +29,7 @@ class Captives {
     Object.assign(h, { status: HERO_STATUS.SEIZED, loyaltyBefore: h.loyalty ?? this.start(), loyaltyAfter: this.start(), loyalty: 0, seizedAt: now,
       capturedFrom: { playerId: owner.id, castleId: from.id, at: now } });
     owner.lostHeroes = [...(owner.lostHeroes || []).filter(e => now - e.at < DAY && e.id !== h.id), { id: h.id, at: now, by: to.playerId }];
+    g.hh?.track(h, to);   // (1.19.3: a historic hero is recorded with his captor)
     if (from !== to){ g.pushHero(from, h, 1); g.pushHero(to, h, 0); }
     g.store.touch();
     return h;
@@ -59,6 +60,7 @@ class Captives {
     Object.assign(h, { status: HERO_STATUS.FREE, loyalty: h.loyaltyBefore ?? this.start() });
     for (const k of ['seizedAt', 'loyaltyAfter', 'loyaltyBefore', 'capturedFrom']) delete h[k];
     p.lostHeroes = (p.lostHeroes || []).filter(x => x !== e);
+    g.hh?.track(h, c);   // (1.19.3: back with his lord, on the record too)
     if (from !== c){
       g.pushHero(from, h, 1);
       const cp = this.db.players[from.playerId];
@@ -77,6 +79,7 @@ class Captives {
     Object.assign(h, { status: HERO_STATUS.FREE, loyalty: h.loyaltyBefore ?? this.start() });
     for (const k of ['seizedAt', 'loyaltyAfter', 'loyaltyBefore', 'capturedFrom']) delete h[k];
     g.heroes.list(home).push(h);
+    g.hh?.track(h, home);
     owner.lostHeroes = (owner.lostHeroes || []).filter(x => x.id !== h.id);
     g.pushHero(home, h, 0);
     g.reports.add(owner, { type: REPORT_TYPE.OTHER, title: `${h.name} was released`, content: `${h.name} was released and has come back to ${home.name}.` });

@@ -29,7 +29,8 @@ module.exports = (game, H) => {
     if (!text) return game.fail(conn, cmd, -1, 'Type part of a hero\'s name to search for.');
     const found = hh.search(conn.player, text);
     if (!found.length) return game.fail(conn, cmd, -1, `Nobody at the Inn has heard of a hero called "${text}". The search was free.`);
-    if (!goldOr(conn, cmd, c, hh.rules.searchGold, 'A hero search')) return;
+    // (1.19.3: only heroes the Inn can point to cost the search's gold; ones serving lords are found for free)
+    if (found.some(b => hh.innPlace(b.npcid)) && !goldOr(conn, cmd, c, hh.rules.searchGold, 'A hero search')) return;
     game.reply(conn, cmd, { simpleNpcHeros: found, npcHeros: [] });
     game.store.touch();
   };

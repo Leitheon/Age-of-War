@@ -190,6 +190,7 @@ class HistoricHeroLogic {
     this.retireRulers();
     this.seatRulers();
     this.placeRulers();
+    this.reconcile();
     let placed = 0;
     for (const h of this.roster.values()){
       const s = this.db.hh[h.id];
@@ -436,9 +437,10 @@ class HistoricHeroLogic {
     return null;
   }
   simpleBean(h, p){
-    const at = this.innPlace(h.id), known = p.hhKnown?.[h.id];
+    const at = this.innPlace(h.id), known = p.hhKnown?.[h.id], by = !at && this.holder(h.id);
     let where;
-    if (!at) where = `Nobody knows where ${h.name} is right now.`;
+    if (by) where = by.bound ? `${h.name} rules ${by.city} for ${by.lord}.` : by.seized ? `${h.name} is held captive by ${by.lord}.` : `${h.name} serves ${by.lord}.`;
+    else if (!at) where = `Nobody knows where ${h.name} is right now.`;
     else if (at.ruler){
       const w = this.where(at.fieldId), hc = world.historicAt(at.fieldId);
       where = known ? `According to the innkeeper, ${h.name} rules ${hc.name}, the level ${hc.level} Historic City at (${w.x},${w.y}) in ${this.titleCase(w.zone)}.`
@@ -464,14 +466,15 @@ class HistoricHeroLogic {
   }
   search(p, text){
     const f = fold(text);
-    return [...this.roster.values()].filter(h => fold(h.name).includes(f) && this.innPlace(h.id)).slice(0, 30).map(h => this.simpleBean(h, p));
+    // (1.19.3: a hero a lord holds is found too, saying whose he is, as /heroes does; the Inn can't point to him)
+    return [...this.roster.values()].filter(h => fold(h.name).includes(f) && (this.innPlace(h.id) || this.holder(h.id))).slice(0, 30).map(h => this.simpleBean(h, p));
   }
   // "Enquire Details": the exact location, the hero's portrait and a report. A Historic City's ruler: where he rules,
   // and no portrait (taking his city from the NPCs brings him, bound to it: joinRuler; ruler: true).
   details(p, id){
     const h = this.roster.get(id), at = h && this.innPlace(id);
     if (!h) return [-1, 'Nobody has heard of that hero.'];
-    if (!at) return [-1, `${h.name} can't be found right now.`];
+    if (!at){ const by = this.holder(id); return [-1, by ? `${h.name} ${by.bound ? `rules ${by.city} for` : by.seized ? 'is held captive by' : 'serves'} ${by.lord}: the innkeeper can't help you find ${h.female ? 'her' : 'him'}.` : `${h.name} can't be found right now.`]; }
     p.hhKnown = p.hhKnown || {}; p.hhKnown[id] = true;
     if (at.ruler) return { bean: this.simpleBean(h, p), item: null, ruler: true, city: world.historicAt(at.fieldId).name };
     const item = this.item(id);
@@ -590,6 +593,55 @@ class HistoricHeroLogic {
     const fromFree = Math.min(hero.points || 0, cut); hero.points = (hero.points || 0) - fromFree; cut -= fromFree;
     if (cut > 0) shrink(a, cut);
     return true;
+  }
+  // 1.19.3: the record follows the hero. A historic hero h now in city c (a lord's: hired, or seized there as a captive)
+  // is recorded there; before, a hero captured by another lord, sent home, or brought back by a Stone of Finding kept
+  // the record of the lord he had left, so /heroes and the Inn named the wrong lord (Fox, Dec 20 2026: Rajaraja the
+  // Great, "Serving roydale" while Napoleon had him). A Historic City's bound ruler keeps his own (placeRulers).
+  track(h, c){
+    if (!h?.historic || h.bound != null || !c || !this.roster.has(Number(h.historic))) return;
+    this.db.hh[h.historic] = { status: h.status === 4 ? 'seized' : 'hired', castleId: c.id, heroId: h.id };   // (4: HERO_STATUS.SEIZED)
+  }
+  // At startup: every historic hero a lord holds is recorded where he is (track), and one recorded as a lord's whom no
+  // lord holds goes back to the world (release). A hero two lords hold (a copy) is logged for the admin, the record
+  // following the higher level one. Returns the number of records fixed.
+  reconcile(){
+    const at = new Map();
+    for (const c of Object.values(this.db.castles || {})) for (const h of c.heroes || []) if (h?.historic && this.roster.has(Number(h.historic))){
+      if (!at.has(Number(h.historic))) at.set(Number(h.historic), []); at.get(Number(h.historic)).push({ c, h });
+    }
+    const lord = c => this.db.players?.[c?.playerId]?.name || 'nobody', log = this.g.log;
+    let n = 0;
+    for (const h of this.roster.values()){
+      const s = this.db.hh[h.id], held = at.get(h.id) || [];
+      if (s?.status === 'ruler' || s?.status === 'bound' || held.some(x => x.h.bound != null)) continue;   // (the rulers: placeRulers)
+      if (!held.length){
+        if (s?.status === 'hired' || s?.status === 'seized'){ log?.info?.(`${h.name}: recorded as ${lord(this.db.castles[s.castleId])}'s, but no lord holds him; he goes back to the world`); this.release(h.id); n++; }
+        continue;
+      }
+      if (held.length > 1) log?.warn?.(`${h.name} (#${h.id}) is held by ${held.length} lords: ${held.map(x => `${lord(x.c)} (${x.c.name}, level ${x.h.level})`).join(', ')}. The record follows the highest level one; the others stay until an admin decides.`);
+      const keep = held.slice().sort((a, b) => (b.h.level || 0) - (a.h.level || 0))[0];
+      const want = { status: keep.h.status === 4 ? 'seized' : 'hired', castleId: keep.c.id, heroId: keep.h.id };
+      if (!s || s.status !== want.status || s.castleId !== want.castleId || s.heroId !== want.heroId){
+        const was = s?.castleId != null ? this.db.castles[s.castleId] : null;
+        if (!was || lord(was) !== lord(keep.c) || s.status !== want.status) log?.info?.(`${h.name}: the record said ${s ? `${s.status}${was ? ` by ${lord(was)}` : ''}` : 'nothing'}; ${lord(keep.c)} holds him (${keep.c.name}), so it says so now`);
+        if (s?.status === 'free' && s.fieldId != null && this.byField.get(s.fieldId) === h.id) this.byField.delete(s.fieldId);
+        this.db.hh[h.id] = want; n++;
+      }
+    }
+    // (and a historic hero left in a city's Inn from old saves whom a lord holds or a Historic City keeps has left it)
+    for (const c of Object.values(this.db.castles || {})) if (c.innHistoric?.length){
+      const keep = c.innHistoric.filter(o => !o.historic || !this.state(o.historic) || this.state(o.historic).status === 'free');
+      if (keep.length !== c.innHistoric.length){ log?.info?.(`${c.name}: ${c.innHistoric.length - keep.length} historic hero${c.innHistoric.length - keep.length > 1 ? 'es' : ''} left its Inn (serving lords or ruling cities)`); c.innHistoric = keep; n++; }
+    }
+    if (n) this.g.store.touch?.();
+    return n;
+  }
+  // Who holds a hero, for the Inn (1.19.3): { lord, seized } or null.
+  holder(id){
+    const s = this.state(id); if (!s || (s.status !== 'hired' && s.status !== 'seized' && s.status !== 'bound')) return null;
+    const c = this.db.castles?.[s.castleId], p = c && this.db.players?.[c.playerId];
+    return p ? { lord: p.name, seized: s.status === 'seized', city: c.name, bound: s.status === 'bound' } : null;
   }
   // Hiring the hero settles that hero's quest (it was the reward).
   hired(id, c, heroId, p = null){ this.db.hh[id] = { status: 'hired', castleId: c.id, heroId }; if (p) delete this.quests(p)[id]; }

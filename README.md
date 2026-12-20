@@ -649,6 +649,15 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **A historic hero's owner, as it is** (1.19.3, Dec 20 2026). Fox: /heroes said Rajaraja the Great was "Serving roydale"
+  while Napoleon had him, and the Inn's search didn't find him. The server's record of who holds each historic hero
+  (what /heroes and the Inn go by) didn't follow him between lords: captured by another lord's city, brought back by a
+  Stone of Finding after his captor had persuaded him, or released with no home to go to (he was then lost for good).
+  It now follows him each time. At startup every record is checked against the Feasting Halls: a wrong one is put
+  right (logged), one for a hero no lord holds sends him back to the world, and a hero two lords hold is logged as a
+  warning for the admin (the record following the higher level copy). A historic hero left in a city's Inn from old
+  saves (innHistoric) whom a lord holds can no longer be hired as a second copy. The Inn's Hero Search now also finds
+  heroes lords hold, free, saying whom they serve (or who holds them captive).
 - **The Inn finds Historic City rulers** (1.19.2, Dec 20 2026). Fox: "heroes that are in a level 14,16,18 NPC city should
   still be able to be searched in the Inn Folk Hearsay." The 145 heroes ruling the level 14, 16 and 18 Historic Cities
   were out of the Inn's reach while the NPCs held their cities. Now, while they do, the Hearsay and the Hero Search

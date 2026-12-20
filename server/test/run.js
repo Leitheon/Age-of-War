@@ -1413,6 +1413,56 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       ok(!bad.length,
         `${bad.length ? `(off: ${bad.join(', ')}; ${rulersHeld} rulers, coins ${coinsR} -> ${me.coins}, ${reps0} -> ${(me.reports || []).length} reports) ` : ''}the Inn finds the rulers of the Historic Cities the NPCs hold (levels 14, 16 and 18; ${rulersHeld} here) by Hero Search and in its hearsay; Enquire Details on George Washington: "${dr.simpleNpcHeros?.[0]?.introduce2}" (no portrait, no quest)`);
     }
+    // 1.19.3 (Fox, Dec 20 2026: /heroes said Rajaraja the Great was "Serving roydale" while Napoleon had him, and the
+    // Inn's search didn't find him): a historic hero's record follows him wherever he goes between lords (captured,
+    // persuaded and brought back by a Stone of Finding, released with no home left); wrong records are put right at
+    // startup, a hero two lords hold is logged; a legacy Inn copy can't be hired; the search says whom a hero serves.
+    {
+      const G2 = srv.game, HS2 = require('../src/game/heroes').HERO_STATUS, raj = [...hhLogic.roster.values()].find(h => h.name === 'Rajaraja the Great');
+      const roy = G2.createPlayer({ name: 'Roydale' }, { userName: 'Roydale' }), nap = G2.createPlayer({ name: 'Napoleonic' }, { userName: 'Napoleonic' });
+      const rc = G2.castlesOf(roy)[0], nc = G2.castlesOf(nap)[0];
+      for (const x of [rc, nc]) if (!Object.values(x.buildings).some(b => b && b.typeId === 27)) x.buildings[[...Array(40).keys()].find(i => !x.buildings[i])] = { typeId: 27, level: 10, status: 0 };   // (Feasting Halls)
+      const was466 = srv.store.db.hh[raj.id]; hhLogic.byField.delete(was466?.fieldId);
+      const obj = { id: srv.store.id(), name: raj.name, level: 96, exp: 0, face: raj.portrait, historic: raj.id, status: HS2.FREE, loyalty: 70, base: { pol: 94, atk: 95, int: 65 }, added: { pol: 0, atk: 0, int: 0 }, equip: {}, points: 0 };
+      G2.heroes.list(nc).push(obj); hhLogic.hired(raj.id, nc, obj.id);
+      const status = async () => JSON.parse((await get('/heroes-status.json')).body)[raj.id]?.t;
+      const s0 = await status();
+      // Roydale's city captures him (an attacking hero at 0 loyalty): held by Roydale; Roydale persuades him.
+      G2.captives.capture(obj, nc, rc, nap); const s1 = await status();
+      G2.heroes.list(rc).find(x => x === obj).status = HS2.FREE; delete obj.capturedFrom; hhLogic.hired(raj.id, rc, obj.id, roy); const s2 = await status();
+      // Napoleonic's Stone of Finding brings him back within the day: the record follows (it used to stay Roydale's).
+      nap.items['player.item.stoneoffinding'] = 1; const rec = G2.captives.recover(nap, nc, obj.id); const s3 = await status();
+      // The search finds him, free, saying whom he serves; Enquire Details can't point to him.
+      const gold0 = srv.store.db.castles[castle.id].res.gold;
+      const found = await c.call('npchero.getNpcHerosListByFilter', { castleId: castle.id, filter: 'rajaraja' });
+      const enq = await c.call('npchero.getNpcHeroInfroByID', { castleId: castle.id, npcid: raj.id });
+      const freeSearch = srv.store.db.castles[castle.id].res.gold > gold0 - 1000;   // (no 1,000 gold search fee; the city's taxes may come in meanwhile)
+      // A legacy Inn copy of him in Roydale's city can't be hired, and goes.
+      rc.innHistoric = [{ name: raj.name, level: 1, historic: raj.id, face: raj.portrait }];
+      const sent = [], fake = { player: roy, send: (cmd, data) => sent.push(data) };
+      G2.handlers['hero.hireHero'](fake, { castleId: rc.id, heroName: raj.name }, 'hero.hireHero'); const hire = sent[0] || {};
+      // Startup: a wrong record is put right; a copy held by a second lord is logged; one nobody holds goes free.
+      const warns = [], infos = [], lw = G2.log.warn, li = G2.log.info; G2.log.warn = m => warns.push(m); G2.log.info = m => infos.push(m);
+      srv.store.db.hh[raj.id] = { status: 'hired', castleId: rc.id, heroId: 1 };
+      const fixed = hhLogic.reconcile(), s4 = await status(), innGone = !(rc.innHistoric || []).length;
+      const copy = { ...obj, id: srv.store.id(), level: 5, equip: {} }; G2.heroes.list(rc).push(copy);
+      hhLogic.reconcile(); const s5 = await status();
+      G2.heroes.list(rc).splice(G2.heroes.list(rc).indexOf(copy), 1); G2.heroes.list(nc).splice(G2.heroes.list(nc).indexOf(obj), 1);
+      hhLogic.reconcile(); const freed = srv.store.db.hh[raj.id]?.status === 'free';
+      G2.log.warn = lw; G2.log.info = li;
+      const checks = { start: s0 === 'Serving Napoleonic', captured: s1 === 'Held by Roydale', persuaded: s2 === 'Serving Roydale', stone: !Array.isArray(rec) && s3 === 'Serving Napoleonic',
+        search: found.ok === 1 && found.simpleNpcHeros.some(b => b.npcid === raj.id && b.introduce2 === 'Rajaraja the Great serves Napoleonic.') && freeSearch,
+        enquire: enq.ok < 0 && /serves Napoleonic: the innkeeper can't help you find him/.test(enq.errorMsg || ''),
+        hire: hire.ok < 0 && /has already left the Inn/.test(hire.errorMsg || '') && !G2.heroes.list(rc).some(x => x.historic === raj.id),
+        fixed: fixed >= 1 && s4 === 'Serving Napoleonic' && infos.some(m => /Rajaraja the Great: the record said hired by Roydale; Napoleonic holds him/.test(m)), inn: innGone,
+        copy: warns.some(m => /Rajaraja the Great \(#466\) is held by 2 lords: .*Napoleonic.*level 96.*Roydale.*level 5/.test(m) || /Rajaraja the Great \(#466\) is held by 2 lords: .*Roydale.*level 5.*Napoleonic.*level 96/.test(m)) && s5 === 'Serving Napoleonic',
+        freed };
+      const bad = Object.entries(checks).filter(([, v]) => !v).map(([k]) => k);
+      ok(!bad.length, `${bad.length ? `(off: ${bad.join(', ')}; ${[s0, s1, s2, s3, s4, s5].join(' / ')}; ${found.simpleNpcHeros?.map(b => b.introduce2).join(' | ')}; ${enq.errorMsg}; ${warns.join(' | ')}) ` : ''}a historic hero's record follows him between lords: captured (${s1}), persuaded (${s2}), brought back by a Stone of Finding (${s3}); the Inn's search finds a hero a lord holds, free, saying whom he serves; startup puts a wrong record right, logs a hero two lords hold and frees one nobody holds; a legacy Inn copy goes`);
+      G2.abandonCastle(roy, rc); G2.abandonCastle(nap, nc);
+      { const cur = srv.store.db.hh[raj.id]; if (cur?.fieldId != null && hhLogic.byField.get(cur.fieldId) === raj.id) hhLogic.byField.delete(cur.fieldId); }
+      if (was466) srv.store.db.hh[raj.id] = was466; if (was466?.fieldId != null) hhLogic.byField.set(was466.fieldId, raj.id);
+    }
     const acc = await c.call('quest.accept', { ncpid: 146, castleid: castle.id });
     ok(acc.ok === 1 && acc.quests[0].name === 'Julius Caesar' && /accepted/.test(acc.errorMsg), 'the hero\'s quest can be accepted at the Inn');
     const qt = await c.call('quest.getQuestType', { castleId: castle.id, type: 4 });
