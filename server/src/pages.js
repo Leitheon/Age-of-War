@@ -67,8 +67,8 @@ module.exports = game => {
       const s = game.hh.state(h.id);
       if (!s) continue;
       if (s.status === 'hired' || s.status === 'seized'){
-        const c = game.db.castles[s.castleId], p = c && game.db.players[c.playerId];
-        out[h.id] = { k: 'owned', t: p ? `${s.status === 'hired' ? 'Serving' : 'Held by'} ${p.name}` : 'Owned' };
+        const c = game.hh.heldIn(h.id), p = c && game.db.players[c.playerId], st = game.hh.state(h.id).status;   // (1.19.5: where he is, not just where the record says)
+        out[h.id] = { k: 'owned', t: p ? `${st === 'hired' ? 'Serving' : 'Held by'} ${p.name}` : 'Owned' };
       } else if (s.status === 'free' && s.fieldId != null){
         // (the barbarian city's level, never where it is: Fox, Dec 3 2026)
         const lv = world.tileAt(game.store, s.fieldId)?.level;
@@ -76,7 +76,7 @@ module.exports = game => {
       }
       // (a Historic City's ruler, rules.historic.rulers: while a lord holds the city, it waits to rule it again)
       else if (s.status === 'ruler'){ const hc = world.historicAt(s.fieldId); out[h.id] = { k: 'hc', t: `Rules ${hc?.name}` }; }
-      else if (s.status === 'bound'){ const c = game.db.castles[s.castleId], p = c && game.db.players[c.playerId]; out[h.id] = { k: 'owned', t: `Rules ${c?.name || 'his city'}${p ? ` for ${p.name}` : ''}` }; }
+      else if (s.status === 'bound'){ const c = game.hh.heldIn(h.id), p = c && game.db.players[c.playerId]; out[h.id] = { k: 'owned', t: `Rules ${c?.name || 'his city'}${p ? ` for ${p.name}` : ''}` }; }
     }
     return { body: JSON.stringify(out), type: JSON_T };
   };

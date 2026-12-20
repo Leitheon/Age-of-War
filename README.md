@@ -649,6 +649,11 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **A historic hero's owner, wherever he goes** (1.19.5, Dec 20 2026). Nap captured King Burebista of Dacia, moved him to
+  another of his cities and gave the first city to Parthix; /heroes then said "Serving Parthix", the record still
+  naming the first city. The record now moves with a historic hero whenever he changes city (an army's hero staying in
+  the city it reached, a conquest, a lost city's heroes moving on), and /heroes and the Inn check he is still in the
+  recorded city, finding him (and fixing the record) if not.
 - **Grievance tops out at 100** (1.19.4, Dec 20 2026). Fox: "city grievance should be capped at 100, just like loyalty."
   The battles that lower a lord's city's loyalty and Inundate with Rumors no longer take a city's grievance past 100,
   a city already over it comes down to 100 the next time it settles, and the client is never shown more.

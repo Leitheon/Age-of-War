@@ -637,10 +637,24 @@ class HistoricHeroLogic {
     if (n) this.g.store.touch?.();
     return n;
   }
+  // The city a lord's historic hero is in: the recorded one, or (1.19.5) wherever he is now if he left it without the
+  // record knowing (Fox, Dec 20 2026: Nap moved King Burebista of Dacia to another city and gave the first to Parthix,
+  // and /heroes said "Serving Parthix"); the record is put right then.
+  heldIn(id){
+    const s = this.state(id); if (!s || (s.status !== 'hired' && s.status !== 'seized' && s.status !== 'bound')) return null;
+    const c = this.db.castles?.[s.castleId];
+    if (c && (c.heroes || []).some(h => h.id === s.heroId && Number(h.historic) === Number(id))) return c;
+    for (const x of Object.values(this.db.castles || {})){
+      const h = (x.heroes || []).find(y => Number(y.historic) === Number(id)); if (!h) continue;
+      if (s.status === 'bound') this.db.hh[id] = { ...s, castleId: x.id, heroId: h.id }; else this.track(h, x);
+      this.g.store.touch?.(); return x;
+    }
+    return c || null;
+  }
   // Who holds a hero, for the Inn (1.19.3): { lord, seized } or null.
   holder(id){
     const s = this.state(id); if (!s || (s.status !== 'hired' && s.status !== 'seized' && s.status !== 'bound')) return null;
-    const c = this.db.castles?.[s.castleId], p = c && this.db.players?.[c.playerId];
+    const c = this.heldIn(id), p = c && this.db.players?.[c.playerId];
     return p ? { lord: p.name, seized: s.status === 'seized', city: c.name, bound: s.status === 'bound' } : null;
   }
   // Hiring the hero settles that hero's quest (it was the reward).

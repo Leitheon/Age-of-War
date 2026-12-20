@@ -462,7 +462,7 @@ class ArmyLogic {
           let moved = false;
           if (hero && c && dest !== c && (hero.king || g.heroes.vacancies(dest) > 0)){
             c.heroes = g.heroes.list(c).filter(h => h !== hero); g.heroes.list(dest).push(hero);
-            hero.status = HERO_STATUS.FREE; a.heroId = 0; moved = true;
+            hero.status = HERO_STATUS.FREE; a.heroId = 0; moved = true; g.hh?.track(hero, dest);   // (1.19.5: a historic hero's record moves with him)
             g.pushHero(c, hero, 1); g.pushHero(dest, hero, 0);
           }
           if (g.rules.reports?.reinforcements !== false) report(p, { type: REPORT_TYPE.OTHER, title: `Reinforcements reached ${here}`,
@@ -1051,7 +1051,7 @@ class ArmyLogic {
     a.troops = {}; a.loot = null; a.carry = {};
     if (hero && c){
       if (hero.bound != null){ hero.status = HERO_STATUS.FREE; g.pushHero(c, hero, 2); }   // (a bound ruler goes home)
-      else { c.heroes = g.heroes.list(c).filter(h => h !== hero); hero.status = HERO_STATUS.FREE; nc.heroes.push(hero); g.pushHero(c, hero, 1); }
+      else { c.heroes = g.heroes.list(c).filter(h => h !== hero); hero.status = HERO_STATUS.FREE; nc.heroes.push(hero); g.hh?.track(hero, nc); g.pushHero(c, hero, 1); }
     }
     const seize = tmpl => {
       for (const at of [nc, c].filter(Boolean)){ const h = g.heroes.seize(at, tmpl, () => g.store.id()); if (h) return { hero: h, castle: at }; }
@@ -1368,7 +1368,7 @@ class ArmyLogic {
       x.castleId = other.id;
       const h = g.heroes.find(dc, x.heroId);
       if (h?.bound != null){ x.heroId = 0; continue; }   // (the city's ruler leaves the march: he stays with his city)
-      if (h){ dc.heroes = g.heroes.list(dc).filter(y => y !== h); g.heroes.list(other).push(h); g.pushHero(other, h, 0); }
+      if (h){ dc.heroes = g.heroes.list(dc).filter(y => y !== h); g.heroes.list(other).push(h); g.hh?.track(h, other); g.pushHero(other, h, 0); }
     }
     const captives = [];
     for (const h of [...g.heroes.list(dc)]){
@@ -1384,7 +1384,7 @@ class ArmyLogic {
     a.troops = {}; a.loot = null; a.carry = {};
     if (hero && c){
       if (hero.bound != null){ hero.status = HERO_STATUS.FREE; g.pushHero(c, hero, 2); }   // (a bound ruler goes home)
-      else { c.heroes = g.heroes.list(c).filter(h => h !== hero); hero.status = HERO_STATUS.FREE; g.heroes.list(dc).push(hero); g.pushHero(c, hero, 1); }
+      else { c.heroes = g.heroes.list(c).filter(h => h !== hero); hero.status = HERO_STATUS.FREE; g.heroes.list(dc).push(hero); g.hh?.track(hero, dc); g.pushHero(c, hero, 1); }
     }
     g.store.touch();
     g.push(dp.id, 'server.CastleUpdate', { updateType: 1, castleBean: { id: dc.id, name: dc.name, fieldId: dc.fieldId } });

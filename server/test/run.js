@@ -1432,6 +1432,14 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       G2.heroes.list(rc).find(x => x === obj).status = HS2.FREE; delete obj.capturedFrom; hhLogic.hired(raj.id, rc, obj.id, roy); const s2 = await status();
       // Napoleonic's Stone of Finding brings him back within the day: the record follows (it used to stay Roydale's).
       nap.items['player.item.stoneoffinding'] = 1; const rec = G2.captives.recover(nap, nc, obj.id); const s3 = await status();
+      // 1.19.5 (Fox, Dec 20 2026: Nap moved King Burebista of Dacia to another of his cities and gave the first to Parthix;
+      // /heroes said "Serving Parthix"): the page goes by where the hero is, and the record follows.
+      const nc2 = G2.createCastle(nap, { name: 'Napsecond' });
+      G2.heroes.list(nc).splice(G2.heroes.list(nc).indexOf(obj), 1); G2.heroes.list(nc2).push(obj);
+      nap.castles = nap.castles.filter(x => x !== nc.id); roy.castles.push(nc.id); nc.playerId = roy.id;
+      const sMoved = await status(), recMoved = srv.store.db.hh[raj.id]?.castleId === nc2.id;
+      roy.castles = roy.castles.filter(x => x !== nc.id); nap.castles.push(nc.id); nc.playerId = nap.id;
+      G2.heroes.list(nc2).splice(G2.heroes.list(nc2).indexOf(obj), 1); G2.heroes.list(nc).push(obj); G2.hh.track(obj, nc); G2.abandonCastle(nap, nc2);
       // The search finds him, free, saying whom he serves; Enquire Details can't point to him.
       const gold0 = srv.store.db.castles[castle.id].res.gold;
       const found = await c.call('npchero.getNpcHerosListByFilter', { castleId: castle.id, filter: 'rajaraja' });
@@ -1450,7 +1458,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       G2.heroes.list(rc).splice(G2.heroes.list(rc).indexOf(copy), 1); G2.heroes.list(nc).splice(G2.heroes.list(nc).indexOf(obj), 1);
       hhLogic.reconcile(); const freed = srv.store.db.hh[raj.id]?.status === 'free';
       G2.log.warn = lw; G2.log.info = li;
-      const checks = { start: s0 === 'Serving Napoleonic', captured: s1 === 'Held by Roydale', persuaded: s2 === 'Serving Roydale', stone: !Array.isArray(rec) && s3 === 'Serving Napoleonic',
+      const checks = { start: s0 === 'Serving Napoleonic', captured: s1 === 'Held by Roydale', persuaded: s2 === 'Serving Roydale', stone: !Array.isArray(rec) && s3 === 'Serving Napoleonic', moved: sMoved === 'Serving Napoleonic' && recMoved,
         search: found.ok === 1 && found.simpleNpcHeros.some(b => b.npcid === raj.id && b.introduce2 === 'Rajaraja the Great serves Napoleonic.') && freeSearch,
         enquire: enq.ok < 0 && /serves Napoleonic: the innkeeper can't help you find him/.test(enq.errorMsg || ''),
         hire: hire.ok < 0 && /has already left the Inn/.test(hire.errorMsg || '') && !G2.heroes.list(rc).some(x => x.historic === raj.id),
@@ -1458,7 +1466,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         copy: warns.some(m => /Rajaraja the Great \(#466\) is held by 2 lords: .*Napoleonic.*level 96.*Roydale.*level 5/.test(m) || /Rajaraja the Great \(#466\) is held by 2 lords: .*Roydale.*level 5.*Napoleonic.*level 96/.test(m)) && s5 === 'Serving Napoleonic',
         freed };
       const bad = Object.entries(checks).filter(([, v]) => !v).map(([k]) => k);
-      ok(!bad.length, `${bad.length ? `(off: ${bad.join(', ')}; ${[s0, s1, s2, s3, s4, s5].join(' / ')}; ${found.simpleNpcHeros?.map(b => b.introduce2).join(' | ')}; ${enq.errorMsg}; ${warns.join(' | ')}) ` : ''}a historic hero's record follows him between lords: captured (${s1}), persuaded (${s2}), brought back by a Stone of Finding (${s3}); the Inn's search finds a hero a lord holds, free, saying whom he serves; startup puts a wrong record right, logs a hero two lords hold and frees one nobody holds; a legacy Inn copy goes`);
+      ok(!bad.length, `${bad.length ? `(off: ${bad.join(', ')}; ${[s0, s1, s2, s3, sMoved, s4, s5].join(' / ')}; ${found.simpleNpcHeros?.map(b => b.introduce2).join(' | ')}; ${enq.errorMsg}; ${warns.join(' | ')}) ` : ''}a historic hero's record follows him between lords: captured (${s1}), persuaded (${s2}), brought back by a Stone of Finding (${s3}); the Inn's search finds a hero a lord holds, free, saying whom he serves; startup puts a wrong record right, logs a hero two lords hold and frees one nobody holds; a legacy Inn copy goes`);
       G2.abandonCastle(roy, rc); G2.abandonCastle(nap, nc);
       { const cur = srv.store.db.hh[raj.id]; if (cur?.fieldId != null && hhLogic.byField.get(cur.fieldId) === raj.id) hhLogic.byField.delete(cur.fieldId); }
       if (was466) srv.store.db.hh[raj.id] = was466; if (was466?.fieldId != null) hhLogic.byField.set(was466.fieldId, raj.id);
