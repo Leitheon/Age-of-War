@@ -760,7 +760,7 @@ class ArmyLogic {
       const before = dc.loyalty ?? (100 - dc.taxRate), L = g.rules.npcConquest?.lordsLoyalty;
       const drop = L ? (before >= (L.atLeast ?? 15) ? Math.min(before, L.drop ?? 5) : 0) : this.loyaltyDrop(before, r.round);
       const grief = L ? (drop > 0 ? (L.grievance ?? 5) : (L.after ?? 1)) : drop;
-      dc.loyalty = Math.max(0, before - drop); dc.complaint = (dc.complaint || 0) + grief;
+      dc.loyalty = Math.max(0, before - drop); dc.complaint = Math.min(100, (dc.complaint || 0) + grief);   // (grievance tops out at 100, as loyalty: Fox, Dec 20 2026)
       conquest = { drop, complaint: grief, loyalty: Math.floor(dc.loyalty) };
       if (dc.loyalty < 1){
         const why = this.cantTakeCity(p, dp);

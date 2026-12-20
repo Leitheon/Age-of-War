@@ -140,7 +140,7 @@ class Stratagems {
       case 'yyhz': {   // Inundate with Rumors: +15 grievance, once a day a city
         const bad = cd(key); if (bad) return bad;
         return { on: c.name, apply: () => {
-          g.logic.settle(c, q, now); c.complaint = (c.complaint || 0) + (this.rules.rumors ?? 15); this.cool(c, key, now + DAY);
+          g.logic.settle(c, q, now); c.complaint = Math.min(100, (c.complaint || 0) + (this.rules.rumors ?? 15)); this.cool(c, key, now + DAY);
           this.victim(q, p, it, `The public grievance in ${c.name} rose by ${this.rules.rumors ?? 15}.`); g.pushResources(c);
         } };
       }

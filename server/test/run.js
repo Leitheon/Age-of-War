@@ -4676,6 +4676,19 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         && /^Player Tester has applied Wage War without Declaration to you\. You are at war with him now\.Wartime ends at \d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.You can apply Truce Agreement to counteract this stratagem\.$/.test(wageText)
         && burn.ok === 1 && vc.res.food <= 9000 && vc.res.food >= 5000 && amb.ok === 1 && S.ambushed(vc) && house.ok === 1 && S.warehouseShare(vc) === 0.5 && vrep.filter(r => /^Victim of/.test(r.title)).length >= 5 && vrep.filter(r => /^Victim of/.test(r.title)).every(r => r.type === 2),
         'on another lord\'s city: Inundate with Rumors (+15 grievance, once a day), Wage War without Declaration (for 15 minutes a war declared on him starts at once and lasts 48 hours; live\'s report), Burn the Warehouses, Ambush from All Sides and Loot a Burning House work, and he gets a report in Others for each');
+      // 1.19.4 (Fox, Dec 20 2026: "city grievance should be capped at 100, just like loyalty"): Inundate with Rumors on a
+      // city at 95 grievance takes it to 100, not 110; a city over 100 from before comes down to 100 when it settles; the
+      // client is never shown more than 100.
+      {
+        const gp = G.createPlayer({ name: 'Grieved' }, { userName: 'Grieved' }), gc = G.castlesOf(gp)[0]; gp.createdAt = 0;
+        gc.complaint = 95; me.items['player.trick.yyhz'] = 1;
+        const r95 = await use(gc.fieldId, 0, 'player.trick.yyhz'), after = gc.complaint;
+        gc.complaint = 250; const shown = G.beans.castle(gc, gp).resource?.complaint ?? G.beans.castle(gc, gp).complaint;
+        G.logic.settle(gc, gp, Date.now() + 1000); const settled = gc.complaint;
+        ok(r95.ok === 1 && after === 100 && settled <= 100 && settled > 99 && (shown == null || shown === 100),
+          `grievance tops out at 100: Inundate with Rumors at 95 leaves ${after}; a city at 250 from before settles to ${Math.round(settled)}, and shows ${shown ?? '(not in the castle bean)'}`);
+        G.abandonCastle(gp, gc);
+      }
       vp.items = vp.items || {}; vp.items['player.trick.adcc'] = 1;
       vc.troops.archer = 50; vc.buildings[8] = { typeId: 29, level: 1, status: 0, startTime: 0, endTime: 0 };
       const blocked = G.armies.send(vc, vp, { missionType: 2, heroId: 0, targetPoint: city.fieldId, troops: { archer: 5 }, resource: {}, restTime: 0 }, Date.now());

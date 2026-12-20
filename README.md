@@ -649,6 +649,9 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Grievance tops out at 100** (1.19.4, Dec 20 2026). Fox: "city grievance should be capped at 100, just like loyalty."
+  The battles that lower a lord's city's loyalty and Inundate with Rumors no longer take a city's grievance past 100,
+  a city already over it comes down to 100 the next time it settles, and the client is never shown more.
 - **A historic hero's owner, as it is** (1.19.3, Dec 20 2026). Fox: /heroes said Rajaraja the Great was "Serving roydale"
   while Napoleon had him, and the Inn's search didn't find him. The server's record of who holds each historic hero
   (what /heroes and the Inn go by) didn't follow him between lords: captured by another lord's city, brought back by a
