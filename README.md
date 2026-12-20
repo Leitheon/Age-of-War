@@ -649,6 +649,9 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Alliances of up to 5** (1.19.1, Dec 20 2026). `rules.alliances.memberCap` goes from 3 to 5 (Fox: "increase the
+  alliance member count cap to 5"), and with it the "Member Enrichment" quest for an alliance of 5 is offered. A
+  `memberCap` in `data/rules.json` still wins over this default.
 - **A Defender for each city** (1.19.0, Dec 19 2026). Fox: "Let's have the other cities use the old mayor slot as the
   defender slot. So players will have to select a defender for each city." Each city other than the capital has one
   post, its Defender: the hero there leads its defence (attacks, colonies' suppression battles, and what a scout sees),
