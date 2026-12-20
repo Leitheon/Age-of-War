@@ -3969,18 +3969,32 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       ok(ch.ok === 1 && ch2.ok < 0 && /72 hours/.test(ch2.errorMsg) && after.length === wins.length && cancelBad.ok < 0 && cancel.ok === 1 && !me.dreamTruce && !me.buffs.DreamTruceBuff,
         'the Dream Truce starting time can be changed once every 72 hours, and the Dream Truce can be cancelled with the password');
 
-      // The portrait changes once; the headline and the membership e-mail are kept.
+      // The portrait changes (a New ID each time, 1.20.0); the headline and the membership e-mail are kept.
       const faceWas = me.faceUrl, sexWas = me.sex;
+      // (1.20.0, Fox, Dec 20 2026: the portrait changes as often as the lord likes, a New ID each time; a change of sex
+      // turns his Queen into a King, or his King a Queen, in every city, and his unopened royal helms with them)
+      const faceCity = G.castlesOf(me)[0], royalHero = G.heroes.makeRoyal({ id: srv.store.id(), name: '', level: 1, exp: 0, status: 0, loyalty: 100, base: {}, added: { pol: 0, atk: 0, int: 0 }, equip: {}, points: 0 }, me);
+      const named = G.heroes.makeRoyal({ id: srv.store.id(), name: 'Matilda', level: 1, exp: 0, status: 0, loyalty: 100, base: {}, added: { pol: 0, atk: 0, int: 0 }, equip: {}, points: 0 }, me);
+      G.heroes.list(faceCity).push(royalHero, named); const royalWas = `${royalHero.name}/${royalHero.king}`;
+      me.items['player.name.1.a'] = 0; me.items['player.box.hero.queen'] = 2; delete me.items['player.box.hero.king'];
       const badFace = await c.call('common.changeUserFace', { faceUrl: 'http://example.com/x.jpg', sex: 1 });
+      const noId = await c.call('common.changeUserFace', { faceUrl: 'images/icon/player/faceB2.jpg', sex: 1 });
+      me.items['player.name.1.a'] = 3;
       const face = await c.call('common.changeUserFace', { faceUrl: 'images/icon/player/faceB2.jpg', sex: 1 });
+      const asKing = `${royalHero.name}/${royalHero.king}/${royalHero.face}`, namedAs = `${named.name}/${named.king}`, helms = `${me.items['player.box.hero.king'] || 0}/${me.items['player.box.hero.queen'] || 0}`;
+      const same = await c.call('common.changeUserFace', { faceUrl: 'images/icon/player/faceB2.jpg', sex: 1 });
       const face2 = await c.call('common.changeUserFace', { faceUrl: 'images/icon/player/faceA1.jpg', sex: 0 });
+      const asQueen = `${royalHero.name}/${royalHero.king}`, idsLeft = me.items['player.name.1.a'];
+      G.heroes.list(faceCity).splice(G.heroes.list(faceCity).indexOf(royalHero), 1); G.heroes.list(faceCity).splice(G.heroes.list(faceCity).indexOf(named), 1); delete me.items['player.box.hero.king']; delete me.items['player.box.hero.queen'];
       const faceBean = G.beans.player(me, G.castlesOf(me), G.now());
       const head = await c.call('common.changeHeadline', { headline: 'Fox den' });
       const badMail = await c.call('common.setEvonyMemberEMail', { email: 'not-mail' }), mail = await c.call('common.setEvonyMemberEMail', { email: 'lord@example.com' });
       const bean = G.beans.player(me, G.castlesOf(me), G.now());
-      ok(badFace.ok < 0 && face.ok === 1 && face2.ok < 0 && faceBean.changedFace === true && me.faceUrl === 'images/icon/player/faceB2.jpg' && head.ok === 1 && bean.headline === 'Fox den'
+      ok(badFace.ok < 0 && noId.ok < 0 && /New ID/.test(noId.errorMsg) && face.ok === 1 && face2.ok === 1 && same.ok < 0 && /already your portrait/.test(same.errorMsg) && idsLeft === 1
+        && royalWas === 'Queen/queen' && asKing === 'King/king/images/icon/player/king.png' && namedAs === 'Matilda/king' && helms === '2/0' && asQueen === 'Queen/queen'
+        && faceBean.changedFace === false && me.faceUrl === 'images/icon/player/faceA1.jpg' && head.ok === 1 && bean.headline === 'Fox den'
         && badMail.ok < 0 && mail.ok === 1 && bean.emailAddress === 'lord@example.com' && bean.isEvonyMember === true,
-        'the portrait can be changed once, and the headline and the membership e-mail are kept');
+        `the portrait changes as often as the lord likes, a New ID each time (none: refused; the same portrait: refused, free); to a lady the Queen becomes a King (${asKing}), a named one keeps her name (${namedAs}) and the unopened Queen's helms become King's (${helms}); back to a lord, a Queen again; the headline and the membership e-mail are kept`);
       me.faceUrl = faceWas; me.sex = sexWas; delete me.changedFace; me.createdAt = createdWas;
     }
     // Building queues: per city, up to rules.buildQueue.max (25) whatever the title, no Bernini's Hammer (Fox, Dec 5

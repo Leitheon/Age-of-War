@@ -40,8 +40,16 @@ module.exports = (game, H) => {
   H['truce.setDreamTruce'] = dream((p, d, now) => A.setDream(p, d.hour, d.minute, d.second, d.password, now));
   H['truce.changeDreamTruceTime'] = dream((p, d, now) => A.changeDream(p, d.hour, d.minute, d.second, d.password, now));
   H['truce.cancelDreamTruce'] = dream((p, d) => A.cancelDream(p, d.password));
-  // The portrait (once), the window title, and the client's membership and mail options (kept; nothing is mailed).
-  H['common.changeUserFace'] = (conn, d, cmd) => { const r = A.changeFace(conn.player, d.faceUrl, d.sex); answer(conn, cmd, r); if (!Array.isArray(r)) game.pushPlayerInfo(conn.player); };
+  // The portrait (a New ID each time, 1.20.0), the window title, and the client's membership and mail options (kept;
+  // nothing is mailed).
+  H['common.changeUserFace'] = (conn, d, cmd) => {
+    const p = conn.player, r = A.changeFace(p, d.faceUrl, d.sex, d.itemId);
+    if (Array.isArray(r)) return game.fail(conn, cmd, r[0], r[1]);
+    game.reply(conn, cmd, { faceUrl: p.faceUrl, sex: p.sex });
+    game.pushItems(p, [r.itemId, ...(r.royals.items || [])]); game.pushPlayerInfo(p);
+    for (const [c, h] of r.royals) game.pushHero(c, h, 2);   // (a Queen now a King, or a King a Queen)
+    game.log.info(`${p.name} changed portrait${r.royals.length ? `; royal hero${r.royals.length > 1 ? 'es' : ''} now ${p.sex ? 'King' : 'Queen'}` : ''}`);
+  };
   H['common.changeHeadline'] = (conn, d, cmd) => { conn.player.headline = String(d.headline || '').slice(0, 100); game.store.touch(); game.reply(conn, cmd, {}); };
   H['common.setEovnyMember'] = (conn, d, cmd) => { conn.player.evonyMember = true; game.store.touch(); game.reply(conn, cmd, {}); };
   H['common.setEvonyMemberEMail'] = (conn, d, cmd) => {

@@ -189,12 +189,26 @@ class Account {
   syncDreamBuff(p){ const w = this.dreamWindows(p), end = w.length ? w[w.length - 1][1] : 0; p.buffs = p.buffs || {}; if (end) p.buffs.DreamTruceBuff = end; else delete p.buffs.DreamTruceBuff; }
 
   // ---------- profile ----------
-  changeFace(p, faceUrl, sex){
-    if (p.changedFace) return [-1, 'Your portrait can only be changed once.'];
-    const f = String(faceUrl || '');
+  // 1.20.0 (Fox, Dec 20 2026: "Players should be able to change their portrait and name however many times they want.
+  // Changing it should consume a 'new id' item. And if a player changes their portrait from male to female, their queen
+  // should become a king and vica versa"): as often as he likes, a New ID each time (the lord name too: city.js). A
+  // change of sex turns his royal heroes the other way, in every city (heroes.makeRoyal: a lord has a Queen, a lady a
+  // King; a name he gave stays), and his unopened royal helms with them. Returns { itemId, royals: [[c, h]] }.
+  changeFace(p, faceUrl, sex, itemId = 'player.name.1.a'){
+    const f = String(faceUrl || ''), s = Number(sex) ? 1 : 0, id = String(itemId || 'player.name.1.a');
     if (!/^images\/icon\/player\/face[AB]\d+\.(jpg|png)$/.test(f)) return [-1, 'Choose one of the portraits.'];
-    p.faceUrl = f; p.sex = Number(sex) ? 1 : 0; p.changedFace = true; this.g.store.touch();
-    return {};
+    if (!/^player\.name\.\d+\.[a-z]$/.test(id)) return [-44, 'You need a New ID to change your portrait.'];
+    if (f === p.faceUrl && s === (Number(p.sex) ? 1 : 0)) return [-1, 'That is already your portrait.'];
+    if (!this.g.items.take(p, id)) return [-44, 'You need a New ID to change your portrait. Buy one from the Shop.'];
+    const turned = s !== (Number(p.sex) ? 1 : 0), royals = [];
+    p.faceUrl = f; p.sex = s; delete p.changedFace;
+    if (turned){
+      for (const c of this.g.castlesOf(p)) for (const h of this.g.heroes.list(c)) if (h.king){ this.g.heroes.makeRoyal(h, p); royals.push([c, h]); }
+      const it = p.items || {}, from = s ? 'player.box.hero.queen' : 'player.box.hero.king', to = s ? 'player.box.hero.king' : 'player.box.hero.queen';
+      if (it[from] > 0){ it[to] = (it[to] || 0) + it[from]; delete it[from]; royals.items = [from, to]; }
+    }
+    this.g.store.touch();
+    return { itemId: id, royals };
   }
 }
 

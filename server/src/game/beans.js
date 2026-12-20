@@ -80,7 +80,7 @@ class Beans {
     return {
       playerInfo: this.playerInfo(p, castles), castles: castles.map(c => this.castle(c, p)),
       currentTime: now, currentDateTime: dateTime(now), mapSizeX: world.SIZE, mapSizeY: world.SIZE, gameSpeed: Math.max(1, Math.round(this.logic.speed)),
-      tutorialStepId: p.tutorialStep ?? 999, freshMan: this.game.war.beginner(p, now), isEvonyMember: !!p.evonyMember, isSetSecurityCode: this.game.account.isSet(p, now), changedFace: !!p.changedFace,
+      tutorialStepId: p.tutorialStep ?? 999, freshMan: this.game.war.beginner(p, now), isEvonyMember: !!p.evonyMember, isSetSecurityCode: this.game.account.isSet(p, now), changedFace: false,   // (1.20.0: the portrait changes as often as the lord likes, a New ID each time)
       furlough: !!this.game.account.vacation(p, now), furloughDay: p.furlough?.days || 0, autoFurlough: !!p.furlough?.auto, autoHeal: !!p.autoHeal, isReceiveIncomingAttack: p.receiveIncomingAttack !== false, finishedQuestCount: 0, effortPoint: p.effort?.points || 0, redCount: 0, disconnectvotes: 0,
       ...this.mailCounts(p), ...this.reportCounts(p),
       emailAddress: p.email || '', headline: p.headline || '', digiId: '', gamblingItemIndex: 0, returnReport: !!p.returnReport,

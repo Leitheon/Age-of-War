@@ -649,6 +649,14 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **New portraits, as often as you like** (1.20.0, Dec 20 2026). Fox: "Players should be able to change their portrait and
+  name however many times they want. Changing it should consume a 'new id' item. And if a player changes their portrait
+  from male to female, their queen should become a king and vica versa." The portrait could be changed once, free; now
+  as often as the lord likes, a New ID each time (the Shop's Items tab), as the lord name already was. The same
+  portrait again is refused at no cost. A change of sex turns every royal hero the lord has, in every city: a Queen
+  becomes a King with the King's portrait (the default name too; a name he gave stays), and the other way, and his
+  unopened Queen's (or King's) helms become the other kind. The Player Info window's Change Portrait pane says what it
+  costs and how many New IDs he has, its Change off without one (`extras/patch-face-newid.py`).
 - **Valley flags for all your cities** (1.19.6, Dec 20 2026). Fox: "The flag that shows on a valley when you own it
   should display for every city you own since valleys are shared to the entire account." The world map asked for the
   current city's valleys only; it now asks for all of the lord's (`field.getCastleFieldInfo` with `all`, as the Town
