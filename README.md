@@ -649,6 +649,10 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Valley flags for all your cities** (1.19.6, Dec 20 2026). Fox: "The flag that shows on a valley when you own it
+  should display for every city you own since valleys are shared to the entire account." The world map asked for the
+  current city's valleys only; it now asks for all of the lord's (`field.getCastleFieldInfo` with `all`, as the Town
+  Hall's Fields tab does), so his valleys are flagged whichever city he is looking from (`extras/patch-map-valley-flags.py`).
 - **A historic hero's owner, wherever he goes** (1.19.5, Dec 20 2026). Nap captured King Burebista of Dacia, moved him to
   another of his cities and gave the first city to Parthix; /heroes then said "Serving Parthix", the record still
   naming the first city. The record now moves with a historic hero whenever he changes city (an army's hero staying in

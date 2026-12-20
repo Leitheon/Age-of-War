@@ -1918,6 +1918,11 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           // plus the camp (or the wait for an Arrive at time), as Arrival (server) already counted; the split is its tooltip.
           ok(jsM.includes('children:Nt.ms>0?It((Nt.ms+wm)/1e3):"—"') && jsM.includes('marching + ${It(wm/1e3)}') && jsM.includes('bm=Nt.ms>0&&!(D==="arrive"&&te&&!Kn)?c+Nt.ms+wm:null'),
             "the march window's One-way Time takes the camp time in, as its Arrival (server) does, with the march and the camp in its tooltip (patch-oneway-camp.py)");
+          // 1.19.6 (Fox, Dec 20 2026: the valley flag "should display for every city you own since valleys are shared"):
+          // the map asks for every valley the lord holds (field.getCastleFieldInfo with all), not just this city's.
+          { const mine = await c.call('field.getCastleFieldInfo', { castleId: castle.id, all: true });
+            ok(jsM.includes('H("field.getCastleFieldInfo",{castleId:Y,all:!0});if(!G(ie))return;const ue=new Set;') && mine.ok === 1 && Array.isArray(mine.fields),
+              "the world map flags the valleys of all the lord's cities, not just the one he is looking from (patch-map-valley-flags.py)"); }
           ok(!off.length && cb.marchFactor === 1.5 && shown(cb, 10, false, false) === 150000 && oldServer === 150000,
             `the march window shows this Historic City's march limit as the server's ${A.troopLimit(h, me).toLocaleString('en-US')} (it showed 156,250), from the castle bean's marchFactor (${cb.marchFactor}), and agrees with the server for every power level, Rally Spot level, War Ensign and Stygandr's Banner${off.length ? ' (off: ' + off.slice(0, 4).join('; ') + ')' : ''}`);
         }
