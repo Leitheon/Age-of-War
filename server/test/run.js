@@ -1393,6 +1393,26 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
     const { x: nx, y: ny } = world.xy(npcTile);
     ok(det.ok === 1 && det.simpleNpcHeros[0].introduce2.startsWith('According to') && det.simpleNpcHeros[0].introduce2.includes(`(${nx},${ny})`) && me.coins === coins0 - 10 && me.items['hero.taskitem.146'] === 1,
       'Enquire Details costs 10 cents and gives the location and the portrait');
+    // 1.19.2 (Fox, Dec 20 2026: "heroes that are in a level 14,16,18 NPC city should still be able to be searched in the
+    // Inn Folk Hearsay"): a Historic City's ruler, while the NPCs hold it, is in the hearsay pool and the Hero Search, and
+    // Enquire Details tells where he rules, with no portrait (taking the city brings him) and no quest to accept.
+    {
+      const gw = [...hhLogic.roster.values()].find(h => h.name === 'George Washington'), gwField = hhLogic.rulers()[gw.id], gwCity = world.historicAt(gwField);
+      const rulersHeld = Object.keys(hhLogic.rulers()).filter(id => hhLogic.innPlace(id)?.ruler).length;
+      const sw = await c.call('npchero.getNpcHerosListByFilter', { castleId: castle.id, filter: 'george washington' });
+      const coinsR = me.coins, portraitR = me.items[hhLogic.item(gw.id)] || 0, reps0 = (me.reports || []).length;
+      const dr = await c.call('npchero.getNpcHeroInfroByID', { castleId: castle.id, npcid: gw.id });
+      const rep = (me.reports || [])[0], { x: gx, y: gy } = world.xy(gwField);
+      const accR = await c.call('quest.accept', { ncpid: gw.id, castleid: castle.id });
+      const inPool = hhLogic.listed().length === hhLogic.free().length + rulersHeld;
+      const checks = { search: sw.ok === 1 && sw.simpleNpcHeros.some(h => h.npcid === gw.id && /^Rumour has it George Washington rules a Historic City somewhere in /.test(h.introduce2)),
+        details: dr.ok === 1 && dr.simpleNpcHeros[0].introduce2 === `According to the innkeeper, George Washington rules ${gwCity.name}, the level ${gwCity.level} Historic City at (${gx},${gy}) in ${hhLogic.titleCase(hhLogic.where(gwField).zone)}.`,
+        cents: me.coins === coinsR - 10, noPortrait: (me.items[hhLogic.item(gw.id)] || 0) === portraitR, report: /No portrait or quest is needed/.test(rep?.content || ''),
+        noQuest: accR.ok < 0 && /No quest is needed/.test(accR.errorMsg || ''), rulers: rulersHeld > 140 && rulersHeld === Object.values(hhLogic.rulers()).filter(fid => hhLogic.rulerAt(fid)).length, pool: inPool };   // (all 145 but any a lord holds by now)
+      const bad = Object.entries(checks).filter(([, v]) => !v).map(([k]) => k);
+      ok(!bad.length,
+        `${bad.length ? `(off: ${bad.join(', ')}; ${rulersHeld} rulers, coins ${coinsR} -> ${me.coins}, ${reps0} -> ${(me.reports || []).length} reports) ` : ''}the Inn finds the rulers of the Historic Cities the NPCs hold (levels 14, 16 and 18; ${rulersHeld} here) by Hero Search and in its hearsay; Enquire Details on George Washington: "${dr.simpleNpcHeros?.[0]?.introduce2}" (no portrait, no quest)`);
+    }
     const acc = await c.call('quest.accept', { ncpid: 146, castleid: castle.id });
     ok(acc.ok === 1 && acc.quests[0].name === 'Julius Caesar' && /accepted/.test(acc.errorMsg), 'the hero\'s quest can be accepted at the Inn');
     const qt = await c.call('quest.getQuestType', { castleId: castle.id, type: 4 });
@@ -1853,7 +1873,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           const paris = at('Paris'), atl = at('Atlantis'), nap = [...HH.roster.values()].find(h => h.name === 'Napoleon Bonaparte');
           const rulers = Object.keys(HH.rulers()).length, pos = HH.rulerAt(atl)?.name, napRules = HH.rulerAt(paris)?.id === nap.id;
           const pT = world.tileAt(srv.store, paris), base = G.npc.state(db, pT, Date.now()).ruler, led = HH.asRuler(paris, base);
-          const notWild = !HH.free().some(h => h.id === nap.id) && HH.search(me, 'Napoleon').length === 0;
+          const notWild = !HH.free().some(h => h.id === nap.id) && HH.search(me, 'Napoleon').filter(b => b.npcid === nap.id).every(b => /rules a Historic City/.test(b.introduce2));   // (1.19.2: the Inn finds him, as Paris's ruler)
           const lord = G.createPlayer({ name: 'Ruletaker' }, { userName: 'Ruletaker' }), home = G.castlesOf(lord)[0];
           const won = A.conquer({ troops: { archer: 50 }, loot: {} }, lord, home, null, pT, G.npc.state(db, pT, Date.now()), {}, null, Date.now());
           const P = won.castle, him = G.heroes.list(P).find(h => h.historic === nap.id);

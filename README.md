@@ -649,6 +649,12 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **The Inn finds Historic City rulers** (1.19.2, Dec 20 2026). Fox: "heroes that are in a level 14,16,18 NPC city should
+  still be able to be searched in the Inn Folk Hearsay." The 145 heroes ruling the level 14, 16 and 18 Historic Cities
+  were out of the Inn's reach while the NPCs held their cities. Now, while they do, the Hearsay and the Hero Search
+  include them ("Rumour has it ... rules a Historic City somewhere in ..."), and Enquire Details names the city and its
+  coordinates. It gives no portrait and the Inn offers no quest for them: whoever takes the city gets its ruler, bound
+  to it, as before. A ruler serving a lord stays out of the Inn's lists.
 - **Alliances of up to 5** (1.19.1, Dec 20 2026). `rules.alliances.memberCap` goes from 3 to 5 (Fox: "increase the
   alliance member count cap to 5"), and with it the "Member Enrichment" quest for an alliance of 5 is offered. A
   `memberCap` in `data/rules.json` still wins over this default.

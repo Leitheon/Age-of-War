@@ -426,22 +426,37 @@ class HistoricHeroLogic {
   }
   titleCase(z){ return String(z || '').toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase()); }
   // ---------- the Inn's "Hearsay" ----------
+  // Where the Inn knows a hero to be: waiting in a barbarian city, or (1.19.2) ruling a Historic City still in NPC
+  // hands, which is every level 14, 16 and 18 (Fox, Dec 20 2026: "heroes that are in a level 14,16,18 NPC city should
+  // still be able to be searched in the Inn Folk Hearsay"). { fieldId, ruler } or null.
+  innPlace(id){
+    const s = this.state(id); if (!s || s.fieldId == null) return null;
+    if (s.status === 'free') return { fieldId: s.fieldId, ruler: false };
+    if (s.status === 'ruler' && this.rulerAt(s.fieldId)?.id === Number(id)) return { fieldId: s.fieldId, ruler: true };
+    return null;
+  }
   simpleBean(h, p){
-    const s = this.state(h.id), known = p.hhKnown?.[h.id];
+    const at = this.innPlace(h.id), known = p.hhKnown?.[h.id];
     let where;
-    if (s.status !== 'free' || s.fieldId == null) where = `Nobody knows where ${h.name} is right now.`;
-    else {
-      const w = this.where(s.fieldId);
+    if (!at) where = `Nobody knows where ${h.name} is right now.`;
+    else if (at.ruler){
+      const w = this.where(at.fieldId), hc = world.historicAt(at.fieldId);
+      where = known ? `According to the innkeeper, ${h.name} rules ${hc.name}, the level ${hc.level} Historic City at (${w.x},${w.y}) in ${this.titleCase(w.zone)}.`
+        : `Rumour has it ${h.name} rules a Historic City somewhere in ${this.titleCase(w.zone)}.`;
+    } else {
+      const w = this.where(at.fieldId);
       where = known ? `According to the innkeeper, ${h.name} is staying in the level ${w.level} NPC city at (${w.x},${w.y}) in ${this.titleCase(w.zone)}.`
         : `Rumour has it ${h.name} was last seen somewhere in ${this.titleCase(w.zone)}.`;
     }
     return { npcid: h.id, name: h.name, logourl: h.portrait, introduce: h.bio, introduce2: where };
   }
   free(){ return [...this.roster.values()].filter(h => this.state(h.id)?.status === 'free' && this.state(h.id).fieldId != null); }
+  // The heroes the Inn can tell of (innPlace): the free ones and the rulers of Historic Cities in NPC hands.
+  listed(){ return [...this.roster.values()].filter(h => this.innPlace(h.id)); }
   hearsay(p, now, fresh = false){
-    const r = this.rules, keep = (p.hearsay?.ids || []).filter(id => this.roster.has(id) && this.state(id)?.status === 'free');
-    if (fresh || !p.hearsay || now >= p.hearsay.until || keep.length < Math.min(r.hearsayCount, this.free().length)){
-      const pool = this.free(), ids = [];
+    const r = this.rules, keep = (p.hearsay?.ids || []).filter(id => this.roster.has(id) && this.innPlace(id));
+    if (fresh || !p.hearsay || now >= p.hearsay.until || keep.length < Math.min(r.hearsayCount, this.listed().length)){
+      const pool = this.listed(), ids = [];
       while (ids.length < Math.min(r.hearsayCount, pool.length)){ const h = pool[Math.floor(Math.random() * pool.length)]; if (!ids.includes(h.id)) ids.push(h.id); }
       p.hearsay = { ids, until: now + r.hearsayRefreshMinutes * 60000 / this.g.logic.speed };
     }
@@ -449,14 +464,16 @@ class HistoricHeroLogic {
   }
   search(p, text){
     const f = fold(text);
-    return [...this.roster.values()].filter(h => fold(h.name).includes(f) && this.state(h.id)?.status === 'free').slice(0, 30).map(h => this.simpleBean(h, p));
+    return [...this.roster.values()].filter(h => fold(h.name).includes(f) && this.innPlace(h.id)).slice(0, 30).map(h => this.simpleBean(h, p));
   }
-  // "Enquire Details": the exact location, the hero's portrait and a report.
+  // "Enquire Details": the exact location, the hero's portrait and a report. A Historic City's ruler: where he rules,
+  // and no portrait (taking his city from the NPCs brings him, bound to it: joinRuler; ruler: true).
   details(p, id){
-    const h = this.roster.get(id), s = h && this.state(id);
+    const h = this.roster.get(id), at = h && this.innPlace(id);
     if (!h) return [-1, 'Nobody has heard of that hero.'];
-    if (s.status !== 'free' || s.fieldId == null) return [-1, `${h.name} can't be found right now.`];
+    if (!at) return [-1, `${h.name} can't be found right now.`];
     p.hhKnown = p.hhKnown || {}; p.hhKnown[id] = true;
+    if (at.ruler) return { bean: this.simpleBean(h, p), item: null, ruler: true, city: world.historicAt(at.fieldId).name };
     const item = this.item(id);
     p.items[item] = Math.max(1, p.items[item] || 0);
     return { bean: this.simpleBean(h, p), item };
@@ -467,6 +484,7 @@ class HistoricHeroLogic {
     const h = this.roster.get(id), s = h && this.state(id), q = this.quests(p);
     if (!h) return [-1, 'Nobody has heard of that hero.'];
     if (q[id]) return [-1, `You are already looking for ${h.name}. See Quests, Hero Quests.`];
+    if (s.status === 'ruler' && this.innPlace(id)?.ruler) return [-1, `${h.name} rules ${world.historicAt(s.fieldId).name}: take the city from the NPCs and ${h.female ? 'she' : 'he'} serves you there. No quest is needed.`];
     if (s.status !== 'free') return [-1, `${h.name} isn't waiting in an NPC city right now.`];
     if (Object.keys(q).length >= this.rules.maxQuests) return [-1, `You can hunt at most ${this.rules.maxQuests} historic heroes at a time. Abandon one in Quests, Hero Quests first.`];
     q[id] = { at: Date.now(), castleId: c.id, done: false };

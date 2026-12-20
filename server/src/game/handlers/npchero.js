@@ -43,10 +43,12 @@ module.exports = (game, H) => {
     const r = hh.details(p, Number(d.npcid));
     if (Array.isArray(r)) return game.fail(conn, cmd, r[0], r[1]);
     if (rate) game.payGold(p, gold, c, 'Enquire Details'); else { p.coins -= cents; game.pushPlayerInfo(p); }
-    game.pushItems(p, [r.item]);
+    if (r.item) game.pushItems(p, [r.item]);
     game.reply(conn, cmd, { simpleNpcHeros: [r.bean], npcHeros: [] });
     game.reports.add(p, { type: REPORT_TYPE.OTHER, title: `The innkeeper's news of ${r.bean.name}`,
-      content: hh.rules.questFree
+      content: r.ruler   // (1.19.2: the ruler of a Historic City in NPC hands; no portrait needed)
+        ? `${r.bean.introduce2}\n\nTake ${r.city} from the NPCs: whoever holds the city has ${r.bean.name} serve there, bound to it. No portrait or quest is needed.`
+        : hh.rules.questFree
         ? `${r.bean.introduce2}\n\nYou now have ${r.bean.name}'s portrait. Win attacks on that NPC city until its loyalty falls to 0: taking the city with the portrait in hand captures the hero (the portrait is used up), who then waits in your Feasting Hall to be persuaded.`
         : `${r.bean.introduce2}\n\nYou now have ${r.bean.name}'s portrait, which you need to recruit the hero. Accept the hero's quest at the Inn, then win attacks on that NPC city until the hero's loyalty falls to 0.` });
     game.store.touch();
