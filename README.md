@@ -649,6 +649,11 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Inn heroes cost gold only, as shown; alliance times in UTC** (1.20.1, Dec 21 2026). Fox: a level 64 hero's Recruit Hero window listed "Gem
+  2", though "recruiting normal heroes from the Inn should only ever cost gold". The Inn's offers went out with what
+  persuading a captive of that level takes (medals above level 50), which hiring never charged; they now carry none.
+  And the Alliance window's applications and invitations show when they were made in UTC ("2026-12-20 18:56 UTC"),
+  not as raw Unix milliseconds (Fox: "guild application menu should show UTC"; `extras/patch-alliance-utc.py`).
 - **New portraits, as often as you like** (1.20.0, Dec 20 2026). Fox: "Players should be able to change their portrait and
   name however many times they want. Changing it should consume a 'new id' item. And if a player changes their portrait
   from male to female, their queen should become a king and vica versa." The portrait could be changed once, free; now

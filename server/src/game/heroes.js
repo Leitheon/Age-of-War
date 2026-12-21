@@ -430,7 +430,9 @@ class HeroLogic {
       leadership: this.leadership(h), leadershipAdded: this.leadership(h) * 10, ability: h.historic ? 1 : 0, defence: 0, fieldtype: 1, itemAmount: this.persuadeNeed(h)[1], itemId: this.persuadeNeed(h)[0], infro: h.infro || '', facebook_id: '', fbFriendName: '',
       buffs, equipmentbean: this.gearBeans ? this.gearBeans(h) : [] };
   }
-  offerBean(o, i){ return this.bean({ id: -(i + 1), status: STATUS.FREE, ...o }); }
+  // An Inn offer costs gold only (hire): no persuading medals or portrait, so the Recruit Hero window shows none (1.20.1:
+  // Fox, Dec 21 2026, a level 64 hero showed "Gem 2", the medals persuading a captive of that level takes).
+  offerBean(o, i){ return { ...this.bean({ id: -(i + 1), status: STATUS.FREE, ...o }), itemId: '', itemAmount: 0 }; }
 }
 
 module.exports = { HeroLogic, HERO_STATUS: STATUS, POSTS, INN, FEASTING_HALL, portraitUrl, HERO_BUFF_OF, HERO_BUFF_NAMES, MALE, FEMALE };

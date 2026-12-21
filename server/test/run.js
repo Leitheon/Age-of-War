@@ -908,6 +908,11 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
     const inn = await c.call('hero.getHerosListFromTavern', { castleId: castle.id });
     ok(inn.heros.length === 1 && inn.posCount === 4 && /^images\/icon\/player\/face[AB]\d+\.jpg$/.test(inn.heros[0].logoUrl) && !/ /.test(inn.heros[0].name),
       'a level 1 Inn offers 1 ordinary hero (one name, generic portrait); a level 1 Feasting Hall has 4 places (Fox, Dec 4 2026: 3 and one a level)');
+    // 1.20.1 (Fox, Dec 21 2026: a level 64 hero in the Recruit Hero window showed "Gem 2"): an Inn offer carries no
+    // persuading medals, which hiring never took; a captive of that level still needs them (persuadeNeed).
+    { const H0 = srv.game.heroes, o64 = { ...H0.makeHero(5, null, new Set()), level: 64 }, ob = H0.offerBean(o64, 0), cap = H0.bean({ ...o64, id: 9, status: 4 });
+      ok(ob.itemAmount === 0 && ob.itemId === '' && cap.itemAmount === 2 && cap.itemId === 'hero.loyalty.2',
+        `an Inn hero of level 64 costs gold only (${ob.itemAmount} medals shown; a captive of that level needs ${cap.itemAmount} of ${cap.itemId})`); }
     const oldSave = { heroes: [{ id: 1, name: 'Brienne Thorne', face: 412, sex: true }, { id: 2, name: 'Sir Fox', face: 17 }], inn: { offers: [{ name: 'Otto Pell', face: 5 }] } };
     srv.game.heroes.migrate(oldSave);
     ok(oldSave.heroes[0].name === 'Brienne' && /faceB\d+\.jpg$/.test(oldSave.heroes[0].face) && oldSave.heroes[1].name === 'Sir Fox' && /faceA\d+\.jpg$/.test(oldSave.heroes[1].face) && !oldSave.inn,
@@ -1923,6 +1928,11 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           { const mine = await c.call('field.getCastleFieldInfo', { castleId: castle.id, all: true });
             ok(jsM.includes('H("field.getCastleFieldInfo",{castleId:Y,all:!0});if(!G(ie))return;const ue=new Set;') && mine.ok === 1 && Array.isArray(mine.fields),
               "the world map flags the valleys of all the lord's cities, not just the one he is looking from (patch-map-valley-flags.py)"); }
+          // 1.20.1 (Fox, Dec 21 2026: "guild application menu should show UTC, not raw unix time"): the Alliance window's
+          // applications and invitations show inviteTime (a number, protocol.json) as a UTC date and time.
+          { const i0 = jsM.indexOf('function aowUtc('), fmt = i0 < 0 ? () => '' : new Function(jsM.slice(i0, jsM.indexOf('}function aowLv1(', i0) + 1) + ';return aowUtc')();
+            ok(fmt(1797793006429) === '2026-12-20 18:56 UTC' && jsM.includes('children:aowUtc(c.inviteTime)') && jsM.includes('children:aowUtc(d.inviteTime)'),
+              `the Alliance window shows when lords applied or were invited in UTC (${fmt(1797793006429)}), not as Unix milliseconds (patch-alliance-utc.py)`); }
           ok(!off.length && cb.marchFactor === 1.5 && shown(cb, 10, false, false) === 150000 && oldServer === 150000,
             `the march window shows this Historic City's march limit as the server's ${A.troopLimit(h, me).toLocaleString('en-US')} (it showed 156,250), from the castle bean's marchFactor (${cb.marchFactor}), and agrees with the server for every power level, Rally Spot level, War Ensign and Stygandr's Banner${off.length ? ' (off: ' + off.slice(0, 4).join('; ') + ')' : ''}`);
         }
