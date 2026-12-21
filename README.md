@@ -649,6 +649,9 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Alliance events and war reports in UTC** (1.20.2, Dec 21 2026). Fox: "Alliance events are also in unix time." The
+  Alliance window's Events and War Reports tabs show their times as "2026-12-21 03:46 UTC" too
+  (`extras/patch-alliance-utc2.py`, after `patch-alliance-utc.py`).
 - **Inn heroes cost gold only, as shown; alliance times in UTC** (1.20.1, Dec 21 2026). Fox: a level 64 hero's Recruit Hero window listed "Gem
   2", though "recruiting normal heroes from the Inn should only ever cost gold". The Inn's offers went out with what
   persuading a captive of that level takes (medals above level 50), which hiring never charged; they now carry none.

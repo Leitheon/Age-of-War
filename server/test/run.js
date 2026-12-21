@@ -1931,8 +1931,9 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           // 1.20.1 (Fox, Dec 21 2026: "guild application menu should show UTC, not raw unix time"): the Alliance window's
           // applications and invitations show inviteTime (a number, protocol.json) as a UTC date and time.
           { const i0 = jsM.indexOf('function aowUtc('), fmt = i0 < 0 ? () => '' : new Function(jsM.slice(i0, jsM.indexOf('}function aowLv1(', i0) + 1) + ';return aowUtc')();
-            ok(fmt(1797793006429) === '2026-12-20 18:56 UTC' && jsM.includes('children:aowUtc(c.inviteTime)') && jsM.includes('children:aowUtc(d.inviteTime)'),
-              `the Alliance window shows when lords applied or were invited in UTC (${fmt(1797793006429)}), not as Unix milliseconds (patch-alliance-utc.py)`); }
+            ok(fmt(1797793006429) === '2026-12-20 18:56 UTC' && fmt('2026-12-20 18:56:00') === '2026-12-20 18:56:00' && jsM.includes('children:aowUtc(c.inviteTime)') && jsM.includes('children:aowUtc(d.inviteTime)')
+              && jsM.includes('children:aowUtc(o.time)') && jsM.includes('children:aowUtc(h.time)'),   // (1.20.2: its Events and War Reports too)
+              `the Alliance window shows when lords applied or were invited, its events and its war reports in UTC (${fmt(1797793006429)}), not as Unix milliseconds (patch-alliance-utc.py, patch-alliance-utc2.py)`); }
           ok(!off.length && cb.marchFactor === 1.5 && shown(cb, 10, false, false) === 150000 && oldServer === 150000,
             `the march window shows this Historic City's march limit as the server's ${A.troopLimit(h, me).toLocaleString('en-US')} (it showed 156,250), from the castle bean's marchFactor (${cb.marchFactor}), and agrees with the server for every power level, Rally Spot level, War Ensign and Stygandr's Banner${off.length ? ' (off: ' + off.slice(0, 4).join('; ') + ')' : ''}`);
         }
