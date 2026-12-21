@@ -649,6 +649,11 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Build NPC from any of your cities** (1.20.3, Dec 21 2026). Nap: "when built npc's vanish after 7days your city
+  holds the flat but you cant rebuild, need to abandon the flat a recap it." A raised barbarian city turns back into
+  the flat of the city that raised it, and only that city could raise another, though the flat window offers Build
+  NPC from any of the lord's cities (valleys are shared). Now it raises one on a flat any of his cities holds, whichever
+  city he has open; the flat goes back to the city that held it.
 - **Alliance events and war reports in UTC** (1.20.2, Dec 21 2026). Fox: "Alliance events are also in unix time." The
   Alliance window's Events and War Reports tabs show their times as "2026-12-21 03:46 UTC" too
   (`extras/patch-alliance-utc2.py`, after `patch-alliance-utc.py`).

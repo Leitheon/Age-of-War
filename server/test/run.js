@@ -6274,7 +6274,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       // Items do what their descriptions say, used the way the web client uses them (Fox, Nov 2026: "test all items").
       { const has = id => pb.items[id] || 0, give = (id, n = 1) => { pb.items[id] = (pb.items[id] || 0) + n; }, use = id => ask('shop.useGoods', { itemId: id, num: 1 });
         const sum = ids => ids.reduce((s, id) => s + has(id), 0), angels = [70, 71, 72].map(n => `player.box.present.money.${n}`), devils = [74, 75, 76, 77].map(n => `player.box.present.money.${n}`);
-        give('hero.reset.1.a'); const hw0 = has('hero.reset.1'), hw = use('hero.reset.1.a');
+        give('hero.reset.1.a'); const hw0 = has('hero.reset.1'), hw = use('hero.reset.1.a'), hw1 = has('hero.reset.1');   // (counted now: a box opened below can hold one)
         give('player.box.present.money.108'); give('player.box.present.money.109'); const a0 = sum(angels), d0 = sum(devils);
         const treat = use('player.box.present.money.108'), trick = use('player.box.present.money.109');
         give('consume.key.1'); delete pb.items['player.box.1']; const lonely = use('consume.key.1');
@@ -6293,7 +6293,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         G.catchUp(city); city.pop = Math.floor(G.logic.popMax(city) / 4); const pop0 = city.pop; give('player.pop.1.a'); const civil = use('player.pop.1.a');
         give('player.truce.dream'); const dream = use('player.truce.dream');
         give('player.peace.1'); const truce = ask('city.setStopWarState', { itemId: 'player.peace.1', ItemId: 'player.peace.1', password: 'not checked', passWord: 'not checked' });
-        const checks = { holyWater: hw?.ok === 1 && has('hero.reset.1') === hw0 + 5, tokens: treat?.ok === 1 && trick?.ok === 1 && sum(angels) === a0 + 1 && sum(devils) === d0 + 1,
+        const checks = { holyWater: hw?.ok === 1 && hw1 === hw0 + 5, tokens: treat?.ok === 1 && trick?.ok === 1 && sum(angels) === a0 + 1 && sum(devils) === d0 + 1,
           key: lonely?.ok < 0 && /opens a Bronze Lockbox/.test(lonely.errorMsg) && opened?.ok === 1 && !has('player.box.1'),
           resources: pack?.ok === 1 && ['food', 'wood', 'stone', 'iron'].every(k => got(k) === 5000), centsBonus: bonus?.ok === 1 && has('consume.move.1') >= t0 + 1 && has('consume.blueprint.1') >= s0 + 1,
           yearKey: yearKey?.ok === 1 && !has('player.key.birthdaykey.2015'),
@@ -6303,7 +6303,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           truces: dream?.ok === 1 && G.account.inDreamTruce(pb, G.now() + 120000) && truce?.ok === 1 && live('PlayerPeaceBuff') };
         const failed = Object.keys(checks).filter(k => !checks[k]);
         ok(!failed.length,
-          (failed.length ? `(failed: ${failed.join(', ')}; ${JSON.stringify({ pack: got('food'), holyWater: [hw?.ok, hw?.errorMsg, hw0, has('hero.reset.1')], opened: opened?.errorMsg, yearKey: yearKey?.errorMsg, speech: speech?.errorMsg, civil: civil?.errorMsg, loyalty: city.loyalty, pop: [pop0, city.pop] })}) ` : '') + 'items work from My Items: Holy Water (5 pieces) gives 5 Holy Water, Treat and Trick Tokens an Angel and a Devil item, a Bronze Key opens a Bronze Lockbox (and says so without one), the Resources Package 5,000 of each, Cents Bonus its 11 items, a Birthday Key of another year its chest, Marshmallow Meep, Birthday Cake, Chocolate Bunny, Memory of the Sun and the Christmas Gift their bonuses (training 10% faster), Speech Text and Civil Code their city, a Dream Truce starts now, and a Truce Agreement needs no password'); }
+          (failed.length ? `(failed: ${failed.join(', ')}; ${JSON.stringify({ pack: got('food'), holyWater: [hw?.ok, hw?.errorMsg, hw0, hw1], opened: opened?.errorMsg, yearKey: yearKey?.errorMsg, speech: speech?.errorMsg, civil: civil?.errorMsg, loyalty: city.loyalty, pop: [pop0, city.pop] })}) ` : '') + 'items work from My Items: Holy Water (5 pieces) gives 5 Holy Water, Treat and Trick Tokens an Angel and a Devil item, a Bronze Key opens a Bronze Lockbox (and says so without one), the Resources Package 5,000 of each, Cents Bonus its 11 items, a Birthday Key of another year its chest, Marshmallow Meep, Birthday Cake, Chocolate Bunny, Memory of the Sun and the Christmas Gift their bonuses (training 10% faster), Speech Text and Civil Code their city, a Dream Truce starts now, and a Truce Agreement needs no password'); }
       // The Pioneer Express Teleport moves a city through the web client's Adv City Teleporter window.
       { const acct2 = { name: 'pioneer', createdAt: G.now(), playerId: null }; G.db.accounts.pioneer = acct2;
         const pp = G.createPlayer(acct2), pc = G.castlesOf(pp)[0], rr = [];
@@ -6939,6 +6939,24 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           && again.ok === 1 && at.type === world.T.NPC && at.level === 5 && kept === 0 && stays,
           `a raised barbarian city turns back into its lord's flat after 7 days (not after 6), with a report ("${rep?.title}"), and can be raised again; its wild hero moves on`);
         G.restoreTile(flat.id); }
+      // From whichever of his cities he has open: it goes back to the city that raised it, and only that one could raise
+      // another (1.20.3; Nap, Dec 21 2026: "when built npc's vanish after 7days your city holds the flat but you cant
+      // rebuild, need to abandon the flat a recap it").
+      { const nl = G.createPlayer({ name: 'Npcraiser' }, { userName: 'Npcraiser' }), n1 = G.castlesOf(nl)[0], n2 = G.createCastle(nl, { name: 'Npcother' });
+        const nr = [], nconn = { id: 'npc-test', player: nl, ip: 'test', closed: false, send: (cmd, data) => nr.push({ cmd, data }), close(){} };
+        const from = (c, data) => { nr.length = 0; G.handle(nconn, 'city.buildNpc', { ...data, castleId: c.id, packageId: 1 }); return nr.find(r => r.cmd === 'city.buildNpc')?.data; };
+        const { x: nx, y: ny } = world.xy(n1.fieldId); let nf = null;
+        for (let r = 1; r < 30 && !nf; r++) for (let dx = -r; dx <= r && !nf; dx++){ const id = world.idOf(nx + dx, ny + r), t = world.tileAt(G.store, id); if (t.type === world.T.FLAT && !G.db.tiles[id]) nf = { id, t }; }
+        const none = from(n2, { fieldId: nf.id, level: 2 });
+        n1.valleys = [...(n1.valleys || []), nf.id]; G.db.tiles[nf.id] = { type: world.T.FLAT, level: nf.t.level, ownerCastle: n1.id };
+        const D = 86400000, t1 = Date.now(), first = from(n2, { fieldId: nf.id, level: 2 }), rec = G.db.tiles[nf.id]?.raised;
+        G.armies.revertRaised(t1 + 7 * D + 60000);
+        const backTo = n1.valleys.includes(nf.id) && !(n2.valleys || []).includes(nf.id) && world.tileAt(G.store, nf.id).ownerCastle === n1.id;
+        const second = from(n2, { fieldId: nf.id, level: 4 }), st = world.tileAt(G.store, nf.id);
+        ok(none?.ok < 0 && /One of your cities must hold the flat first/.test(none.errorMsg || '') && first?.ok === 1 && rec?.castleId === n1.id && backTo
+          && second?.ok === 1 && st.type === world.T.NPC && st.level === 4 && !n1.valleys.includes(nf.id) && G.db.tiles[nf.id]?.raised?.castleId === n1.id,
+          `a lord raises a barbarian city on a flat any of his cities holds, from whichever city he has open: after it turns back into ${n1.name}'s flat, he raises another from ${n2.name} (${none?.errorMsg})`);
+        G.restoreTile(nf.id); if (G.db.raisedNpc) delete G.db.raisedNpc[nf.id]; }
       const locked = ask('city.setCastleSkin', { skin: 'halloween', historic: false });
       G.items.add(pa, 'player.castle.skin.halloween', 1);
       const unlock = ask('shop.useGoods', { itemId: 'player.castle.skin.halloween' });

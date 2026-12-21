@@ -80,15 +80,19 @@ module.exports = (game, H) => {
 
   // ---------- barbarian cities on a held flat ----------
   // The lord gives up a flat one of his cities holds, and a barbarian city of the chosen level (1-10) rises there. After
-  // rules.buildNpc.revertDays it is his flat again (armies.revertRaised).
+  // rules.buildNpc.revertDays it is his flat again (armies.revertRaised). Whichever city he has open: valleys are shared,
+  // and the flat window offers it on any flat his cities hold (1.20.3; Nap, Dec 21 2026: "when built npc's vanish after
+  // 7days your city holds the flat but you cant rebuild, need to abandon the flat a recap it": it had gone back to the
+  // city that raised it, and only that one could).
   const DAY_MS = 86400000;
   H['city.buildNpc'] = (conn, d, cmd) => {
-    const c = game.castleOr(conn, cmd, d.castleId); if (!c) return;
+    const open = game.castleOr(conn, cmd, d.castleId); if (!open) return;
     if (game.rules.buildNpc?.enabled === false) return game.fail(conn, cmd, -1, 'Raising barbarian cities is turned off on this server.');
     const id = Number(d.fieldId), level = Math.floor(Number(d.level));
     if (!(level >= 1 && level <= 10)) return game.fail(conn, cmd, -1, 'Choose a level from 1 to 10.');
     const t = world.tileAt(game.store, id, game.now());
-    if (t.type !== world.T.FLAT || !(c.valleys || []).includes(id)) return game.fail(conn, cmd, -1, 'This city must hold the flat first.');
+    const holds = x => (x.valleys || []).includes(id), c = holds(open) ? open : game.castlesOf(conn.player).find(holds);
+    if (t.type !== world.T.FLAT || !c) return game.fail(conn, cmd, -1, 'One of your cities must hold the flat first.');
     // (only an army still on its way there: the wave that took the flat can be on its way home; Nap, Dec 14 2026: "can
     // you fix building npc's so that you dont have to wait for your wave to return before you build the npc")
     if (Object.values(game.armies.list()).some(a => a.target === id && a.direction !== DIR.BACK)) return game.fail(conn, cmd, -1, 'An army is on its way there.');
