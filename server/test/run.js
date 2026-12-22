@@ -2483,6 +2483,26 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       const gems0 = me.items['enhanced.star.2'];
       const star = await c.call('equipment.EnhancedStarByGemStone', { gemstoneid: 'enhanced.star.2', count: 4, pos: 1 });
       ok(star.ok === 1 && star.enhancedstarlv === 1 && G.equipment.star(me, 1) === 1 && me.items['enhanced.star.2'] === gems0 - 4, 'four Flawless gems give Weaponry its first star (55% + 60%)');
+      { // Fox (Dec 22 2026): "sometimes when starring or upgrading gear, then closing the star menu, the workshop won't
+        // load the gear properly, it will blink a few times". A try pushed every hero wearing any gear, and the Workshop
+        // reloaded its list for each: a hundred requests a try for a big lord, into the speed limit. Now only the
+        // heroes who wear that gear (1.20.4).
+        const other = G.heroes.list(city).find(h => h !== h0), gearWas = other && other.gear, sent = [], push = G.push;
+        if (other) other.gear = { 5: 2 };   // (Pole Arms only: SLOT_TECH 5 is technology 13)
+        G.push = (to, cmd, data) => { if (cmd === 'server.HeroUpdate') sent.push(data.hero.id); return push.call(G, to, cmd, data); };
+        give('enhanced.star.2', 4);
+        const s2 = await c.call('equipment.EnhancedStarByGemStone', { gemstoneid: 'enhanced.star.2', count: 4, pos: 1 });
+        G.push = push; if (other) other.gear = gearWas;
+        ok(s2.ok === 1 && other && sent.includes(h0.id) && !sent.includes(other.id) && sent.every(id => G.equipment.wears(G.castlesOf(me).flatMap(x => G.heroes.list(x)).find(h => h.id === id), 1))
+          && G.equipment.wears(h0, 1) && G.equipment.wears(h0, '1') && !G.equipment.wears({ gear: { 5: 2 } }, 1) && G.equipment.wears({ gear: { 5: 2 } }, 13) && !G.equipment.wears({}, 1),
+          `a star try updates only the heroes who wear that gear (${sent.length} hero update${sent.length === 1 ? '' : 's'}; not ${other?.name}, who wears only Pole Arms)`);
+        // (back to Weaponry's first star, for what follows)
+        G.equipment.state(me, 1).star = 1; }
+      { // The Workshop's list: one reload at a time, and a refused one keeps the list (patch-workshop-refresh.py).
+        const pubW = path.join(__dirname, '..', 'public'), jsM = fs.readFileSync(path.join(pubW, 'assets', fs.readFileSync(path.join(pubW, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
+        ok(jsM.includes('aowWs=u.useRef({busy:0,again:0,alive:1,n})') && jsM.includes('if(q.busy){q.again=1;return}') && jsM.includes('else i(f=>f??[])')
+          && !jsM.includes('G(b)?i((b.acailableResearchBeans||[]).slice().sort((f,x)=>f.typeId-x.typeId)):i([])}catch{i([])}'),
+          'the Workshop reloads its list one request at a time while hero and item updates pour in, and keeps it when a reload is refused (patch-workshop-refresh.py)'); }
       { // Fox (Nov 25 2026): a lord raising gear to 11 stars or more is announced to everyone online (a [System] line) and on the Newsboard.
         const savedGear = me.gear, sent = [], push = G.push, rnd = Math.random;
         me.gear = { ...me.gear, 1: { lv: 10, star: 10 } }; give('enhanced.star.2', 8);

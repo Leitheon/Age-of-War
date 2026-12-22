@@ -649,6 +649,15 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **The Workshop keeps its gear list while you add stars** (1.20.4, Dec 22 2026). Fox: "sometimes when starring or
+  upgrading gear, then closing the star menu, the workshop won't load the gear properly, it will blink a few times."
+  Each star try (and each finished gear research) sent an update for every hero wearing any gear, and the Workshop
+  reloaded its whole list for every one: for a lord with ten cities about a hundred requests a try, into the server's
+  speed limit, which refused them (emptying the list: "This Workshop can research no equipment yet.") and at worst
+  closed the connection. The server log had 690 of its 694 speed-limit warnings since Dec 15 within 30 seconds of a
+  star try. Now only the heroes who wear that gear are updated, and the Workshop runs one reload at a time (updates
+  that come in meanwhile get one more after it) and keeps its list when a reload fails, trying again after a pause
+  (`extras/patch-workshop-refresh.py`).
 - **Build NPC from any of your cities** (1.20.3, Dec 21 2026). Nap: "when built npc's vanish after 7days your city
   holds the flat but you cant rebuild, need to abandon the flat a recap it." A raised barbarian city turns back into
   the flat of the city that raised it, and only that city could raise another, though the flat window offers Build

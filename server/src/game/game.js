@@ -867,7 +867,7 @@ class Game {
     const gr = this.equipment.completeDue(p, now);
     if (gr){
       this.push(p.id, 'server.EquipmentResearchCompleteUpdate', { castleId: gr.castleId, typeId: gr.type, level: gr.level });
-      for (const pc of this.castlesOf(p)) for (const h of this.heroes.list(pc)) if (h.gear && Object.keys(h.gear).length) this.pushHero(pc, h, 2);
+      for (const pc of this.castlesOf(p)) for (const h of this.heroes.list(pc)) if (this.equipment.wears(h, gr.type)) this.pushHero(pc, h, 2);   // (the heroes who wear it)
       this.store.touch();
     }
     const done = p ? this.research.completeDue(p, now) : [];

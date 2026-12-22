@@ -123,6 +123,8 @@ class EquipmentLogic {
 
   // ---------- heroes ----------
   worn(h){ return h.gear || (h.gear = {}); }
+  // Whether hero h wears a piece of gear technology type (in any of its slots: weapons and rings have two).
+  wears(h, type){ type = Number(type); return Object.keys(h?.gear || {}).some(pos => h.gear[pos] && SLOT_TECH[pos] === type); }
   // The gear level a hero wears: the Workshop's, but at most one level per rules.gear.heroLevelsPerLevel hero
   // levels, and the stars that level can hold (level + 6). Live (Fox): a level 5 hero wears nothing, a level 10
   // hero level 1 gear with 7 stars, level 20 level 2 with 8 stars ... level 100 level 10 with 15 stars.
