@@ -224,7 +224,7 @@ module.exports = (game, H) => {
       if (!a.checked.some(Boolean)) return game.fail(conn, cmd, -1, 'Tick at least one target with a preset first.');
     }
     a.enabled = !!d.enabled; game.store.touch();
-    game.log.info(`${conn.player.name}: Coordinated Attacks ${a.enabled ? 'on' : 'off'} in ${c.name}`);
+    game.log.info(`${conn.player.name}: Auto Farm Items ${a.enabled ? 'on' : 'off'} in ${c.name}`);
     game.reply(conn, cmd, { enabled: a.enabled });
   };
   H['automation.setHeroExcluded'] = (conn, d, cmd) => {
@@ -285,7 +285,7 @@ module.exports = (game, H) => {
     const troops = {}; target.preset.forEach((n, i) => { if (n > 0) troops[field(ORDER[i])] = n; });
     // (an NPC city with No Capture: full again for every wave; its loyalty doesn't fall to automated waves at all)
     const r = game.armies.send(c, p, { missionType: OCCUPY, targetPoint: target.id, heroId: hero.id, troops, aowAuto: true, ...(target.npc ? { noCapture: true } : {}) }, now);
-    if (Array.isArray(r)){ game.log.debug?.(`Coordinated Attacks from ${c.name}: ${r[1]}`); return false; }
+    if (Array.isArray(r)){ game.log.debug?.(`Auto Farm Items from ${c.name}: ${r[1]}`); return false; }
     r.army.auto = { noReport: noReportOf(p), abandon: !!a.autoAbandonValley };
     game.store.touch();
     game.pushHero(c, r.hero || hero, 2);

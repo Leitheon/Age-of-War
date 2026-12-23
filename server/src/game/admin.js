@@ -470,7 +470,7 @@ class AdminPage {
     const armyRows = armies.sort((x, y) => x.reachTime - y.reachTime).map(x => { const c = g.db.castles[x.castleId], h = c ? g.heroes.find(c, x.heroId) : null;
       return `<tr><td>${MISSION[x.mission] || x.mission}${x.auto ? ' <span class="b">auto</span>' : ''}</td><td>${esc(c?.name || '?')}</td><td>${esc(A.placeName(x.target))}</td><td>${counts(x.troops, tName)}${Object.values(x.carry || {}).some(v => v > 0) ? `; carrying ${this.res(x.carry)}` : ''}</td><td>${esc(h?.name || '')}</td><td class="nw">${x.direction === 2 ? 'home' : x.direction === 3 ? 'stationed' : 'arrives'} ${x.direction === 3 ? '' : 'in ' + left(x.reachTime)}</td></tr>`; }).join('');
     // the journal, by kind and city
-    const KIND = [['', 'Everything'], ['army', 'Marches and battles'], ['auto', 'Coordinated Attacks and Troop Goals'], ['build', 'Buildings'], ['research', 'Research'], ['troops', 'Troops'], ['item', 'Items'], ['quest', 'Quests'], ['hero', 'Heroes'], ['other', 'Other']];
+    const KIND = [['', 'Everything'], ['army', 'Marches and battles'], ['auto', 'Auto Farm Items and Troop Goals'], ['build', 'Buildings'], ['research', 'Research'], ['troops', 'Troops'], ['item', 'Items'], ['quest', 'Quests'], ['hero', 'Heroes'], ['other', 'Other']];
     const KL = { army: 'March', auto: 'Auto', build: 'Building', research: 'Research', troops: 'Troops', item: 'Items', quest: 'Quest', hero: 'Hero', other: 'Other' };
     const jk = q.get('jk') || '', jc = q.get('city') ? Number(q.get('city')) : null, jmax = Math.min(5000, Math.max(50, Number(q.get('max')) || 300));
     const lines = J ? J.list(p.id, { kinds: jk ? [jk] : null, cityId: jc, max: jmax }) : [];

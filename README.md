@@ -649,6 +649,11 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Coordinated Attacks is now Auto Farm Items** (1.20.5, Dec 23 2026). Fox: '"Coordinate attacks" should be changed
+  to "Auto Farm Items"', with the description "Automates item farming by resetting NPC troop counts after every wave.
+  Does not affect loyalty at all." The Automation chooser, its window, its headings, its drop-rate note and the button's
+  tooltip use the new name (`extras/patch-auto-farm-name.py`), as do the drop table page, the barbarian-city quest's
+  hint, the admin activity filter and the server log.
 - **The Workshop keeps its gear list while you add stars** (1.20.4, Dec 22 2026). Fox: "sometimes when starring or
   upgrading gear, then closing the star menu, the workshop won't load the gear properly, it will blink a few times."
   Each star try (and each finished gear research) sent an update for every hero wearing any gear, and the Workshop

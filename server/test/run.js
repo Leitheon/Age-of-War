@@ -6722,6 +6722,11 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         'Coordinated Attacks: the preset goes with a free hero to the nearest NPC city of a ticked level' + (sent ? '' : ` [${JSON.stringify(en)}]`));
       const ex = ask('automation.setHeroExcluded', { heroId: hero.id, excluded: true });
       ok(ex.ok === 1 && G.castlesOf(pa)[0].automation.excluded.includes(hero.id), 'a hero can be left out of Coordinated Attacks');
+      { // Fox (Dec 23 2026): '"Coordinate attacks" should be changed to "Auto Farm Items"' (patch-auto-farm-name.py)
+        const pubN = path.join(__dirname, '..', 'public'), jsN = fs.readFileSync(path.join(pubN, 'assets', fs.readFileSync(path.join(pubN, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
+        ok(jsN.includes('key:"attack",title:"Auto Farm Items",desc:"Automates item farming by resetting NPC troop counts after every wave. Does not affect loyalty at all."')
+          && jsN.includes('className:"auto-title ui-drag-handle",children:"Auto Farm Items"}') && !/Coordinated Attack/i.test(jsN),
+          'the Automation window calls Coordinated Attacks "Auto Farm Items" everywhere, with the new description'); }
       ask('automation.setEnabled', { enabled: false });
       // The presets are the lord's, shared by all his cities (Fox, Nov 29 2026: "Attack presets for the automated attack
       // function should be shared between cities"); each city keeps its own ticks, on/off and heroes left out.
@@ -6748,7 +6753,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         delete pa.autoValleyTypesOff;
         const pub = path.join(__dirname, '..', 'public'), js = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
         ok(t2.ok === 1 && t2.valleyTypesOff.join() === '1,2' && t2b.valleyTypesOff.join() === '1,2' && t1.valleyTypesOff.join() === '6' && city.automation.valleyTypesOff.join() === '6'
-          && t3.valleyTypesOff.join() === '3' && !('valleyTypesOff' in (c3.automation || {})) && js.includes('children:"Valley types this city\'s Coordinated Attacks may farm"'),
+          && t3.valleyTypesOff.join() === '3' && !('valleyTypesOff' in (c3.automation || {})) && js.includes('children:"Valley types this city may auto farm"'),
           'each city has its own valley types: one city\'s choice leaves the other\'s alone, and a city that hasn\'t chosen keeps the lord\'s from before'); }
 
       // Waves per valley (Fox, Nov 30 2026: "add a selector that allows the player to choose waves per target valley

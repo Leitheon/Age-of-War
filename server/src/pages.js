@@ -110,7 +110,7 @@ module.exports = game => {
     const E = game.effort, drops = E?.enabled?.() ? E.list.filter(a => a.buff?.[0] === 'IncGetItemRateAfterWarEffortBuff').sort((a, b) => a.buff[1] - b.buff[1]) : [];
     const step = drops.length ? E.bonus({ effort: { done: { [drops[0].id]: true } } }, 'drops') : 0;
     const bonus = drops.length && step ? ` The treasure achievements raise them all: ${drops.map(a => esc(a.text)).join(', ')} each add ${step}% of every chance, ${step * drops.length}% in all (a 50% chance becomes ${Math.round(50 * (1 + step * drops.length / 100) * 10) / 10}%).` : '';
-    return `<p class="sec-sub">${share != null && share < 1 ? `Coordinated Attacks find ${Math.round(share * 100)}% of these chances.` : ''}${bonus}${where.length ? ` Valley amulets: ${where.join(', ')}${groups.length ? '; a battle keeps one of them at most' : ''}.` : ''}</p>`;
+    return `<p class="sec-sub">${share != null && share < 1 ? `Auto Farm Items finds ${Math.round(share * 100)}% of these chances.` : ''}${bonus}${where.length ? ` Valley amulets: ${where.join(', ')}${groups.length ? '; a battle keeps one of them at most' : ''}.` : ''}</p>`;
   };
   // The Gear page (Fox, Dec 7 2026: "make the gear upgrade table viewable on a new /gear webpage"): each star's chance by
   // gem kind and count (equipment.starRate, rules.gear.starRates) and where a failure leaves the gear; what each gear
