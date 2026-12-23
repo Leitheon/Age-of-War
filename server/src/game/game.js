@@ -1102,8 +1102,14 @@ class Game {
   coinsPage(query){
     const esc = s => String(s).replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
     const n = v => Math.floor(v).toLocaleString('en-US');
-    const name = String(query.get('user') || '');
-    const acct = this.db.accounts[name.toLowerCase()], p = acct?.playerId ? this.db.players[acct.playerId] : null;
+    // The lord: pid (the admin page's Debug menu link, 1.20.6), or user, his login or his lord's name (Fox, Dec 23 2026:
+    // the admin page linked by lord name and this looked it up as a login, so a lord named apart from his login,
+    // after a New ID say, got "Open this page from the admin page").
+    const pid = Math.floor(Number(query.get('pid'))) || 0, name = String(query.get('user') || '').trim();
+    const acct = name ? this.db.accounts[name.toLowerCase()] : null;
+    const p = pid ? this.db.players[pid] || null
+      : (acct?.playerId ? this.db.players[acct.playerId] : null)
+        || (name ? Object.values(this.db.players).find(x => !x.npc && String(x.name || '').toLowerCase() === name.toLowerCase()) || null : null);
     let note = '';
     const eq = this.equipment, techIds = Object.keys(this.data.techs).map(Number), gearTypes = eq.types();
     // (changes only with the page's own token, t, so another site can't make the admin's browser do them)
@@ -1241,42 +1247,42 @@ class Game {
         this.log.info(`Owner page: added ${fill} of each resource to ${p.name}'s cities`);
       }
     }
-    const link = (q, label) => `<a class="btn" href="?user=${encodeURIComponent(name)}&t=${this.adminToken}&${q}">${label}</a>`;
+    const link = (q, label) => `<a class="btn" href="?pid=${p?.id}&t=${this.adminToken}&${q}">${label}</a>`;
     const levels = (max, sel) => Array.from({ length: max + 1 }, (_, i) => `<option value="${i}"${i === sel ? ' selected' : ''}>${i}</option>`).join('');
     const body = !this.rules.coinsPage ? '<p>This page is turned off on this server (coinsPage in data/rules.json).</p>'
       : !p ? '<p>Open this page from the <a href="/admin" style="color:#e6c27a">admin page</a> (Debug tools beside a lord).</p>'
       : (coinsOn ? `<p><b>${esc(p.name)}</b> has <b>${n(p.coins || 0)}</b> coins.</p>${note}
          <h2>Coins</h2><p>${[1000, 10000, 100000, 1000000].map(v => link('add=' + v, 'Add ' + n(v))).join(' ')}</p>
-         <form><input type="hidden" name="user" value="${esc(name)}"><input type="hidden" name="t" value="${this.adminToken}"><input name="add" type="number" min="1" max="100000000" placeholder="Other amount"> <button class="btn">Add coins</button></form>`
+         <form><input type="hidden" name="pid" value="${p?.id}"><input type="hidden" name="t" value="${this.adminToken}"><input name="add" type="number" min="1" max="100000000" placeholder="Other amount"> <button class="btn">Add coins</button></form>`
          : `<p>Lord: <b>${esc(p.name)}</b></p>${note}`) + `
          <h2>Resources</h2><p>Adds this much food, lumber, stone, iron and gold to every city, up to ${n(MAX)} at a time. Amounts above a city's storage stay until you spend them.</p>
          <p>${[1000000, 10000000, 100000000, 1000000000, MAX].map(v => link('fill=' + v, '+' + n(v) + ' each')).join(' ')}</p>
-         <form><input type="hidden" name="user" value="${esc(name)}"><input type="hidden" name="t" value="${this.adminToken}"><input name="fill" type="number" min="1" max="${MAX}" placeholder="Other amount"> <button class="btn">Add to each</button></form>
+         <form><input type="hidden" name="pid" value="${p?.id}"><input type="hidden" name="t" value="${this.adminToken}"><input name="fill" type="number" min="1" max="${MAX}" placeholder="Other amount"> <button class="btn">Add to each</button></form>
          <h2>Troops</h2><p>Adds troops to one of your cities, straight into its army, up to ${n(MAX)} at a time (a city holds at most ${n(TROOP_MAX)} of a kind).</p>
-         <form><input type="hidden" name="user" value="${esc(name)}"><input type="hidden" name="t" value="${this.adminToken}"><select name="city">${this.castlesOf(p).map(c => { const { x, y } = world.xy(c.fieldId); return `<option value="${c.id}">${esc(c.name)} (${x},${y})</option>`; }).join('')}</select>
+         <form><input type="hidden" name="pid" value="${p?.id}"><input type="hidden" name="t" value="${this.adminToken}"><select name="city">${this.castlesOf(p).map(c => { const { x, y } = world.xy(c.fieldId); return `<option value="${c.id}">${esc(c.name)} (${x},${y})</option>`; }).join('')}</select>
          <select name="troop"><option value="all">Every kind</option>${Object.values(this.data.troops).map(t => `<option value="${esc(t.field)}">${esc(t.name)}</option>`).join('')}</select>
          <input name="tn" type="number" min="1" max="${MAX}" value="10000" style="width:130px"> <button class="btn">Add troops</button></form>
          <h2>Research</h2><p>Sets research levels at once (they're shared by all your cities). Now: ${techIds.map(id => `${esc(this.data.techs[id].name.trim())} ${p.techs?.[id] || 0}`).join(', ')}.</p>
-         <form><input type="hidden" name="user" value="${esc(name)}"><input type="hidden" name="t" value="${this.adminToken}"><select name="tech"><option value="all">All research</option>${techIds.map(id => `<option value="${id}">${esc(this.data.techs[id].name.trim())}</option>`).join('')}</select>
+         <form><input type="hidden" name="pid" value="${p?.id}"><input type="hidden" name="t" value="${this.adminToken}"><select name="tech"><option value="all">All research</option>${techIds.map(id => `<option value="${id}">${esc(this.data.techs[id].name.trim())}</option>`).join('')}</select>
          <select name="tl">${levels(10, 10)}</select> <button class="btn">Set research</button></form>
          <h2>Gear and stars</h2><p>Sets the Workshop's gear technologies and their stars. A level holds at most level + 6 stars, and a hero wears at most one gear level per 10 hero levels.
            Star set: <b>${eq.setStars(p)}</b> (+${eq.setLife(p)}% troop life against NPC and Historic Cities).</p>
          <p>${gearTypes.map(t => `${esc(eq.techs[t].name)} ${eq.level(p, t)}${eq.star(p, t) ? ` (${eq.star(p, t)}★)` : ''}`).join(', ')}.</p>
-         <form><input type="hidden" name="user" value="${esc(name)}"><input type="hidden" name="t" value="${this.adminToken}"><select name="gear"><option value="all">All gear</option>${gearTypes.map(t => `<option value="${t}">${esc(eq.techs[t].name)}</option>`).join('')}</select>
+         <form><input type="hidden" name="pid" value="${p?.id}"><input type="hidden" name="t" value="${this.adminToken}"><select name="gear"><option value="all">All gear</option>${gearTypes.map(t => `<option value="${t}">${esc(eq.techs[t].name)}</option>`).join('')}</select>
          <select name="gl">${levels(10, 10)}</select> <button class="btn">Set gear level</button></form>
-         <form><input type="hidden" name="user" value="${esc(name)}"><input type="hidden" name="t" value="${this.adminToken}"><select name="star"><option value="all">All gear</option>${gearTypes.map(t => `<option value="${t}">${esc(eq.techs[t].name)}</option>`).join('')}</select>
+         <form><input type="hidden" name="pid" value="${p?.id}"><input type="hidden" name="t" value="${this.adminToken}"><select name="star"><option value="all">All gear</option>${gearTypes.map(t => `<option value="${t}">${esc(eq.techs[t].name)}</option>`).join('')}</select>
          <select name="sl">${levels(15, 15)}</select> <button class="btn">Set stars</button></form>
          <p>${link('tech=all&tl=10&gear=all&gl=10&star=all&sl=15', 'Max everything (research 10, gear 10, 15 stars)')}</p>
          ${this.perfHtml(name, esc)}
          <h2>News ticker</h2><p>The scrolling line at the top of the game screen, for every lord. Leave it empty to turn it off.</p>
-         <form><input type="hidden" name="user" value="${esc(name)}"><input type="hidden" name="t" value="${this.adminToken}"><input name="ticker" value="${esc(this.ticker())}" placeholder="Welcome to the server!" style="width:360px"> <button class="btn">Set ticker</button></form>
+         <form><input type="hidden" name="pid" value="${p?.id}"><input type="hidden" name="t" value="${this.adminToken}"><input name="ticker" value="${esc(this.ticker())}" placeholder="Welcome to the server!" style="width:360px"> <button class="btn">Set ticker</button></form>
          <h2>Gift package</h2><p>Puts a package in the gift box beside the minimap (My Package Locker), to claim from there. One item per line, with * and a count.</p>
-         <form><input type="hidden" name="user" value="${esc(name)}"><input type="hidden" name="t" value="${this.adminToken}"><input name="pkg" placeholder="Package name" value="Gift Package" style="width:260px"><br>
+         <form><input type="hidden" name="pid" value="${p?.id}"><input type="hidden" name="t" value="${this.adminToken}"><input name="pkg" placeholder="Package name" value="Gift Package" style="width:260px"><br>
          <textarea name="pitems" rows="3" placeholder="Aries Amulet * 2&#10;Speaker * 10" style="width:360px;margin:6px 0;padding:7px;border-radius:4px;border:1px solid #666;background:#2b2722;color:#eee"></textarea><br>
          <input name="pdesc" placeholder="Description (optional)" style="width:260px"> <input name="pdays" type="number" min="0" max="365" placeholder="Days to claim (0 = no limit)" style="width:200px"><br>
          <label><input type="checkbox" name="pall" value="1" style="width:auto"> Every lord on the server</label> <button class="btn">Send package</button></form>
          <h2>Items</h2><p>Puts any item from the client's item table into your inventory, including event chests the shop doesn't sell. Type part of the name.</p>
-         <form><input type="hidden" name="user" value="${esc(name)}"><input type="hidden" name="t" value="${this.adminToken}"><input name="give" list="itemlist" placeholder="Item name" style="width:260px"> <input name="n" type="number" min="1" max="9999" value="1" style="width:70px"> <button class="btn">Give</button>
+         <form><input type="hidden" name="pid" value="${p?.id}"><input type="hidden" name="t" value="${this.adminToken}"><input name="give" list="itemlist" placeholder="Item name" style="width:260px"> <input name="n" type="number" min="1" max="9999" value="1" style="width:70px"> <button class="btn">Give</button>
          <datalist id="itemlist">${[...new Set(Object.values(this.data.items).filter(i => !/^hero\.taskitem\./.test(i.id)).map(i => i.name.trim()))].sort().map(x => `<option value="${esc(x)}">`).join('')}</datalist></form>`;
     return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Debug menu</title><style>body{font:15px Arial,sans-serif;background:#1d1a16;color:#eee;padding:40px;max-width:600px}
       h2{font-size:17px;margin:28px 0 6px;color:#e6c27a}input,select{padding:7px;border-radius:4px;border:1px solid #666;background:#2b2722;color:#eee;width:160px}select{width:auto;margin-right:4px}

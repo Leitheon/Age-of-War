@@ -649,6 +649,10 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **The Debug menu opens for every lord** (1.20.6, Dec 23 2026). Fox: opening a lord's debug menu from the admin page
+  gave "Open this page from the admin page". The admin page linked to it by the lord's name, and the debug page looked
+  that up as a login, so a lord named apart from his login (after a New ID, say) wasn't found. The admin page now links
+  by the lord's id, the debug page's buttons and forms keep it, and `/coins?user=` takes a login or a lord's name.
 - **Coordinated Attacks is now Auto Farm Items** (1.20.5, Dec 23 2026). Fox: '"Coordinate attacks" should be changed
   to "Auto Farm Items"', with the description "Automates item farming by resetting NPC troop counts after every wave.
   Does not affect loyalty at all." The Automation chooser, its window, its headings, its drop-rate note and the button's

@@ -260,6 +260,14 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
     srv.game.rules.debugCoins = true;
     const coinsPage = await get(`/coins?from=game&user=Tester&add=1000`); srv.game.rules.debugCoins = false;
     ok(coinsPage.status === 200 && coinsPage.body.toString().includes('Added 1,000 coins'), 'the Get More Coins page adds coins');
+    { // Fox (Dec 23 2026): the admin page's Debug menu link for a lord named apart from his login gave "Open this page from
+      // the admin page" (1.20.6: it links by the lord's id, and the page finds a lord by id, login or lord name).
+      const tp = srv.store.db.players[p.playerInfo.id], was = tp.name; tp.name = 'Renamed Debug Lord';
+      const adm = (await get('/admin?view=player&name=Tester')).body.toString();
+      const byId = (await get(`/coins?pid=${tp.id}`)).body.toString(), byLord = (await get(`/coins?user=${encodeURIComponent('renamed debug lord')}`)).body.toString(), byLogin = (await get('/coins?user=Tester')).body.toString();
+      tp.name = was;
+      ok(adm.includes(`href="/coins?pid=${tp.id}"`) && [byId, byLord, byLogin].every(b => /Lord: <b>Renamed Debug Lord<\/b>/.test(b) && b.includes(`?pid=${tp.id}&amp;t=`) === false && b.includes(`?pid=${tp.id}&t=`) && b.includes(`name="pid" value="${tp.id}"`)),
+        "the admin page's Debug menu opens for a lord whose name isn't his login (by lord id; by login or lord name too)"); }
     ok((await c.wait('server.PlayerInfoUpdate')).data.playerInfo.medal === 1990, 'added coins reach the game right away');
     const cres = srv.store.db.castles[castle.id].res, wood0 = cres.wood;
     const fillPage = await get(`/coins?from=game&user=Tester&fill=100000000`);
