@@ -649,6 +649,13 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Capture a city's hero without No Capture** (1.22.0, Dec 24 2026). Fox: "Just hitting the city normally and getting
+  the loyalty to 0 should capture the hero. This way people with max city slots don't have to drop a city, and don't
+  have to fight full troops to capture it." A normal attack that brings an NPC city to loyalty 0 still takes the city
+  when the lord has room for it (and its hero with it); when he has none, its hero is captured as with No Capture (a
+  historic hero still needs its quest and portrait, and a Feasting Hall seat), the city starts afresh, and the report
+  still says why the city wasn't taken. Historic Cities are as before. `rules.npcConquest.captureWhenFull` (false: the
+  old way).
 - **Nine new historic heroes** (1.21.0, Dec 24 2026). Fox picked them from the candidates sheet, with their portraits:
   King Pyrrhus of Epirus (885), King Charles XII of Sweden (895), Prince Eugene of Savoy (896), the Duke of Wellington
   (897), Cao Cao (914), Guan Yu (915) and Tran Hung Dao (919), with the sheet's stats and biographies, and Liu Bei

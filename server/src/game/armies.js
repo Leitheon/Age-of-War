@@ -739,14 +739,21 @@ class ArmyLogic {
       if (npcState.loyalty < 1 && noCap) conquest.freed = this.zeroNoCapture(p, c, tile, npcHero, now);
       else if (npcState.loyalty < 1){   // (the report shows the whole points: 0.4 is "loyalty 0")
         const why = this.cantConquer(p, tile);
-        if (why) conquest.problem = why;
+        if (why){
+          conquest.problem = why;
+          // A lord who can't take it (no room for another city) captures its hero as No Capture would, and the city
+          // starts afresh (1.22.0; Fox, Dec 24 2026: "Just hitting the city normally and getting the loyalty to 0
+          // should capture the hero. This way people with max city slots don't have to drop a city, and don't have to
+          // fight full troops to capture it"). Not a Historic City's ruler: he goes with the city.
+          if (!tile.historic && g.rules.npcConquest?.captureWhenFull !== false) conquest.freed = this.zeroNoCapture(p, c, tile, npcHero, now);
+        }
         else conquest.city = this.conquer(a, p, c, hero, tile, npcState, fortsAfter, npcHero, now);
       }
     }
     if (dc){ dc.troops = cityLeft; dc.forts = fortsAfter; g.pushTroops(dc); g.pushResources(dc); g.push(dp.id, 'server.FortificationsUpdate', { castleId: dc.id, fortification: g.beans.forts(dc) }); }
     // (No Capture: troops and defenses full again for the next wave, its loyalty as the attack left it; at 0, those and
     // its loyalty afresh. Its goods as looted, growing back over rules.npcRecoverHours.)
-    else if (refresh && r.attackerWon && !conquest?.city){
+    else if ((refresh || conquest?.freed) && r.attackerWon && !conquest?.city){
       const f = g.npc.full(tile, now), kept = npcState.res || f.res;
       if (conquest?.freed) g.npc.save(this.db, tile, { troops: f.troops, forts: f.forts, res: kept, ruler: f.ruler, loyalty: g.npc.topLoyalty(tile) }, now);
       else g.npc.save(this.db, tile, { ...npcState, troops: f.troops, forts: f.forts, res: kept }, now);
@@ -1079,7 +1086,7 @@ class ArmyLogic {
     const hh = g.hh.conquered(tile.id, p, seize);
     const held = hh ? (hh.captive ? { hero: hh.captive, castle: hh.castle } : null) : npcHero ? seize(npcHero) : null;
     if (held) g.pushHero(c, held.hero, 0);
-    if (held){ g.effort.note(p, 'captive'); g.log.info(`${p.name} brought ${this.placeName(tile.id)} to loyalty 0 without taking it, capturing ${held.hero.name}`); }
+    if (held){ g.effort.note(p, 'captive'); g.log.info(`${p.name} brought ${this.placeName(tile.id)} to loyalty 0 without taking it, capturing ${held.hero.name}`); }   // (No Capture, or no room for the city)
     g.store.touch();
     return { captive: held?.hero || null, heldIn: held?.castle || null, hh, npcHero: held ? null : npcHero };
   }
@@ -1123,7 +1130,7 @@ class ArmyLogic {
       add(`${h.name} captured`, `${h.name} (level ${h.level}) was captured at ${here} and is held in the Feasting Hall in ${won.heldIn.name}. Persuade the hero to join you for ${cost} gold${h.persuadeItem ? ` and ${h.name}'s portrait` : ''}, or release them.`);
     } else if (won.hh?.moved){
       const need = [won.hh.needQuest && 'accept the hero\'s quest at the Inn', won.hh.needPortrait && 'hold the hero\'s portrait (Enquire Details at the Inn)'].filter(Boolean);
-      add(`${won.hh.hero.name} got away`, `${won.hh.hero.name} has left for another NPC city. To capture a historic hero, ${need.join(' and ')} before you take the city.`);
+      add(`${won.hh.hero.name} got away`, `${won.hh.hero.name} has left for another NPC city. To capture a historic hero, ${need.join(' and ')} before you take the city or bring its loyalty to 0.`);
     } else if (won.hh?.full || won.npcHero) add(`${(won.hh?.hero || won.npcHero).name} got away`, g.rules.prisonersNeedNoSeat ? 'Holding a prisoner takes a Feasting Hall, and there was none to hold the hero.' : 'Your Feasting Halls had no empty seat to hold the hero.');
   }
   // A Coordinated Attack keeps each thing found only rules.automation.dropShare of the time (0.5: every drop rate halved;

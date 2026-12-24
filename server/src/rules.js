@@ -578,6 +578,9 @@ const DEFAULTS = {
   // from another player should work the same as what we did for historic cities"), or 'historic' (before 1.7.0: only
   // a Historic City a lord holds; his own cities only by Colonize).
   npcConquest: { enabled: true, recoverSeconds: 180, historic: true, lords: true, lordsCities: 'all',
+    // A lord with no room for another city who brings an NPC city to 0 captures its hero as No Capture does, and the
+    // city starts afresh (Fox, Dec 24 2026; armies.js). false: he gets the "no room" note and nothing else.
+    captureWhenFull: true,
     // What a won attack takes (Fox, Oct 25): [amount, chance] above `above` loyalty, and at or below it.
     // (Fox chose 10/40/50% at or below 80 so a level 8 takes about 34 wins, as his run did.)
     loyaltyDrop: { above: 80, high: [[2, 0.2], [3, 0.5], [4, 0.3]], low: [[1, 0.1], [2, 0.4], [3, 0.5]] },

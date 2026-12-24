@@ -1724,6 +1724,29 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         && pris.length === pris0 + 1 && pris.some(h => h.name.startsWith(oh.name)) && (me.reports || []).some(x => x.title.startsWith(oh.name) && /captured/.test(x.title)),
         `No Capture at loyalty 0: the city isn't taken, its hero (${oh?.name}) is a prisoner in the attacking city's Feasting Hall, and the city starts afresh but for its goods (as looted)` + (e3 ? ': ' + e3 : ''));
       city.heroes = G.heroes.list(city).filter(h => !pris.includes(h) || pris.indexOf(h) < pris0); delete city.buildings[fhPlot]; if (fhWas) city.buildings[fhPlot] = fhWas;   // (as it was for the tests after)
+      { // A normal attack that brings an NPC city to 0, by a lord with no room for another city: its hero is captured as
+        // with No Capture, and the city starts afresh (1.22.0; Fox, Dec 24 2026: "Just hitting the city normally and
+        // getting the loyalty to 0 should capture the hero. This way people with max city slots don't have to drop a city").
+        let o2 = null;
+        for (let d = 1; d < 40 && o2 == null; d++) for (let dy = -d; dy <= d && o2 == null; dy++) for (let dx = -d; dx <= d && o2 == null; dx++){
+          const id = world.idOf(cx + dx, cy + dy), t = world.tileAt(srv.store, id);
+          if (t.type === world.T.NPC && !t.historic && t.level <= 3 && id !== npcTile && id !== other && !G.hh.byField.has(id) && G.npc.hero(t, Date.now())) o2 = id;
+        }
+        const h2 = G.npc.hero(world.tileAt(srv.store, o2), Date.now()), n0 = me.castles.length, p0 = G.heroes.list(city).filter(h => h.status === 4).length;
+        db.npc[o2] = { ...G.npc.state(db, world.tileAt(srv.store, o2), Date.now()), loyalty: -1000, hitAt: Date.now() };
+        const fh2 = [...Array(32).keys()].find(i => !city.buildings[i]), fh2Was = city.buildings[fh2];
+        city.buildings[fh2] = { typeId: 27, level: 10, status: 0, startTime: 0, endTime: 0 };
+        const maxWas = G.quests.maxCities; G.quests.maxCities = () => me.castles.length;   // (no room for another city)
+        city.troops.lightCavalry = 10000;
+        const rn = await c.call('army.newArmy', { castleId: city.id, newArmyBean: { missionType: 5, heroId: hero.id, targetPoint: o2, troops: { lightCavalry: 10000 }, resource: {}, restTime: 0 } });
+        for (let i = 0; i < 200 && Object.values(db.armies).some(a => a.playerId === me.id); i++) await new Promise(res => setTimeout(res, 100));
+        G.quests.maxCities = maxWas;
+        const rpN = await lastReport(), pn = G.heroes.list(city).filter(h => h.status === 4), t2 = world.tileAt(srv.store, o2), s2 = db.npc[o2], f2 = G.npc.full(t2, Date.now());
+        ok(rn.ok === 1 && me.castles.length === n0 && t2.type === world.T.NPC && pn.length === p0 + 1 && pn.some(h => h.name.startsWith(h2.name))
+          && s2?.loyalty === G.npc.topLoyalty(t2) && JSON.stringify(s2?.troops) === JSON.stringify(f2.troops) && /you can rule|the most a lord can hold/.test(rpN?.content || '')
+          && (me.reports || []).some(x => x.title.startsWith(h2.name) && /captured/.test(x.title)),
+          `a normal attack that brings an NPC city to loyalty 0, by a lord with no room for another city, captures its hero (${h2?.name}) as No Capture would; the city starts afresh, and the report says why it wasn't taken`);
+        city.heroes = G.heroes.list(city).filter(h => !pn.includes(h) || pn.indexOf(h) < p0); delete city.buildings[fh2]; if (fh2Was) city.buildings[fh2] = fh2Was; }
     }
     // At 0, with Caesar's quest and portrait: the city is ours and Caesar is captured.
     // (The test server's clock runs fast, so start well below 0: loyalty comes back while the army marches.)
@@ -1847,13 +1870,17 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       // No free city slot: loyalty stays at 0 and the city isn't taken.
       me.title = me.castles.length - 1;
       db.npc[spots[2]] = { ...G.npc.state(db, world.tileAt(srv.store, spots[2]), Date.now()), loyalty: -1000, hitAt: Date.now() };
+      const h5 = G.npc.hero(world.tileAt(srv.store, spots[2]), Date.now()), pr5 = G.heroes.list(city).filter(h => h.status === 4).length;
       const l0 = await leader(), e5 = await hit(spots[2], l0.id), r5 = await lastReport();
-      ok(!e5 && !cityAt(spots[2]) && r5?.title === 'Attack Reports' && /isSeize="false" seizeProblem="As an? \w+ you can rule \d+ cit/.test(r5?.content || ''), 'without a free city slot the loyalty stays at 0 and the city isn\'t taken' + (e5 ? ': ' + e5 : r5 ? ': ' + r5.title : ''));
+      // (1.22.0: its hero is captured as with No Capture, and the city starts afresh: Fox, Dec 24 2026)
+      ok(!e5 && !cityAt(spots[2]) && r5?.title === 'Attack Reports' && /isSeize="false" seizeProblem="As an? \w+ you can rule \d+ cit/.test(r5?.content || '')
+        && G.heroes.list(city).filter(h => h.status === 4).length === pr5 + 1 && G.heroes.list(city).some(h => h.status === 4 && h.name.startsWith(h5.name))
+        && db.npc[spots[2]]?.loyalty === G.npc.topLoyalty(world.tileAt(srv.store, spots[2])), 'without a free city slot the city isn\'t taken: its hero is captured and the city starts afresh' + (e5 ? ': ' + e5 : r5 ? ': ' + r5.title : ''));
       me.title = me.castles.length + 3;
       const npcH = G.npc.hero(world.tileAt(srv.store, spots[0]), Date.now());
       db.npc[spots[0]] = { ...G.npc.state(db, world.tileAt(srv.store, spots[0]), Date.now()), loyalty: -1000, hitAt: Date.now() };
       const l1 = await leader(), e3 = await hit(spots[0], l1.id), r3 = await lastReport(), c3 = cityAt(spots[0]);
-      const cap = [city, c3].filter(Boolean).flatMap(x => G.heroes.list(x)).find(h => h.status === 4), capIn = [city, c3].find(x => x && G.heroes.list(x).includes(cap));
+      const cap = [city, c3].filter(Boolean).flatMap(x => G.heroes.list(x)).find(h => h.status === 4 && (h.name === npcH.name || h.name.startsWith(npcH.name + ' '))), capIn = [city, c3].find(x => x && G.heroes.list(x).includes(cap));
       // (A hero of the same name already in the city makes the captive "Piers 2".)
       ok(!e3 && c3 && cap && (cap.name === npcH.name || cap.name.startsWith(npcH.name + ' ')) && cap.level === npcH.level && new RegExp(`conquered .*; captured ${npcH.name}`).test(r3?.title || '') && (me.reports || []).some(x => x.title === `${cap.name} captured`),
         `conquering an NPC city captures its hero (${npcH.name}, level ${npcH.level}) into a Feasting Hall` + (e3 ? ': ' + e3 : r3 ? ': ' + r3.title : ''));
