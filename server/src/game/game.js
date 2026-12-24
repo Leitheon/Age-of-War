@@ -30,6 +30,7 @@ const { Charms } = require('./charms');
 const { Gifts } = require('./gifts');
 const { GiftLinks } = require('./giftlinks');
 const { WinterEvent } = require('./winterEvent');
+const { Raffle } = require('./raffle');
 const { BuildingStats } = require('./buildingstats');
 const goldShop = require('./goldshop');
 const { War } = require('./war');
@@ -79,7 +80,8 @@ const RATE_BURST = 200, RATE_PER_SEC = 50, RATE_CLOSE = 2000;
 const UNHANDLED_MAX = 300, UNHANDLED_DATA = 1000, CMD_NAME = /^[A-Za-z][A-Za-z0-9_]{0,40}(\.[A-Za-z][A-Za-z0-9_]{0,60})?$/;
 const HANDLER_FILES = ['account', 'castle', 'map', 'troops', 'shop', 'research', 'info', 'heroes', 'army', 'reports', 'field', 'forts', 'interior', 'npchero', 'city', 'equipment', 'quests', 'mail', 'market', 'capital', 'colony', 'war', 'fame', 'profile', 'signs', 'chat', 'effort', 'stratagem', 'alliance', 'commission', 'friends', 'common',
   // the web client's own commands (after the rest: they replace any of the same name)
-  'auth', 'webmap', 'webstate', 'webshop', 'webreports', 'webauto', 'webbuild', 'webmarket', 'webcalc', 'webmisc', 'webspeed', 'webgift'];
+  'auth', 'webmap', 'webstate', 'webshop', 'webreports', 'webauto', 'webbuild', 'webmarket', 'webcalc', 'webmisc', 'webspeed', 'webgift',
+  'raffle'];   // (the Raffle Ticket's use: after webmisc, whose shop.useGoods it goes in front of)
 
 class Game {
   constructor({ store, data, rules, speed, protocol, log, logDir, faces, art, perf, site = '', version = '', welcome = {} }){
@@ -192,6 +194,7 @@ class Game {
     this.seenUnhandled = new Set();
     this.handlers = {};
     this.hh = new HistoricHeroLogic(this, logDir);
+    this.raffle = new Raffle(this);   // raffles: a ticket for every lord, the draw announced in-game (raffle.js)
     this.itemUse = new ItemUse(this);
     this.quests = new QuestLogic(this);
     // Prestige for what is built, researched and trained (quests.prestigeFor).
@@ -688,6 +691,7 @@ class Game {
     this.store.touch();
     this.log.info(`New lord ${p.name} founded ${c.name} at (${world.xy(c.fieldId).x}, ${world.xy(c.fieldId).y})`);
     this.gifts.welcome(p, now);   // (gifts to the whole server still open to new lords: gifts.js)
+    this.raffle?.welcome(p, now);   // (a Raffle Ticket while a raffle is open: raffle.js)
     return p;
   }
   // ---------- the fresh start ----------
@@ -712,7 +716,7 @@ class Game {
     const fresh = { version: db.version ?? 1, seq: db.seq ?? 100, seed: newMap ? (Math.random() * 2 ** 31) | 0 : db.seed, accounts, players: {}, castles: {}, tiles: {},
       wipedAt: now, wipes: [...(db.wipes || []), { at: now, newMap: !!newMap, accounts: Object.keys(accounts).length, lords: Object.keys(db.players || {}).length }] };
     // (and the gifts to the whole server: one still open reaches every new lord on the new world)
-    for (const k of ['security', 'sessions', 'resets', 'banner', 'gifts']) if (db[k] != null) fresh[k] = clone(db[k]);
+    for (const k of ['security', 'sessions', 'resets', 'banner', 'gifts', 'raffles']) if (db[k] != null) fresh[k] = clone(db[k]);
     return fresh;
   }
   // Fresh start for real: the world as it was is saved in data/backups (world-before-wipe-<date>.json), the fresh
@@ -894,6 +898,7 @@ class Game {
     this.moveArmies(now);
     this.market.tick(now);
     this.webTick?.(now);   // Troop Goals and Coordinated Attacks (handlers/webauto.js)
+    try { this.raffle?.tick(now); } catch (e){ this.log.error(`raffle: ${e.stack || e.message}`); }   // (its reminders and draw: raffle.js)
     try { this.hh.dailyMove(now); } catch (e){ this.log.error(`historic heroes' daily move: ${e.stack || e.message}`); }
     // (raised barbarian cities due to turn back into their lords' flats: rules.buildNpc.revertDays)
     if (now - (this.lastRaisedScan || 0) > 30000){ this.lastRaisedScan = now; try { this.armies.revertRaised(now); } catch (e){ this.log.error(`raised barbarian cities: ${e.stack || e.message}`); } }

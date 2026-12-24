@@ -649,6 +649,18 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Raffles** (1.25.0, Dec 24 2026). Fox: "Let's build in a raffle mechanism. I want the announcement of the winner to
+  happen in-game. I also want every player to get 1 entry ticket that they use to enter." The admin page's new Raffle
+  tab opens one: a name, up to 5 prizes in the order they're drawn (first a Silver Amulet, then a Bronze Amulet by
+  default) and the draw's date and time (UTC). Every lord gets one Raffle Ticket in My Items (Age of War's own item,
+  with its own icon) and a System mail saying what it's for, and so does every lord founded before the draw; opening
+  it is announced in World chat and on the Newsboard. Using the ticket enters him: one entry an account, every entry
+  the same chance. A day and an hour before the draw the server is reminded. At the draw time, or with Draw now, the
+  winners are picked at random among the entrants, one prize a lord, leaving out banned lords and any the admin took
+  off (the tab lists the entrants, with any other entrant each shares a browser or address with). Each prize goes in
+  its winner's My Items with a mail, the winners are announced in World chat and on the Newsboard, and every other
+  entrant gets a mail with the result; unused tickets are taken back. One raffle at a time; the tab can also cancel
+  it, and lists past raffles and their winners (`server/src/game/raffle.js`).
 - **Save to Multiple Cities** (1.24.0, Dec 24 2026). Fox: "instead of a checkmark to save a setting to all cities,
   make it a button that says "save to multiple cities" and then the player can select which cities to save that
   setting to". Troop Goals, Auto Farm Items and Building Goals lose their Apply to all cities box for a Save to

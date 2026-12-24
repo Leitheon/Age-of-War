@@ -1785,8 +1785,8 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         'the overhauled roster: the sheet names client heroes (Alexander the Great, Henry II, Holy Roman Emperor), every name in letters a keyboard types (Trung Trac; Fox, Dec 2 2026), and a hired hero takes his new name, biography and stats; a left-out copy (19, john gutenberg) follows the one that stays (332, Johannes Gutenberg), keeping his portrait; a ruler takes his new name and biography and his city\'s ruler stats');
       // The client is told of every hero it doesn't have (the 47 DoA added) or knows by another name or biography.
       const defs = await c.call('common.getItemDefXml', {});
-      const told = [...String(defs.itemXml).matchAll(/<itemEum id="([^"]+)"/g)].map(m => m[1]);
-      ok(srv.game.hh.items.length === 717 && told.length === 717 && told.includes('hero.taskitem.01') && told.includes('hero.taskitem.84') && told.includes('hero.taskitem.146')
+      const toldAll = [...String(defs.itemXml).matchAll(/<itemEum id="([^"]+)"/g)].map(m => m[1]), told = toldAll.filter(id => id !== 'aow.raffle.ticket');
+      ok(srv.game.hh.items.length === 717 && told.length === 717 && toldAll.length === 718 && /<itemEum id="aow\.raffle\.ticket" name="Raffle Ticket"/.test(defs.itemXml) && told.includes('hero.taskitem.01') && told.includes('hero.taskitem.84') && told.includes('hero.taskitem.146')
         && /<itemEum id="hero\.taskitem\.84" name="Alexander the Great"/.test(defs.itemXml),
         `the client is told of the 101 heroes added (47 of DoA's and 54 new, Constantine the Great to John the Blind) and the ${told.length - 101} it knows by another name or biography, (common.getItemDefXml, ${Math.round(String(defs.itemXml).length / 1024)} KB)`);
     }
@@ -4333,7 +4333,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         && tooMany.ok < 0 && /only/.test(tooMany.errorMsg) && none.ok < 0 && ring.ok === -44 && ringLeft === (itemsWas['hero.gen.npc2'] || 0) + 1
         && js.includes('H("shop.sellItem",{castleId:n,itemId:h,num})') && js.includes('H("shop.sellQuote",{itemId:h})') && js.includes('p=c?Number(c[h])||0:e.count,')
         && JSON.stringify([...acc]) === JSON.stringify([['hero.loyalty.1', 7], ['player.reward.bonus.food', 50000]])
-        && js.includes('G(A)?(aowLootBox("Opened 1 × "+d.n,aowLootAdd(new Map,A,h),aowDefs),s())') && js.includes('Q>0&&aowLootBox("Opened "+kn(Q)+" × "+d.n,aowAcc,aowDefs)')
+        && js.includes('G(A)?(A.raffle?aowNotice(A.raffle.title,A.raffle.text):aowLootBox("Opened 1 × "+d.n,aowLootAdd(new Map,A,h),aowDefs),s())') && js.includes('Q>0&&aowLootBox("Opened "+kn(Q)+" × "+d.n,aowAcc,aowDefs)')
         && js.includes('t.jsx(GS,{item:m,castleId:a&&a.id,onClose:()=>p(null),defs:o})'),
         `items the shop sells can be sold back for 2% of their price (${each.toLocaleString('en-US')} gold a Primary Guidelines) into the open city, no more than are owned; the rest can't; opening chests pops up what came out, several added up`);
     }
@@ -6692,6 +6692,63 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       { const sw = fs.readFileSync(path.join(__dirname, '..', 'public', 'sw.js'), 'utf8');
         ok(sw.includes("const PORTRAIT_RE = /\\/images\\/icon\\/hero\\/\\d+\\.png$/i") && sw.includes("fetch(req, { cache: 'no-cache' })") && sw.includes("p === '/welcome.js' || PORTRAIT_RE.test(p)"),
           'the web client\'s service worker checks hero portraits with the server each time and drops the ones it kept'); }
+    }
+    {
+      // Raffles (raffle.js; Fox, Dec 24 2026: "Let's build in a raffle mechanism. I want the announcement of the winner
+      // to happen in-game. I also want every player to get 1 entry ticket that they use to enter.").
+      const G = srv.game, R = G.raffle, T = R.ticket, S = G.security, DAYMS = 86400e3;
+      const mk = name => { const acct = { name, createdAt: G.now(), playerId: null }; G.db.accounts[name.toLowerCase()] = acct; return G.createPlayer(acct); };
+      const ra = mk('Rafflea'), rb = mk('Raffleb'), rc = mk('Rafflec');
+      const replies = []; const conn = { id: 'raffle-test', player: ra, ip: 'test', closed: false, send: (cmd, data) => replies.push({ cmd, data }), close(){} };
+      const use = p => { conn.player = p; conn.rate = null; replies.length = 0; G.handle(conn, 'shop.useGoods', { castleId: G.castlesOf(p)[0].id, itemId: T, num: 1, packageId: 1 }); return replies.find(r => r.cmd === 'shop.useGoods')?.data; };
+      const news = () => (G.db.newsboard || []).map(x => x.msg);
+      const mailed = (p, title) => (p.mails || []).some(m => m.title === title);
+      const lords = Object.keys(G.db.players).length, t0 = G.now();
+      const soon = R.create({ name: 'Holiday Raffle', prizes: ['player.gen.castle.2'], drawAt: t0 + 30e3 }, t0);
+      const noPrize = R.create({ name: 'Holiday Raffle', prizes: ['', 'No Such Thing'], drawAt: t0 + 3 * DAYMS }, t0);
+      const r = R.create({ name: 'Holiday Raffle', prizes: ['player.gen.castle.2', 'Bronze Amulet'], drawAt: t0 + 3 * DAYMS }, t0);
+      const twice = R.create({ name: 'Another', prizes: ['player.gen.castle.1'], drawAt: t0 + 3 * DAYMS }, t0);
+      const openNews = news().at(-1) || '';
+      ok(Array.isArray(soon) && Array.isArray(noPrize) && Array.isArray(twice) && r.given === lords && ra.items[T] === 1 && rb.items[T] === 1
+        && mailed(ra, 'Holiday Raffle: your Raffle Ticket') && JSON.stringify(r.prizes) === JSON.stringify(['player.gen.castle.2', 'player.gen.castle.1'])
+        && /^The Holiday Raffle is open! Every lord has a Raffle Ticket in My Items: use it to enter\. Prizes: 1st Silver Amulet, 2nd Bronze Amulet\. The winners are drawn on .+ UTC and announced here\.$/.test(openNews)
+        && G.data.items[T]?.name === 'Raffle Ticket' && !require('../src/game/goldshop').sells(G.rules, G.data.items[T]),
+        `Raffle: opening one gives every lord a Raffle Ticket with a mail and announces it in-game (one raffle at a time; a prize the game has; the draw at least a minute off) [${openNews}]`);
+      const e1 = use(ra), noTicket = use(ra);
+      G.items.add(ra, T, 1); const dup = use(ra);
+      const e2 = use(rb), e3 = use(rc);
+      const rd = mk('Raffled'), rdTicket = rd.items[T] === 1, e4 = use(rd);
+      ok(e1?.ok === 1 && e1.raffle?.title === 'You\'re entered!' && /drawn at random on .+ UTC/.test(e1.raffle.text) && noTicket?.ok !== 1 && dup?.ok !== 1 && /already entered/.test(dup?.errorMsg || dup?.msg || '') && ra.items[T] === 1
+        && e2.ok === 1 && e3.ok === 1 && rdTicket && e4.ok === 1 && Object.keys(r.entries).length === 4,
+        'Raffle: using the ticket enters the lord, once an account; a lord founded while it is open gets a ticket too');
+      R.tick(r.drawAt - 23 * 3600e3); const day = news().at(-1); R.tick(r.drawAt - 22 * 3600e3); const dayOnce = news().at(-1) === day && news().filter(m => m === day).length === 1;
+      R.tick(r.drawAt - 1800e3); const hour = news().at(-1);
+      ok(/^The Holiday Raffle is drawn in 24 hours! Use your Raffle Ticket in My Items to enter \(4 lords have so far\)\./.test(day) && dayOnce && /is drawn in 1 hour!/.test(hour) && R.open() === r,
+        'Raffle: the server is reminded a day and an hour before the draw, once each');
+      const off = R.remove('raffleb'); G.items.add(rb, T, 1); const back = use(rb);
+      const accD = S.accountOf(rd); S.ban(accD, null, 'test', G.now());
+      const page = String((await get('/admin?view=raffle')).body);
+      const drawn = R.draw(r.drawAt, n => 0);
+      S.unban(accD);
+      const last = news().at(-1), w = drawn.drawn.winners;
+      const someoneElse = Object.values(G.db.players).find(p => p.id !== ra.id && p.id !== rc.id && p.raffles?.includes(r.id));
+      ok(off.name === 'Raffleb' && back?.ok !== 1 && page.includes('Holiday Raffle') && page.includes('Rafflea') && page.includes('Draw now')
+        && w.length === 2 && w[0].pid === ra.id && w[0].itemId === 'player.gen.castle.2' && w[1].pid === rc.id && w[1].itemId === 'player.gen.castle.1'
+        && ra.items['player.gen.castle.2'] === 1 && rc.items['player.gen.castle.1'] === 1 && !rd.items['player.gen.castle.1'] && !rd.items['player.gen.castle.2']
+        && last === 'The Holiday Raffle has been drawn from 3 entries! 1st prize, Silver Amulet: Rafflea. 2nd prize, Bronze Amulet: Rafflec. Congratulations!'
+        && mailed(ra, 'You won the Holiday Raffle!') && mailed(rd, 'Holiday Raffle: the winners') && !mailed(ra, 'Holiday Raffle: the winners')
+        && !(ra.items[T] > 0) && !(rb.items[T] > 0) && !(someoneElse?.items?.[T] > 0) && R.open() === null && use(ra)?.ok !== 1,
+        `Raffle: the draw picks the winners in prize order (a banned lord and one taken off can't win), gives the prizes with a mail, announces them in-game and mails every entrant; unused tickets go back [${last}]`);
+      const r2 = R.create({ name: 'Snow Raffle', prizes: ['player.gen.castle.1'], drawAt: G.now() + 2 * 3600e3 });
+      R.tick(r2.drawAt + 1000);
+      const page2 = String((await get('/admin?view=raffle')).body);
+      ok(r2.drawn && r2.drawn.winners.length === 0 && news().at(-1) === 'The Snow Raffle has been drawn, but nobody entered.' && R.open() === null && page2.includes('Open the raffle') && page2.includes('Snow Raffle'),
+        'Raffle: drawn on its own at its time (here with nobody entered)');
+      const pub = path.join(__dirname, '..', 'public'), html = fs.readFileSync(path.join(pub, 'index.html'), 'utf8');
+      const js = fs.readFileSync(path.join(pub, 'assets', html.match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8'), defs = fs.readFileSync(path.join(pub, 'assets', js.match(/itemDefs-aow[0-9a-f]+\.js/)[0]), 'utf8');
+      const icon = /"aow\.raffle\.ticket":\{n:"Raffle Ticket",t:"treasure",i:"(\/assets\/aow-raffle-ticket-[0-9a-f]+\.svg)"/.exec(defs)?.[1];
+      ok(icon && icon === G.data.items[T].icon && fs.existsSync(path.join(pub, icon)) && js.includes('A.raffle?aowNotice(A.raffle.title,A.raffle.text)') && js.includes('function Wv(e){return e?/^(https?:\\/\\/|\\/assets\\/)/.test(e)?e:'),
+        'the web client: the Raffle Ticket in My Items with its icon, and the answer to using it in a notice');
     }
     {
       // Building Goals (buildauto.*, webbuild.js; Fox, Dec 24 2026): rows of building type, count and level, with

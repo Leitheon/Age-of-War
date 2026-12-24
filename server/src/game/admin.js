@@ -251,6 +251,32 @@ class AdminPage {
         S.audit('stopped the gift to new lords', g.gifts.name(g2.itemId), `after ${g2.given} lords`);
         return { redirect: this.url({ view: 'gifts', note: `New lords no longer get ${g.gifts.name(g2.itemId)}.` }) };
       }
+      // Raffles (raffle.js): open one, take an entrant off, draw now, cancel.
+      case 'raffle': {
+        const at = Date.parse(`${String(q.get('date') || '').trim()}T${String(q.get('time') || '00:00').trim()}:00Z`);
+        const r = g.raffle.create({ name: q.get('name'), prizes: [1, 2, 3, 4, 5].map(i => q.get('prize' + i)), drawAt: at }, now);
+        if (Array.isArray(r)) return { redirect: this.url({ view: 'raffle', note: r[1] }) };
+        S.audit('opened a raffle', r.name, `${g.raffle.prizeText(r)}; drawn ${g.raffle.when(r.drawAt)}; ${r.given} tickets`);
+        return { redirect: this.url({ view: 'raffle', note: `The ${r.name} is open: ${num(r.given)} lord${r.given === 1 ? '' : 's'} got a Raffle Ticket, and it was announced in-game.` }) };
+      }
+      case 'raffleremove': {
+        const e = g.raffle.remove(q.get('key'), now);
+        if (Array.isArray(e)) return { redirect: this.url({ view: 'raffle', note: e[1] }) };
+        S.audit('took a lord off the raffle', e.name, q.get('key'));
+        return { redirect: this.url({ view: 'raffle', note: `${e.name} is off the raffle (his ticket is used up; he can't enter again).` }) };
+      }
+      case 'raffledraw': {
+        const r = g.raffle.draw(now);
+        if (Array.isArray(r)) return { redirect: this.url({ view: 'raffle', note: r[1] }) };
+        S.audit('drew the raffle', r.name, r.drawn.winners.map(w => `${w.name}: ${g.raffle.name(w.itemId)}`).join(', ') || 'no winners');
+        return { redirect: this.url({ view: 'raffle', note: `The ${r.name} is drawn and the winners were announced in-game.` }) };
+      }
+      case 'rafflecancel': {
+        const r = g.raffle.cancel(now);
+        if (Array.isArray(r)) return { redirect: this.url({ view: 'raffle', note: r[1] }) };
+        S.audit('cancelled the raffle', r.name, '');
+        return { redirect: this.url({ view: 'raffle', note: `The ${r.name} is cancelled; unused tickets were taken back. Nothing was announced.` }) };
+      }
       // The fresh start (game.wipeWorld): only with WIPE typed in the box. The server restarts on the new world.
       case 'wipe': {
         const again = note => ({ redirect: this.url({ view: 'wipe', note }) });
@@ -714,6 +740,44 @@ class AdminPage {
         return `<tr><td>${esc(G2.name(x.itemId))}</td><td>${num(x.count)}</td><td class="nw">${when(x.at)}</td><td class="nw">${open ? `until ${when(x.until)}` : x.stopped ? `stopped ${when(x.stoppedAt)}` : x.newDays ? `ended ${when(x.until)}` : 'no'}</td><td>${num(x.given)}</td>
           <td>${open ? this.form('stopgift', { id: x.id }, '<button class="ghost">Stop for new lords</button>', { inline: true, confirm: 'New lords will no longer get this gift. Lords who have it keep it.' }) : ''}</td></tr>`; }).join('')}</table>` : '<p class="dim">Nothing sent yet.</p>'}`;
   }
+  // ---------- raffles (raffle.js) ----------
+  raffleView(q, now){
+    const R = this.g.raffle, S = this.S, items = this.g.data.items || {}, r = R.open(), lords = Object.keys(this.g.db.players || {}).length;
+    const lordCell = (k, e) => { const p = R.lordOf(k, e), a = p && S.accountOf(p); return a ? this.who(a, p.name) : esc(e?.name || k); };
+    const pickers = (n, def) => `<input name="prize${n}" list="aow-items" size="34" value="${esc(def)}" autocomplete="off" placeholder="${n === 1 ? 'the first lord drawn wins this' : 'optional'}">`;
+    const past = R.list.filter(x => x !== r).reverse();
+    let body = `<h2>Raffle</h2>
+      <p>Every lord gets one Raffle Ticket in My Items (with a mail saying what it's for), and so does every lord founded before the draw. Using it enters him: one entry an account, the same chance for everyone. A day and an hour before the draw the server is reminded in World chat. At the draw time (or when you press Draw now) the winners are picked at random among the entrants, one prize a lord, leaving out banned lords and any you take off the list. Each winner gets his prize in My Items with a mail, the winners are announced in World chat and on the Newsboard, and every entrant gets a mail with the result. Unused tickets are taken back.</p>`;
+    if (r){
+      const entries = Object.entries(r.entries).sort((x, y) => x[1].at - y[1].at), keys = new Set(entries.map(([k]) => k));
+      const elig = new Set(R.eligible(r, now).map(e => e.key));
+      body += `<table class="facts"><tr><td>Raffle</td><td><b>${esc(r.name)}</b></td></tr><tr><td>Prizes</td><td>${esc(R.prizeText(r))}</td></tr>
+        <tr><td>Draw</td><td>${esc(R.when(r.drawAt))} (in ${(() => { const m = Math.max(0, Math.round((r.drawAt - now) / 60e3)); return m < 120 ? `${num(m)} minute${m === 1 ? '' : 's'}` : m < 2880 ? `${num(m / 60)} hours` : `${num(m / 1440)} days`; })()})</td></tr><tr><td>Tickets given</td><td>${num(r.given)}</td></tr>
+        <tr><td>Entered</td><td><b>${num(entries.length)}</b>${elig.size !== entries.length ? ` (${num(elig.size)} can win: the others are banned or gone)` : ''}</td></tr>
+        ${r.removed.length ? `<tr><td>Taken off</td><td>${r.removed.map(k => esc(k)).join(', ')}</td></tr>` : ''}</table>
+        ${this.form('raffledraw', {}, '<button class="red">Draw now</button>', { inline: true, confirm: `Draw the ${r.name} now and announce the winners in-game?` })}
+        ${this.form('rafflecancel', {}, '<button class="ghost">Cancel the raffle</button>', { inline: true, confirm: `Cancel the ${r.name}? Nobody wins, unused tickets are taken back, and nothing is announced.` })}
+        <h3>Entrants</h3>
+        ${entries.length ? `<table><tr><th>Lord</th><th>Entered (UTC)</th><th>Linked to another entrant</th><th></th></tr>${entries.map(([k, e]) => {
+          const p = R.lordOf(k, e), a = p && S.accountOf(p);
+          const linked = a ? S.links(a, now).filter(l => !l.allowed && keys.has(String(l.account.name).toLowerCase())).map(l => `${esc(l.account.name)} (${l.browsers.length ? 'browser' : 'address'})`) : [];
+          return `<tr><td>${lordCell(k, e)}${elig.has(k) ? '' : ' <span class="dim">(can\'t win)</span>'}</td><td class="nw">${when(e.at)}</td><td>${linked.length ? `<span class="bad">${linked.join(', ')}</span>` : '<span class="dim">none</span>'}</td>
+            <td>${this.form('raffleremove', { key: k }, '<button class="ghost">Take off</button>', { inline: true, confirm: `Take ${e.name} off the raffle? He can't enter it again.` })}</td></tr>`; }).join('')}</table>`
+        : '<p class="dim">Nobody has entered yet.</p>'}`;
+    } else {
+      const d = new Date(now + 7 * 86400e3), day = d.toISOString().slice(0, 10);
+      body += `<h3>Open a raffle</h3>${this.form('raffle', {}, `<table class="facts">
+        <tr><td>Name</td><td><input name="name" size="30" maxlength="40" value="Holiday Raffle"> <span class="dim">(the announcements say "The Holiday Raffle is open!")</span></td></tr>
+        <tr><td>Prizes</td><td>${[1, 2, 3, 4, 5].map(i => `${i}. ${pickers(i, i === 1 ? 'player.gen.castle.2' : i === 2 ? 'player.gen.castle.1' : '')}`).join('<br>')}<br><span class="dim">In the order they're drawn. An item's id or exact name.</span></td></tr>
+        <tr><td>Draw</td><td><input name="date" type="date" value="${day}"> at <input name="time" type="time" value="00:00"> UTC</td></tr>
+      </table><button class="red">Open the raffle</button>`, { confirm: `Open the raffle? All ${lords} lords get a Raffle Ticket now, and it's announced in-game.` })}
+      <datalist id="aow-items">${Object.keys(items).sort((x, y) => String(items[x].name).localeCompare(String(items[y].name))).map(id => `<option value="${esc(id)}">${esc(items[id].name || id)}</option>`).join('')}</datalist>`;
+    }
+    body += `<h3>Past raffles</h3>${past.length ? `<table><tr><th>Raffle</th><th>Prizes</th><th>Drawn (UTC)</th><th>Entries</th><th>Winners</th></tr>${past.map(x => `<tr><td>${esc(x.name)}</td><td>${esc(R.prizeText(x))}</td>
+      <td class="nw">${x.drawn ? when(x.drawn.at) : `cancelled ${when(x.cancelled)}`}</td><td>${num(x.drawn?.entrants ?? Object.keys(x.entries).length)}</td>
+      <td>${x.drawn ? x.drawn.winners.map(w => `${esc(R.name(w.itemId))}: ${lordCell(w.account, w)}`).join('<br>') || '<span class="dim">nobody entered</span>' : ''}</td></tr>`).join('')}</table>` : '<p class="dim">None yet.</p>'}`;
+    return body;
+  }
   // ---------- backups (backups.js) ----------
   backupDir(){ return this.g.backups?.dir || require('path').join(require('path').dirname(this.g.store.file), 'backups'); }
   backupsView(){
@@ -790,8 +854,8 @@ class AdminPage {
     }
     const view = q.get('view') || 'home';
     const body = view === 'accounts' ? this.accounts(q, now) : view === 'player' ? this.player(q, now) : view === 'investigate' ? this.investigate(q, now) : view === 'alts' ? this.alts(now)
-      : view === 'activity' ? this.activity(q) : view === 'bans' ? this.bans(now) : view === 'audit' ? this.audit() : view === 'wipe' ? this.wipe() : view === 'backups' ? this.backupsView() : view === 'gifts' ? this.giftsView(q, now) : view === 'items' ? this.itemsView(q) : view === 'map' ? this.mapView(q, now) : this.home(now);
-    const nav = [['home', 'Overview'], ['accounts', 'Accounts'], ['alts', 'Linked accounts'], ['activity', 'Activity'], ['bans', 'Bans'], ['audit', 'Audit log'], ['items', 'Items'], ['map', 'Map'], ['gifts', 'Gifts'], ['backups', 'Backups'], ['wipe', 'Fresh start']]
+      : view === 'activity' ? this.activity(q) : view === 'bans' ? this.bans(now) : view === 'audit' ? this.audit() : view === 'wipe' ? this.wipe() : view === 'backups' ? this.backupsView() : view === 'gifts' ? this.giftsView(q, now) : view === 'raffle' ? this.raffleView(q, now) : view === 'items' ? this.itemsView(q) : view === 'map' ? this.mapView(q, now) : this.home(now);
+    const nav = [['home', 'Overview'], ['accounts', 'Accounts'], ['alts', 'Linked accounts'], ['activity', 'Activity'], ['bans', 'Bans'], ['audit', 'Audit log'], ['items', 'Items'], ['map', 'Map'], ['gifts', 'Gifts'], ['raffle', 'Raffle'], ['backups', 'Backups'], ['wipe', 'Fresh start']]
       .map(([v, l]) => this.link({ view: v }, l, v === view ? 'tab on' : 'tab')).join('');
     return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Server admin</title><style>
       body{font:14px Arial,sans-serif;background:#1d1a16;color:#eee;margin:0;padding:20px 24px 60px}h1{margin:0 0 4px;font-size:22px}h2{color:#e6c27a;font-size:18px;margin:26px 0 10px}h3{color:#e6c27a;font-size:15px;margin:22px 0 8px}
