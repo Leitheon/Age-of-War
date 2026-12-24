@@ -48,7 +48,7 @@ class BuildQueue {
   seconds(c, p, q){ return Math.max(0, Math.round(this.fullSeconds(c, p, q) - (q.saved || 0))); }
   bean(c, q, status = EV.ADD){
     const p = this.g.playerOf(c);
-    return { id: q.id, positionId: q.pos, typeId: q.typeId, level: q.level, queueType: q.kind, costTime: this.seconds(c, p, q), name: this.logic.typeName(q.typeId), status };
+    return { id: q.id, positionId: q.pos, typeId: q.typeId, level: q.level, queueType: q.kind, costTime: this.seconds(c, p, q), name: this.logic.typeName(q.typeId), status, ...(q.auto ? { automated: true } : {}) };
   }
   beans(c){ return this.list(c).map(q => this.bean(c, q)); }
   push(c, q, ev){ this.g.push(c.playerId, 'server.BuildingQueueUpdate', { castleId: c.id, buildingQueueBean: this.bean(c, q, ev) }); }

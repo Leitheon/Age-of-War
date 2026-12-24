@@ -67,3 +67,47 @@
 /* aow: tax rate 0-100% (patch-tax-100.py) */.aow-tax-inp{width:34px;padding:1px 2px;border:1px solid #8fb4cc;border-radius:3px;background:#fff;text-align:right;font:inherit;color:inherit}.aow-tax-range{display:block;width:calc(100% - 40px);margin:4px 20px 2px;accent-color:#e8a21a;cursor:pointer}
 /* aow: the amulet window's "No gift pop-ups" (patch-amulet-quiet.py) */.wheel-quiet{position:absolute;right:26px;bottom:51px;height:14px;z-index:2;display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;color:#fff;text-shadow:0 1px 2px #000;cursor:pointer;user-select:none;white-space:nowrap}.wheel-quiet input{width:12px;height:12px}.wheel-quiet input{margin:0;accent-color:#e8a21a;cursor:pointer}
 /* aow: city defender */.aow-off-defrow{align-items:stretch}.aow-off-defrow>.aow-off-card{flex:0 0 42%}.aow-off-defrow>.aow-off-away{flex:1 1 0;min-width:0}.aow-off-card.aow-off-defender{border-left-color:#2e7d3a}.aow-off-tag.aow-off-defender{background:#2b7a3a}.aow-off-chip.aow-off-defender i{background:#2b7a3a}.aow-rp-btn.aow-off-defender{border-top-color:#2e7d3a}@media (max-width:560px){.aow-off-defrow{flex-direction:column}.aow-off-defrow>.aow-off-card{flex:1 1 auto}}
+/* aow: Building Goals and the Auto Farm Items city row (1.23.0) */
+.apick-win{height:min(432px,calc(var(--win-vh, 100vh) - 16px))}
+.auto-win{height:min(572px,calc(var(--win-vh, 100vh) - 16px))}
+.auto-col{top:64px}
+.auto-disclaimer{top:41px;left:auto;right:26px;text-align:right}
+.auto-cityrow{position:absolute;left:18px;top:31px;z-index:3;display:flex;align-items:center;gap:8px}
+.auto-city{width:200px;height:26px}
+.auto-cityrow .tp-run{font-size:13px}
+.auto-toggle{top:518px;width:200px}
+.auto-apply{left:398px;top:522px}
+.auto-foot-chk{top:526px}
+.auto-allcities{left:236px}
+.auto-abandon{left:500px}
+.auto-noreport{left:680px}
+.ba-left{flex:0 0 250px}
+.ba-qlimit{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:#06263f}
+.ba-qnote{font-size:12px;line-height:1.45;color:#234}
+.ba-qnote b{color:#06263f}
+.ba-add{height:28px}
+.ba-table{margin-top:8px}
+.ba-thead,.ba-row{display:grid;grid-template-columns:minmax(170px,1.25fr) 58px 96px 76px 58px minmax(110px,1fr) 24px;align-items:center;column-gap:4px}
+.ba-thead{padding:4px 6px;background:#bedcf4f2;border:1px solid rgba(120,150,180,.55);border-radius:4px 4px 0 0;font-size:12px;font-weight:700;color:#06263f}
+.ba-thead span{text-align:center;line-height:1.15}
+.ba-thead span:first-child{text-align:left}
+.ba-row{padding:4px 6px;border-bottom:1px solid rgba(0,60,110,.08);font-size:12px}
+.ba-row:nth-child(2n){background:#e9f4fd99}
+.ba-bld{display:flex;align-items:center;gap:6px;min-width:0}
+.ba-bld img,.ba-noimg{width:30px;height:30px;flex:0 0 30px;object-fit:contain}
+.ba-bld select{flex:1 1 auto;min-width:0}
+.ba-have{text-align:center;font-variant-numeric:tabular-nums;font-weight:700;color:#06263f;line-height:1.15}
+.ba-have small{display:block;font-size:10px;font-weight:400;color:#4a5a66;white-space:nowrap}
+.ba-cell{display:flex;justify-content:center}
+.ba-fixed{color:#4a5a66;font-weight:700}
+.ba-stat{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;line-height:1.25;min-width:0;color:#123246}
+.ba-stat>span{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ba-stat.st-wait{color:#7a3b2f}
+.ba-stat.st-done{color:#1c6b1c}
+.st-work .tp-sdot{background:#e0961f}
+.st-next .tp-sdot{background:#2b8fe0}
+.ba-del{width:22px;height:22px;padding:0;cursor:pointer;border:1px solid #a9442f;border-radius:3px;background:linear-gradient(180deg,#f08a72,#c8452c);color:#fff;font-weight:700;font-size:14px;line-height:18px;text-align:center}
+.ba-del:hover{background:linear-gradient(180deg,#f7a08a,#d4553a)}
+.ba-empty{padding:22px 18px;text-align:center;font-size:12px;color:#4a5a66}
+.ba-wait{opacity:.6;pointer-events:none}
+.btb-ic+.autoq-badge{margin-right:3px}

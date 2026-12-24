@@ -6694,6 +6694,83 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           'the web client\'s service worker checks hero portraits with the server each time and drops the ones it kept'); }
     }
     {
+      // Building Goals (buildauto.*, webbuild.js; Fox, Dec 24 2026): rows of building type, count and level, with
+      // Remove Extra demolishing the extras (lowest first) and lowering any above the level; one step per row in turn,
+      // straight away with a free builder, else in the city's queue up to the Queue Limit of its own entries.
+      const G = srv.game, L = G.logic, Q = G.buildQueue;
+      const acct = { name: 'Buildy', createdAt: G.now(), playerId: null }; G.db.accounts.buildy = acct;
+      const pb = G.createPlayer(acct), city = G.castlesOf(pb)[0];
+      const replies = []; const conn = { id: 'build-test', player: pb, ip: 'test', closed: false, send: (cmd, data) => replies.push({ cmd, data }), close(){} };
+      const ask = (cmd, data, c = city) => { conn.rate = null; replies.length = 0; G.handle(conn, cmd, { ...data, castleId: c.id, packageId: 1 }); return replies.find(r => r.cmd === cmd)?.data; };
+      for (const k of ['food', 'wood', 'stone', 'iron']) city.res[k] = 1e9;
+      city.pop = 1e6;
+      for (const pos of Object.keys(city.buildings)) if (Number(pos) >= 0) delete city.buildings[pos];
+      city.buildings[-1] = { typeId: 31, level: 10, status: 0, startTime: 0, endTime: 0 };
+      for (let i = 0; i < 20; i++) city.buildings[i] = { typeId: 2, level: 1 + (i % 10), status: 0, startTime: 0, endTime: 0 };   // 20 Barracks, 1 to 10
+      const idle = () => !Q.list(city).length && !Object.values(city.buildings).some(b => b.status);
+      const run = () => { let n = 0; for (; n < 600; n++){ for (const b of Object.values(city.buildings)) if (b.status) b.endTime = G.now() - 1; G.completeDue(city, false); if (!G.buildAuto.tick(city, pb, G.now()) && idle()) break; } return n; };
+      const levels = t => Object.values(city.buildings).filter(b => b.typeId === t && b.level > 0).map(b => b.level).sort((a, b) => a - b);
+      const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+      const empty = ask('buildauto.getConfig', {}), refused = ask('buildauto.setEnabled', { enabled: true });
+      const sv = ask('buildauto.saveConfig', { rows: [{ type: 2, count: 10, level: 9, removeExtra: true }, { type: 1, count: 3, level: 2 }, { type: 7, count: 2, level: 3 }], queueLimit: 4 });
+      const on = ask('buildauto.setEnabled', { enabled: true });
+      const first = Q.list(city).map(q => ({ ...q })), beans = Q.beans(city);
+      run();
+      const st = ask('buildauto.getConfig', {});
+      ok(empty.ok === 1 && empty.rows.length === 0 && empty.types.some(t => t.id === 31 && t.fixed) && refused.ok !== 1 && sv.ok === 1 && on.ok === 1
+        && first.length === 4 && first.every(q => q.auto) && beans.every(b => b.automated === true)
+        && same(levels(2), Array(10).fill(9)) && same(levels(1), [2, 2, 2]) && same(levels(7), [3, 3])
+        && st.rows.every(r => r.status.key === 'done') && same(st.rows.map(r => [r.have, r.atLevel]), [[10, 10], [3, 3], [2, 2]]),
+        `Building Goals: 20 Barracks down to 10 at level 9 (the lowest demolished, the rest raised), 3 Cottages at 2 and 2 Farms at 3 built; its queue entries are its own, up to the limit [${levels(2)}]`);
+      ask('buildauto.saveConfig', { rows: [{ type: 2, count: 4, level: 7, removeExtra: true }] }); run();
+      const lowered = levels(2);
+      ask('buildauto.saveConfig', { rows: [{ type: 2, count: 2, level: 8, removeExtra: false }] }); run();
+      ok(same(lowered, [7, 7, 7, 7]) && same(levels(2), [7, 7, 8, 8]),
+        `Building Goals: Remove Extra demolishes the extras and lowers the kept ones to the level; without it nothing is demolished and only Count of them are raised [${lowered} / ${levels(2)}]`);
+      ask('buildauto.saveConfig', { rows: [{ type: 2, count: 4, level: 9 }, { type: 1, count: 6, level: 5 }], queueLimit: 3 });
+      const mine = Q.list(city).filter(q => q.auto), kinds = Q.list(city).map(q => q.typeId);
+      const full = ask('buildauto.getConfig', {});
+      ok(mine.length === 3 && Q.list(city).length === 3 && kinds.every((t, i) => !i || t !== kinds[i - 1]) && full.queuedAuto === 3 && full.rows.some(r => /queue full/.test(r.status.text)),
+        `Building Goals: no more than the Queue Limit of its own entries, the rows taking turns [${kinds}]`);
+      ask('buildauto.setEnabled', { enabled: false });
+      for (const q of [...Q.list(city)]) Q.cancel(city, q.id);
+      for (const [pos, b] of Object.entries(city.buildings)) if (b.status) L.cancel(city, Number(pos));
+      for (const k of ['food', 'wood', 'stone', 'iron']) city.res[k] = 0;
+      const poor = ask('buildauto.setEnabled', { enabled: true });
+      ok(poor.ok === 1 && poor.rows.every(r => r.status.key === 'wait' && /Needs more/.test(r.status.text)) && !Q.list(city).length && !Object.values(city.buildings).some(b => b.status),
+        'Building Goals: a step the city can\'t pay for waits (and says why)');
+      ask('buildauto.setEnabled', { enabled: false });
+      const cleaned = ask('buildauto.saveConfig', { rows: [{ type: 31, count: 5, level: 10, removeExtra: true }, { type: 31, count: 1, level: 3 }, { type: 99, count: 1, level: 1 }, { type: 25, count: 4, level: 3, removeExtra: true }, { type: 1, count: 50, level: 0 }] });
+      ok(same(cleaned.rows.map(r => [r.type, r.count, r.level, r.removeExtra]), [[31, 1, 10, false], [25, 1, 3, true], [1, 6, 1, false]]),
+        'Building Goals: one row a type; the Town Hall and Walls one and never demolished; unique buildings one; Cottages up to their limit');
+      // Apply to all cities, here and in Auto Farm Items (Fox, Dec 24 2026: "the autofarm should be able to cycle
+      // through cities more quickly configure and activate them, similar to how the troop production does").
+      const c2 = G.createCastle(pb, { name: 'Buildsecond' });
+      ask('buildauto.setEnabled', { enabled: false });
+      const all = ask('buildauto.saveConfig', { rows: [{ type: 2, count: 3, level: 2, removeExtra: true }], queueLimit: 7, applyAll: true });
+      const two = ask('buildauto.getConfig', {}, c2);
+      ok(all.applied === 2 && same(two.rows.map(r => [r.type, r.count, r.level, r.removeExtra]), [[2, 3, 2, true]]) && two.queueLimit === 7 && two.enabled === false
+        && same(all.cities.map(x => x.id), [city.id, c2.id]),
+        'Building Goals: Apply to all cities copies the buildings and the queue limit (each city keeps its on/off)');
+      ask('automation.saveConfig', { valley: [[0, 0, 0, 0, 0, 50, 0, 0, 0, 0, 0, 0]] });
+      const af = ask('automation.saveConfig', { checked: [1, ...Array(19).fill(0)], autoAbandonValley: true, valleyTypesOff: [], applyAll: true });
+      const af2 = ask('automation.getConfig', {}, c2);
+      ok(af.ok === 1 && af.applied === 2 && af2.checked[0] === 1 && af2.autoAbandonValley === true && af2.enabled === false && af2.cities.length === 2,
+        'Auto Farm Items: Apply to all cities copies the ticked targets and options to every city (each keeps its heroes and on/off); the window lists the lord\'s cities');
+      const pub = path.join(__dirname, '..', 'public'), html = fs.readFileSync(path.join(pub, 'index.html'), 'utf8');
+      const js = fs.readFileSync(path.join(pub, 'assets', html.match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8'), css = fs.readFileSync(path.join(pub, 'assets', html.match(/index-aow[0-9a-f]+\.css/)[0]), 'utf8');
+      ok(js.includes('function aowBG({castleId:e})') && js.includes('{key:"build",title:"Building Production"') && js.includes('H("buildauto.saveConfig",{castleId:bCid,rows:bOut(),queueLimit:Nn(bLim),applyAll:all})')
+        && js.includes('e.automated&&t.jsx(Sv,{size:13,title:"Queued by Building Goals."})') && js.includes('[e,aowSetE]=u.useState(aowE0)') && js.includes('applyAll:!!aowA')
+        && js.includes('className:"dlg-select auto-city"') && css.includes('.ba-thead,.ba-row{') && css.includes('.auto-cityrow{'),
+        'the web client: a Building Production card opens Building Goals; Auto Farm Items has a City picker and Apply to all cities');
+      // The shop sells up to 9999 at once (Fox, Dec 24 2026: "increase the max amount of items purchasable from the shop
+      // to 9999 from 999"): the Purchase window's box takes four digits.
+      city.res.gold = 1e12; const had = pb.items?.['hero.reset.1'] || 0;
+      const lots = ask('shop.buyPooled', { itemId: 'hero.reset.1', amount: 9999 }), over = ask('shop.buyPooled', { itemId: 'hero.reset.1', amount: 10000 });
+      ok(lots.ok === 1 && lots.count === had + 9999 && over.ok !== 1 && js.includes('maxLength:4,onChange:j=>r(j.target.value.replace(/[^0-9]/g,"").slice(0,4))') && !js.includes('value:l,maxLength:3,onChange:j=>r('),
+        'the shop sells up to 9999 of an item at once, and its Purchase window takes four digits');
+    }
+    {
       // Age of War: Troop Goals and Coordinated Attacks, through the handlers with a stand-in connection.
       const G = srv.game, world = require('../src/game/world');
       const acct = { name: 'Autoy', createdAt: G.now(), playerId: null }; G.db.accounts.autoy = acct;

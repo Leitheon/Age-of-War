@@ -649,6 +649,27 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Building Goals** (1.23.0, Dec 24 2026). Fox: "Can we expand the automation feature and add a feature for buildings?
+  I want to be able to select que limit, which buildings, and how many. And it should be able to build and
+  downgrade/delete buildings." A third Automation card, Building Production, opens Building Goals: for each city, up to
+  20 rows of building type, Count and Level, each with Remove extra ("If a player had 20, it would demolish until they
+  only had 10 remaining"). The rows take turns, one step each: with Remove extra, the lowest extra building loses a
+  level; else a missing building goes up on a free plot; else the lowest kept one is raised a level; else, with Remove
+  extra, one above the level is lowered a level. What the city has counts the work under way and in its queue. A free
+  builder starts a step at once; with the builders busy it is queued (and paid for) as when the lord queues it, up to
+  the city's Queue Limit of entries Building Goals put there, which carry the automation mark in the build queue. A
+  step the city can't pay for, or that needs another building or research, waits while the other rows go on, and its
+  row says why. The Town Hall and Walls are only ever raised, and a Bernini's Hammer is never bought for it. City
+  picker, on/off and Apply to all cities as in Troop Goals (`buildauto.*`, `server/src/game/handlers/webbuild.js`;
+  `c.buildAuto`).
+- **Auto Farm Items: City picker and Apply to all cities** (1.23.0, Dec 24 2026). Fox: "the autofarm should be able to
+  cycle through cities more quickly configure and activate them, similar to how the troop production does". A City
+  dropdown at the top of the window switches it to another city (the cities where it is on say so), and with Apply to
+  all cities ticked, Apply copies the city's ticked targets, valley types, waves per target and Auto Abandon Valley to
+  every city; each keeps its own heroes and its on/off.
+- **Buy up to 9999 at once in the shop** (1.23.0, Dec 24 2026). Fox: "increase the max amount of items purchasable
+  from the shop to 9999 from 999". The Purchase window's quantity box takes four digits (the server already sold up to
+  9999 at a time).
 - **Capture a city's hero without No Capture** (1.22.0, Dec 24 2026). Fox: "Just hitting the city normally and getting
   the loyalty to 0 should capture the hero. This way people with max city slots don't have to drop a city, and don't
   have to fight full troops to capture it." A normal attack that brings an NPC city to loyalty 0 still takes the city

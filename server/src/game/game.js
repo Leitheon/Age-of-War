@@ -79,7 +79,7 @@ const RATE_BURST = 200, RATE_PER_SEC = 50, RATE_CLOSE = 2000;
 const UNHANDLED_MAX = 300, UNHANDLED_DATA = 1000, CMD_NAME = /^[A-Za-z][A-Za-z0-9_]{0,40}(\.[A-Za-z][A-Za-z0-9_]{0,60})?$/;
 const HANDLER_FILES = ['account', 'castle', 'map', 'troops', 'shop', 'research', 'info', 'heroes', 'army', 'reports', 'field', 'forts', 'interior', 'npchero', 'city', 'equipment', 'quests', 'mail', 'market', 'capital', 'colony', 'war', 'fame', 'profile', 'signs', 'chat', 'effort', 'stratagem', 'alliance', 'commission', 'friends', 'common',
   // the web client's own commands (after the rest: they replace any of the same name)
-  'auth', 'webmap', 'webstate', 'webshop', 'webreports', 'webauto', 'webmarket', 'webcalc', 'webmisc', 'webspeed', 'webgift'];
+  'auth', 'webmap', 'webstate', 'webshop', 'webreports', 'webauto', 'webbuild', 'webmarket', 'webcalc', 'webmisc', 'webspeed', 'webgift'];
 
 class Game {
   constructor({ store, data, rules, speed, protocol, log, logDir, faces, art, perf, site = '', version = '', welcome = {} }){

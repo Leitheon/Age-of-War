@@ -1,5 +1,6 @@
 'use strict';
-// The web client's two automations, each per city and running on the server while the lord is away:
+// The web client's automations, each per city and running on the server while the lord is away (the third, Building
+// Goals, is webbuild.js):
 //
 // Troop Goals (troopgoal.*): up to 20 batches of target counts, each with a priority. The lowest-numbered batch not
 //   yet met is the running one (with any others of the same priority); each troop type short of the target (in the
@@ -194,7 +195,8 @@ module.exports = (game, H) => {
       checked: Array.from({ length: 20 }, (_, i) => (a.checked[i] ? 1 : 0)), autoAbandonValley: !!a.autoAbandonValley, noReport: noReportOf(p), enabled: !!a.enabled,
       marchLimit: game.armies.rallyLevel(c) ? game.armies.troopLimit(c, p, false, game.now()) : 0,
       heroes: game.heroes.list(c).filter(h => h.status !== HERO_STATUS.SEIZED).map(h => ({ id: h.id, name: h.name, level: h.level, excluded: (a.excluded || []).includes(h.id) })),
-      valleyTypesOff: typesOff(c, p, a), valleyWaves: wavesOf(c, a), maxValleyWaves: maxWaves(c) };
+      valleyTypesOff: typesOff(c, p, a), valleyWaves: wavesOf(c, a), maxValleyWaves: maxWaves(c),
+      cities: game.castlesOf(p).map(x => ({ id: x.id, enabled: !!x.automation?.enabled })) };
   };
   H['automation.getConfig'] = (conn, d, cmd) => { const c = game.castleOr(conn, cmd, d.castleId); if (c) game.reply(conn, cmd, autoReply(c, conn.player)); };
   H['automation.saveConfig'] = (conn, d, cmd) => {
@@ -213,8 +215,18 @@ module.exports = (game, H) => {
     const limit = game.armies.rallyLevel(c) ? game.armies.troopLimit(c, p, false, game.now()) : 0;
     a.checked = a.checked.map((on, i) => on && sum(presetOf(p, i)) > 0 && (!limit || sum(presetOf(p, i)) <= limit));
     for (const x of game.castlesOf(p)) if (x !== c && x.automation?.checked) x.automation.checked = x.automation.checked.map((on, i) => on && sum(presetOf(p, i)) > 0);
+    // Apply to all cities (1.23.0; Fox, Dec 24 2026: "the autofarm should be able to cycle through cities more quickly
+    // configure and activate them, similar to how the troop production does"): this city's targets, valley types,
+    // waves and Auto Abandon Valley for every one of the lord's cities (each keeps its heroes and its on/off; a target
+    // over a city's march limit stays ticked there and waits, as above; the waves are at most each city's).
+    const cities = d.applyAll ? game.castlesOf(p) : [c];
+    for (const x of cities) if (x !== c){
+      const b = auto(x);
+      b.checked = [...a.checked]; b.autoAbandonValley = !!a.autoAbandonValley; b.valleyTypesOff = typesOff(c, p, a).slice();
+      b.valleyWaves = Math.max(1, Math.min(maxWaves(x), wavesOf(c, a)));
+    }
     game.store.touch();
-    game.reply(conn, cmd, autoReply(c, p));
+    game.reply(conn, cmd, { applied: cities.length, ...autoReply(c, p) });
   };
   H['automation.setEnabled'] = (conn, d, cmd) => {
     const c = game.castleOr(conn, cmd, d.castleId); if (!c) return;
@@ -311,6 +323,8 @@ module.exports = (game, H) => {
       if (!p || banned.has(p.id)) continue;
       try { trainTick(c, p, now); attackTick(c, p, now); }
       catch (e){ game.log.error(`automation in ${c.name}: ${e.stack || e.message}`); }
+      try { game.buildAuto?.tick(c, p, now); }   // (Building Goals: webbuild.js)
+      catch (e){ game.log.error(`Building Goals in ${c.name}: ${e.stack || e.message}`); }
     }
   };
 };
