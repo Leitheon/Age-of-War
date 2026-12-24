@@ -1336,14 +1336,14 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
 
     // ---------- historic heroes ----------
     const hhLogic = srv.game.hh, me = srv.store.db.players[castle.playerId] || Object.values(srv.store.db.players)[0];
-    ok(hhLogic.roster.size === 708 && Object.values(srv.store.db.hh).filter(s => s.status === 'free' && s.fieldId != null).length === 563
+    ok(hhLogic.roster.size === 717 && Object.values(srv.store.db.hh).filter(s => s.status === 'free' && s.fieldId != null).length === 572
       // (the client's second Ibn Khaldun and Meister Eckhart, 306 and 403, left out: Fox, Dec 2 2026; 15 and 24 stay)
       && !hhLogic.roster.has(306) && !hhLogic.roster.has(403) && !hhLogic.roster.has(186) && hhLogic.roster.get(15)?.name === 'Ibn Khaldun' && hhLogic.roster.get(24)?.name === 'Meister Eckhart'
       && Object.values(srv.store.db.hh).filter(s => s.status === 'ruler' && world.historicAt(s.fieldId)).length === 145
       // (only in NPC cities of level 4 and up: Fox, Dec 2 2026)
       && Object.values(srv.store.db.hh).filter(s => s.status === 'free' && s.fieldId != null).every(s => world.tileAt(srv.store, s.fieldId).level >= 4)
       && Object.values(srv.store.db.hh).some(s => s.status === 'free' && s.fieldId != null && world.tileAt(srv.store, s.fieldId).level < 7),
-      'all 708 historic heroes (607 of the client\'s 639, without its second copies of a hero, Frederick II of Prussia, who rules Berlin as Frederick the Great, and Don Quixote, 47 of those DoA added, and 54 new ones from Constantine the Great to John the Blind, without Sacagawea) are placed: 563 wait in NPC cities of level 4 to 10, 145 rule Atlantis, the capitals and the level 14s');
+      'all 717 historic heroes (607 of the client\'s 639, without its second copies of a hero, Frederick II of Prussia, who rules Berlin as Frederick the Great, and Don Quixote, 47 of those DoA added, 54 new ones from Constantine the Great to John the Blind, without Sacagawea, and 9 more from Pyrrhus to Sun Quan) are placed: 572 wait in NPC cities of level 4 to 10, 145 rule Atlantis, the capitals and the level 14s');
     {
       // Each wild hero moves at the daily reset (Fox, Dec 2 2026: "Wild Historic Heroes should change their location every
       // day at reset"), keeping his points; Enquire Details' location goes with the old city, the portrait stays.
@@ -1360,12 +1360,12 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       const placedOk = after.every(([id, s]) => hhLogic.isNpcCity(s.fieldId) && hhLogic.at(s.fieldId)?.id === Number(id)) && new Set(after.map(([, s]) => s.fieldId)).size === after.length;
       const knownGone = !Object.keys(me.hhKnown || {}).length, portraitKept = me.items[item] === 1;
       R.moveDaily = false; me.hhKnown = had.known; if (had.item == null) delete me.items[item]; else me.items[item] = had.item;
-      ok(off === 0 && first === 0 && sameDay === 0 && moved === 563 && again === 0 && after.length === 563 && changed >= 559 && kept && placedOk && knownGone && portraitKept,
+      ok(off === 0 && first === 0 && sameDay === 0 && moved === 572 && again === 0 && after.length === 572 && changed >= 568 && kept && placedOk && knownGone && portraitKept,
         `at the daily reset every wild historic hero moves to another NPC city of level 4 to 10 (${changed} of ${after.length} somewhere new), keeping his points; not again the same day, nor on the first look after a start; lords enquire again for the new place, keeping the portrait`);
     }
     { const R = hhLogic.roster, h704 = R.get(704), h720 = R.get(720), h715 = R.get(715), added = [...R.values()].filter(h => h.added);
-      ok(added.length === 101 && added.every(h => h.id >= 700 && h.id <= 830 && h.bio.length > 40 && !h.estimated && h.item === `hero.taskitem.${h.id}`)
-        && R.get(830)?.name === 'John the Blind' && R.get(762)?.name === 'Aethelflaed, Lady of the Mercians' && R.get(762).female && R.get(816)?.name === 'Mu Guiying' && !R.has(772) && !R.has(807) && !R.has(782)
+      ok(added.length === 110 && added.every(h => h.id >= 700 && h.id <= 932 && h.bio.length > 40 && !h.estimated && h.item === `hero.taskitem.${h.id}`)
+        && R.get(830)?.name === 'John the Blind' && R.get(931)?.name === 'Liu Bei' && R.get(932)?.name === 'Sun Quan' && R.get(915)?.atk === 100 && R.get(897)?.name === 'Duke of Wellington' && !R.has(916) && R.get(762)?.name === 'Aethelflaed, Lady of the Mercians' && R.get(762).female && R.get(816)?.name === 'Mu Guiying' && !R.has(772) && !R.has(807) && !R.has(782)
         && h704.name === 'Baldwin IV, the Leper King' && h704.pol === 82 && h704.atk === 88 && h704.int === 62 && h704.ldr === 89 && !h704.female
         && [700, 701, 702, 703, 705, 706, 707, 711, 717, 718, 742, 746].every(id => !R.has(id)) && R.has(755)
         && h720.name === 'Poseidon' && h720.atk === 150 && h720.ldr === 250 && h715.name === 'Maria Theresa' && h715.female && R.get(758).female && /^Poseidon/.test(R.get(720).name),
@@ -1763,7 +1763,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       // The client is told of every hero it doesn't have (the 47 DoA added) or knows by another name or biography.
       const defs = await c.call('common.getItemDefXml', {});
       const told = [...String(defs.itemXml).matchAll(/<itemEum id="([^"]+)"/g)].map(m => m[1]);
-      ok(srv.game.hh.items.length === 708 && told.length === 708 && told.includes('hero.taskitem.01') && told.includes('hero.taskitem.84') && told.includes('hero.taskitem.146')
+      ok(srv.game.hh.items.length === 717 && told.length === 717 && told.includes('hero.taskitem.01') && told.includes('hero.taskitem.84') && told.includes('hero.taskitem.146')
         && /<itemEum id="hero\.taskitem\.84" name="Alexander the Great"/.test(defs.itemXml),
         `the client is told of the 101 heroes added (47 of DoA's and 54 new, Constantine the Great to John the Blind) and the ${told.length - 101} it knows by another name or biography, (common.getItemDefXml, ${Math.round(String(defs.itemXml).length / 1024)} KB)`);
     }
@@ -6773,11 +6773,18 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         while (G.heroes.list(city).length < 12) G.heroes.list(city).push({ ...G.heroes.makeHero(5, null, new Set()), id: G.store.id(), status: 0 });
         city.troops.militia = 100000;
         const { VALLEY_RES } = require('../src/game/armies'), { x: cx, y: cy } = world.xy(city.fieldId);
-        let near = null;
-        for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++){
+        // (the nearest free valley of a type and level with at least 3 free ones in reach, so that one wave each has three
+        // to go to whatever earlier checks left the map like: 1.20.7)
+        const RAD = Math.max(1, Math.min(60, Number(G.rules.automation?.radius) || 25)), groups = new Map();
+        for (let dy = -RAD; dy <= RAD; dy++) for (let dx = -RAD; dx <= RAD; dx++){
           const t = world.tileAt(G.store, world.idOf(cx + dx, cy + dy)), d2 = dx * dx + dy * dy;
-          if (VALLEY_RES[t.type] && !t.ownerCastle && t.level >= 1 && (!near || d2 < near.d2)) near = { t, d2 };
+          if (!VALLEY_RES[t.type] || t.ownerCastle || !(t.level >= 1) || d2 > RAD * RAD) continue;
+          const k = t.type + ':' + t.level; if (!groups.has(k)) groups.set(k, []); groups.get(k).push({ t, d2 });
         }
+        let near = null, nearCount = 0;
+        let nearGroup = null;
+        for (const g of groups.values()) if (g.length >= 3){ const m = g.reduce((a, b) => b.d2 < a.d2 ? b : a); if (!near || m.d2 < near.d2){ near = m; nearCount = g.length; nearGroup = g; } }
+        const nearest = new Set(nearGroup.filter(v => v.d2 === near.d2).map(v => v.t.id)), inGroup = new Set(nearGroup.map(v => v.t.id));   // (valleys as near as each other: either may come first)
         const vp = Array.from({ length: 10 }, (_, i) => i === near.t.level - 1 ? [0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] : Array(12).fill(0));
         const ck = Array.from({ length: 20 }, (_, i) => (i === near.t.level - 1 ? 1 : 0)), slots = G.armies.rallyLevel(city) * G.rules.rallyArmiesPerLevel;
         const sv = ask('automation.saveConfig', { valley: vp, checked: ck, autoAbandonValley: true, noReport: true, valleyTypesOff: [1, 2, 3, 4, 5, 6, 10].filter(t => t !== near.t.type) });
@@ -6785,10 +6792,10 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         const run = () => { ask('automation.setEnabled', { enabled: true }); G.webTick(G.now() + (tk += 60000)); ask('automation.setEnabled', { enabled: false }); const w = Object.values(G.armies.list()).filter(x => x.castleId === city.id); clear(); return w; };
         const one = run();
         const sv3 = ask('automation.saveConfig', { valleyWaves: 3 }), three = run(), big = ask('automation.saveConfig', { valleyWaves: 99 });
-        ok(sv.ok === 1 && sv.valleyWaves === 1 && sv.maxValleyWaves === slots && slots === 3 && one.length === 3 && one.filter(x => x.target === near.t.id).length === 1 && new Set(one.map(x => x.target)).size === 3
-          && sv3.valleyWaves === 3 && three.length === 3 && three.every(x => x.target === near.t.id && x.auto?.abandon) && big.valleyWaves === slots,
+        ok(sv.ok === 1 && sv.valleyWaves === 1 && sv.maxValleyWaves === slots && slots === 3 && one.length === 3 && one.every(x => inGroup.has(x.target)) && one.some(x => nearest.has(x.target)) && new Set(one.map(x => x.target)).size === 3
+          && sv3.valleyWaves === 3 && three.length === 3 && nearest.has(three[0].target) && three.every(x => x.target === three[0].target && x.auto?.abandon) && big.valleyWaves === slots,
           `Waves per valley: 1 (the first choice) sends one army to each of the nearest valleys; ${slots} (this Rally Spot's most) sends every one to the nearest (a level ${near.t.level} ${['', 'Forest', 'Desert', 'Hill', 'Swamp', 'Grassland', 'Lake'][near.t.type]} ${Math.sqrt(near.d2).toFixed(1)} miles away); more than the Rally Spot sends is cut to it`
-          + ` [${JSON.stringify({ sv: [sv.ok, sv.valleyWaves, sv.maxValleyWaves], one: one.map(x => x.target === near.t.id), three: three.map(x => x.target === near.t.id), big: big.valleyWaves })}]`);
+          + ` [${JSON.stringify({ sv: [sv.ok, sv.valleyWaves, sv.maxValleyWaves], one: one.map(x => nearGroup.find(v => v.t.id === x.target)?.d2 ?? -1), three: three.map(x => nearGroup.find(v => v.t.id === x.target)?.d2 ?? -1), nearest: [...nearest].length, d2: near.d2, inReach: nearCount, big: big.valleyWaves })}]`);
         // barbarian cities take the Waves per Target too, with No Capture (Fox, Dec 5 2026: "The automated attack function
         // should use the waves per valley selector for attacking npc cities as well ... It should act as if I used the
         // no capture button")

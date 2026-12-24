@@ -649,6 +649,13 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Nine new historic heroes** (1.21.0, Dec 24 2026). Fox picked them from the candidates sheet, with their portraits:
+  King Pyrrhus of Epirus (885), King Charles XII of Sweden (895), Prince Eugene of Savoy (896), the Duke of Wellington
+  (897), Cao Cao (914), Guan Yu (915) and Tran Hung Dao (919), with the sheet's stats and biographies, and Liu Bei
+  (931, 88/85/72/128) and Sun Quan (932, 92/78/80/128), new to it. 717 heroes in all (572 wait in NPC cities), in
+  `server/src/data/historic-heroes.csv`; a running world places the new ones at its next start. Each needs its portrait
+  at `art/heroes/<ID>.png` (the 100x100 fire-background icons sent with this version). The automation's waves-per-valley
+  check now takes either of two valleys as near as each other.
 - **The Debug menu opens for every lord** (1.20.6, Dec 23 2026). Fox: opening a lord's debug menu from the admin page
   gave "Open this page from the admin page". The admin page linked to it by the lord's name, and the debug page looked
   that up as a login, so a lord named apart from his login (after a New ID, say) wasn't found. The admin page now links
