@@ -56,7 +56,8 @@ class EquipmentLogic {
     const cond = this.condition(c, p, type, Math.min(L + 1, 10));
     const met = cond.buildings.every(b => b.successFlag) && cond.items.every(i => i.successFlag);
     return { typeId: type, level: L, avalevel: 10, castleId: mine ? r.castleId : c.id, permition: met && !r && L < 10, conditionBean: cond,
-      upgradeing: !!mine, startTime: mine ? r.startTime : 0, endTime: mine ? r.endTime : 0, help: 0, enhancedstarlv: this.star(p, type) };
+      upgradeing: !!mine, startTime: mine ? r.startTime : 0, endTime: mine ? r.endTime : 0, help: 0, enhancedstarlv: this.star(p, type),
+      keepStars: !!this.g.rules.gear?.keepStars };   // (the web client's research confirmation says so: patch-research-stars.py)
   }
   list(c, p){ return this.types().map(t => this.bean(c, p, t)); }
   start(c, p, type, now){

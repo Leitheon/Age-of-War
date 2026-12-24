@@ -2499,6 +2499,15 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         Object.assign(s, was); me.gearResearch = null;
         ok(kept === 5 && lv === 3 && live === 4, `researching Weaponry 3 keeps its 5 stars (${kept}); with rules.gear.keepStars off, live's drop of one (${live})`);
       }
+      {
+        // ...and the Workshop's research confirmation says so (Fox, Dec 24 2026: "Fix the message when leveling up gear.
+        // Star level does not drop when gear is upgraded."): the bean's keepStars picks the message.
+        const E = G.equipment, keep = E.bean(city, me, 1).keepStars; G.rules.gear.keepStars = false; const off = E.bean(city, me, 1).keepStars; G.rules.gear.keepStars = true;
+        const pub = path.join(__dirname, '..', 'public'), html = fs.readFileSync(path.join(pub, 'index.html'), 'utf8'), js = fs.readFileSync(path.join(pub, 'assets', html.match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
+        ok(keep === true && off === false && js.includes('t.jsx(ok,{name:Ia(b.typeId),aowKeep:b.keepStars!==!1,onYes:')
+          && js.includes('children:aowK?"Researching the next tech level keeps this equipment\'s current star and raises its maximum star by one (up to 15). Continue?":'),
+          'the Workshop: researching gear says the current star is kept (the live game\'s "lowers its current star by one" only with rules.gear.keepStars off)');
+      }
       const h0level = h0.level; h0.level = 9;
       const low = await c.call('equipment.WearEquipmenttech', { heroid: h0.id, Equipmenttechid: '0', AddAttributeType: 2, pos: 3 });
       ok(low.ok < 0 && /from level 10/.test(low.errorMsg) && !h0.gear?.[3], 'a hero below level 10 can\'t wear gear (one gear level per 10 hero levels)');

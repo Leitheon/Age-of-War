@@ -649,6 +649,11 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Gear research says the star is kept** (1.25.1, Dec 24 2026). Fox: "Fix the message when leveling up gear. Star level
+  does not drop when gear is upgraded." The Workshop's research confirmation said the live game's "lowers its current
+  star by one"; Age of War keeps the star (`rules.gear.keepStars`, since Dec 1), so it now says the current star is
+  kept and the maximum goes up by one (up to 15). The research bean carries `keepStars`, and the old message comes
+  back only with that rule off.
 - **Raffles** (1.25.0, Dec 24 2026). Fox: "Let's build in a raffle mechanism. I want the announcement of the winner to
   happen in-game. I also want every player to get 1 entry ticket that they use to enter." The admin page's new Raffle
   tab opens one: a name, up to 5 prizes in the order they're drawn (first a Silver Amulet, then a Bronze Amulet by
