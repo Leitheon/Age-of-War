@@ -111,3 +111,21 @@
 .ba-empty{padding:22px 18px;text-align:center;font-size:12px;color:#4a5a66}
 .ba-wait{opacity:.6;pointer-events:none}
 .btb-ic+.autoq-badge{margin-right:3px}
+/* aow: Save to Multiple Cities and Auto complete (1.24.0) */
+.tp-multi{height:38px;padding:0 16px;font-size:13px;white-space:nowrap;flex:0 0 auto}
+.tp-foot-note{min-width:0;flex:1 1 auto}
+.auto-multi{position:absolute;left:230px;top:521px;z-index:3;padding:0 12px}
+.auto-apply{left:412px}
+.ba-autofin{font-size:12px;line-height:1.3}
+.aow-ms{z-index:12}
+.aow-ms-box{width:400px;gap:10px}
+.aow-ms-title{font-family:TrajanPro,serif;font-size:15px;font-weight:700;color:#ffe9b0;text-shadow:0 1px 2px #000}
+.aow-ms-tools{display:flex;gap:8px}
+.aow-ms-list{width:100%;max-height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:2px;padding:6px;box-sizing:border-box;background:#00142873;border:1px solid #ffffff2e;border-radius:4px;text-align:left}
+.aow-ms-row{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:3px;cursor:pointer;color:#f4e6c0;font-size:13px;text-shadow:0 1px 1px #000}
+.aow-ms-row:hover{background:#ffffff17}
+.aow-ms-row.cur{cursor:default}
+.aow-ms-row input{width:15px;height:15px;flex:0 0 auto;cursor:pointer}
+.aow-ms-name{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aow-ms-row small{font-size:11px;font-style:italic;color:#c9d6e0}
+.aow-ms-btns{display:flex;gap:10px}

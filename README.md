@@ -649,6 +649,18 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Save to Multiple Cities** (1.24.0, Dec 24 2026). Fox: "instead of a checkmark to save a setting to all cities,
+  make it a button that says "save to multiple cities" and then the player can select which cities to save that
+  setting to". Troop Goals, Auto Farm Items and Building Goals lose their Apply to all cities box for a Save to
+  Multiple Cities button: it lists the lord's cities to tick (this city always among them, with Select All and Clear)
+  and saves the window's settings to those; each city keeps its own on/off (and in Auto Farm Items its heroes). Save
+  Goals and Apply save the city on show alone. (`cityIds` on each save, `game.saveCities`; `applyAll` still works.)
+- **Building Goals: Auto complete when under 5 minutes** (1.24.0, Dec 24 2026). Fox: "In the new building menu, include
+  a checkmark for "auto complete when under 5 minutes"". With it ticked, a building or demolition in the city is
+  finished for free as soon as it has 5 minutes or less to go (`rules.freeSpeedupSeconds`): the free finish the lord
+  could click himself, taken for him within a few seconds, for his own work too and whether or not Building Goals is
+  on. None where the free finish is off for buildings (`rules.freeSpeedupOff`). Saved as it's ticked
+  (`buildauto.setOptions`), and copied by Save to Multiple Cities.
 - **Building Goals** (1.23.0, Dec 24 2026). Fox: "Can we expand the automation feature and add a feature for buildings?
   I want to be able to select que limit, which buildings, and how many. And it should be able to build and
   downgrade/delete buildings." A third Automation card, Building Production, opens Building Goals: for each city, up to

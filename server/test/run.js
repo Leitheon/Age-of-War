@@ -6743,26 +6743,52 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       const cleaned = ask('buildauto.saveConfig', { rows: [{ type: 31, count: 5, level: 10, removeExtra: true }, { type: 31, count: 1, level: 3 }, { type: 99, count: 1, level: 1 }, { type: 25, count: 4, level: 3, removeExtra: true }, { type: 1, count: 50, level: 0 }] });
       ok(same(cleaned.rows.map(r => [r.type, r.count, r.level, r.removeExtra]), [[31, 1, 10, false], [25, 1, 3, true], [1, 6, 1, false]]),
         'Building Goals: one row a type; the Town Hall and Walls one and never demolished; unique buildings one; Cottages up to their limit');
-      // Apply to all cities, here and in Auto Farm Items (Fox, Dec 24 2026: "the autofarm should be able to cycle
-      // through cities more quickly configure and activate them, similar to how the troop production does").
-      const c2 = G.createCastle(pb, { name: 'Buildsecond' });
+      // Auto complete when under 5 minutes (Fox, Dec 24 2026): the free finish, taken for the lord as soon as a building
+      // has that long left (his own too, with Building Goals off), and never where the free finish is off for buildings.
+      {
+        const [bp1, bp2] = Object.entries(city.buildings).filter(([, b]) => b.typeId === 2 && !b.status && b.level < 9).map(([pos]) => Number(pos));
+        const B1 = city.buildings[bp1], B2 = city.buildings[bp2], lv1 = B1.level, lv2 = B2.level, t0 = G.now(), offWas = G.rules.freeSpeedupOff;
+        Object.assign(B1, { status: 1, startTime: t0 - 1000, endTime: t0 + 200e3, cost: null });
+        Object.assign(B2, { status: 1, startTime: t0 - 1000, endTime: t0 + 400e3, cost: null });
+        G.buildAuto.tick(city, pb, G.now());
+        const notYet = B1.status === 1;
+        const opt = ask('buildauto.setOptions', { autoFinish: true });
+        const fin1 = B1.status === 0 && B1.level === lv1 + 1, wait2 = B2.status === 1 && B2.level === lv2;
+        B2.endTime = G.now() + 250e3; G.rules.freeSpeedupOff = ['troop', 'fort', 'build']; G.buildAuto.tick(city, pb, G.now());
+        const offKept = B2.status === 1, offCfg = ask('buildauto.getConfig', {});
+        G.rules.freeSpeedupOff = offWas; G.buildAuto.tick(city, pb, G.now());
+        const fin2 = B2.status === 0 && B2.level === lv2 + 1;
+        ok(notYet && opt.ok === 1 && opt.autoFinish === true && opt.enabled === false && opt.freeSeconds === 300 && fin1 && wait2 && offKept && offCfg.freeSeconds === 0 && fin2,
+          'Building Goals: Auto complete finishes a building in the city once it has 5 minutes or less left, Building Goals on or not (not when the free finish is off for buildings)');
+      }
+      // Save to Multiple Cities (Fox, Dec 24 2026: "instead of a checkmark to save a setting to all cities, make it a
+      // button that says "save to multiple cities" and then the player can select which cities to save that setting
+      // to"): the city and the lord's cities chosen (another lord's left alone); applyAll, as before, all of them.
+      const c2 = G.createCastle(pb, { name: 'Buildsecond' }), c3 = G.createCastle(pb, { name: 'Buildthird' });
+      const stranger = Object.values(G.db.castles).find(x => x.playerId !== pb.id);
       ask('buildauto.setEnabled', { enabled: false });
-      const all = ask('buildauto.saveConfig', { rows: [{ type: 2, count: 3, level: 2, removeExtra: true }], queueLimit: 7, applyAll: true });
-      const two = ask('buildauto.getConfig', {}, c2);
-      ok(all.applied === 2 && same(two.rows.map(r => [r.type, r.count, r.level, r.removeExtra]), [[2, 3, 2, true]]) && two.queueLimit === 7 && two.enabled === false
-        && same(all.cities.map(x => x.id), [city.id, c2.id]),
-        'Building Goals: Apply to all cities copies the buildings and the queue limit (each city keeps its on/off)');
+      const all = ask('buildauto.saveConfig', { rows: [{ type: 2, count: 3, level: 2, removeExtra: true }], queueLimit: 7, cityIds: [c2.id, stranger.id] });
+      const two = ask('buildauto.getConfig', {}, c2), three = ask('buildauto.getConfig', {}, c3);
+      ok(all.applied === 2 && same(two.rows.map(r => [r.type, r.count, r.level, r.removeExtra]), [[2, 3, 2, true]]) && two.queueLimit === 7 && two.enabled === false && two.autoFinish === true
+        && three.rows.length === 0 && !stranger.buildAuto?.rows?.length && same(all.cities.map(x => x.id), [city.id, c2.id, c3.id]),
+        'Building Goals: Save to Multiple Cities copies the buildings, the queue limit and Auto complete to the cities chosen (each keeps its on/off)');
       ask('automation.saveConfig', { valley: [[0, 0, 0, 0, 0, 50, 0, 0, 0, 0, 0, 0]] });
-      const af = ask('automation.saveConfig', { checked: [1, ...Array(19).fill(0)], autoAbandonValley: true, valleyTypesOff: [], applyAll: true });
-      const af2 = ask('automation.getConfig', {}, c2);
-      ok(af.ok === 1 && af.applied === 2 && af2.checked[0] === 1 && af2.autoAbandonValley === true && af2.enabled === false && af2.cities.length === 2,
-        'Auto Farm Items: Apply to all cities copies the ticked targets and options to every city (each keeps its heroes and on/off); the window lists the lord\'s cities');
+      const af = ask('automation.saveConfig', { checked: [1, ...Array(19).fill(0)], autoAbandonValley: true, valleyTypesOff: [], cityIds: [c3.id] });
+      const af2 = ask('automation.getConfig', {}, c2), af3 = ask('automation.getConfig', {}, c3);
+      const tg = ask('troopgoal.saveConfig', { batches: [{ priority: 1, targets: [0, 77, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }], useWorkingPop: false, cityIds: [c2.id] });
+      const tg2 = ask('troopgoal.getConfig', {}, c2), tg3 = ask('troopgoal.getConfig', {}, c3);
+      const allAf = ask('automation.saveConfig', { applyAll: true });
+      ok(af.ok === 1 && af.applied === 2 && af3.checked[0] === 1 && af3.autoAbandonValley === true && af3.enabled === false && af2.checked[0] !== 1 && af2.cities.length === 3
+        && tg.applied === 2 && tg2.batches[0].targets[1] === 77 && tg3.batches?.[0]?.targets?.[1] !== 77 && allAf.applied === 3,
+        'Auto Farm Items and Troop Goals: Save to Multiple Cities saves to the cities chosen (each keeps its heroes and on/off); the window lists the lord\'s cities');
       const pub = path.join(__dirname, '..', 'public'), html = fs.readFileSync(path.join(pub, 'index.html'), 'utf8');
       const js = fs.readFileSync(path.join(pub, 'assets', html.match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8'), css = fs.readFileSync(path.join(pub, 'assets', html.match(/index-aow[0-9a-f]+\.css/)[0]), 'utf8');
-      ok(js.includes('function aowBG({castleId:e})') && js.includes('{key:"build",title:"Building Production"') && js.includes('H("buildauto.saveConfig",{castleId:bCid,rows:bOut(),queueLimit:Nn(bLim),applyAll:all})')
-        && js.includes('e.automated&&t.jsx(Sv,{size:13,title:"Queued by Building Goals."})') && js.includes('[e,aowSetE]=u.useState(aowE0)') && js.includes('applyAll:!!aowA')
-        && js.includes('className:"dlg-select auto-city"') && css.includes('.ba-thead,.ba-row{') && css.includes('.auto-cityrow{'),
-        'the web client: a Building Production card opens Building Goals; Auto Farm Items has a City picker and Apply to all cities');
+      ok(js.includes('function aowBG({castleId:e})') && js.includes('{key:"build",title:"Building Production"') && js.includes('H("buildauto.saveConfig",{castleId:bCid,rows:bOut(),queueLimit:Nn(bLim),autoFinish:bFin,cityIds:Array.isArray(all)?all:void 0})')
+        && js.includes('e.automated&&t.jsx(Sv,{size:13,title:"Queued by Building Goals."})') && js.includes('[e,aowSetE]=u.useState(aowE0)') && js.includes('valleyTypesOff:fe,cityIds:Array.isArray(aowA)?aowA:void 0}')
+        && js.includes('className:"dlg-select auto-city"') && css.includes('.ba-thead,.ba-row{') && css.includes('.auto-cityrow{')
+        && js.includes('function aowMSel({cities:e,current:n,note:d,onSave:s,onClose:a})') && js.split('children:"Save to Multiple Cities"}),').length === 5 && !js.includes('"Apply to all cities"')
+        && js.includes('maxStackMinutes:Nn(aowMaxStack),cityIds:Array.isArray(T)?T:void 0})') && js.includes('H("buildauto.setOptions",{castleId:bCid,autoFinish:A})') && css.includes('.aow-ms-list{'),
+        'the web client: a Building Production card opens Building Goals (with Auto complete); Auto Farm Items has a City picker; Troop Goals, Auto Farm Items and Building Goals each have Save to Multiple Cities');
       // The shop sells up to 9999 at once (Fox, Dec 24 2026: "increase the max amount of items purchasable from the shop
       // to 9999 from 999"): the Purchase window's box takes four digits.
       city.res.gold = 1e12; const had = pb.items?.['hero.reset.1'] || 0;

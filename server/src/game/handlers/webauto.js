@@ -139,12 +139,21 @@ module.exports = (game, H) => {
     const g = goal(c), n = counts(c), b = running(c, n);
     return { batches: g.batches, troopOrder: ORDER, useWorkingPop: !!g.useWorkingPop, maxStackMinutes: stackMinutes(g.maxStackMinutes), enabled: !!g.enabled, running: g.enabled && b ? b.priority : 0, ...n };
   };
+  // The cities a save goes to (1.24.0; Fox, Dec 24 2026: "instead of a checkmark to save a setting to all cities, make
+  // it a button that says "save to multiple cities" and then the player can select which cities to save that setting
+  // to"): the city itself and those of d.cityIds that are the lord's, in his order; with d.applyAll (before), all of them.
+  // (Troop Goals, Auto Farm Items and Building Goals, webbuild.js)
+  game.saveCities = (p, c, d) => {
+    const mine = game.castlesOf(p);
+    if (Array.isArray(d.cityIds)){ const ids = new Set(d.cityIds.map(Number)); return mine.filter(x => x === c || ids.has(x.id)); }
+    return d.applyAll ? mine : [c];
+  };
   H['troopgoal.getConfig'] = (conn, d, cmd) => { const c = game.castleOr(conn, cmd, d.castleId); if (c) game.reply(conn, cmd, goalReply(c)); };
   H['troopgoal.saveConfig'] = (conn, d, cmd) => {
     const c = game.castleOr(conn, cmd, d.castleId); if (!c) return;
     if (!Array.isArray(d.batches) || d.batches.length > BATCHES) return game.fail(conn, cmd, -1, `Up to ${BATCHES} batches.`);
     const batches = d.batches.map((b, i) => ({ priority: Math.max(1, Math.min(BATCHES, Math.floor(Number(b?.priority)) || i + 1)), targets: row12(b?.targets, MAX_TROOPS) }));
-    const cities = d.applyAll ? game.castlesOf(conn.player) : [c];
+    const cities = game.saveCities(conn.player, c, d);
     for (const x of cities){
       const g = goal(x); g.batches = batches.map(b => ({ ...b, targets: [...b.targets] })); g.useWorkingPop = !!d.useWorkingPop;
       if (d.maxStackMinutes != null) g.maxStackMinutes = stackMinutes(d.maxStackMinutes);
@@ -215,11 +224,11 @@ module.exports = (game, H) => {
     const limit = game.armies.rallyLevel(c) ? game.armies.troopLimit(c, p, false, game.now()) : 0;
     a.checked = a.checked.map((on, i) => on && sum(presetOf(p, i)) > 0 && (!limit || sum(presetOf(p, i)) <= limit));
     for (const x of game.castlesOf(p)) if (x !== c && x.automation?.checked) x.automation.checked = x.automation.checked.map((on, i) => on && sum(presetOf(p, i)) > 0);
-    // Apply to all cities (1.23.0; Fox, Dec 24 2026: "the autofarm should be able to cycle through cities more quickly
-    // configure and activate them, similar to how the troop production does"): this city's targets, valley types,
-    // waves and Auto Abandon Valley for every one of the lord's cities (each keeps its heroes and its on/off; a target
+    // Save to Multiple Cities (Apply to all cities in 1.23.0; Fox, Dec 24 2026: "the autofarm should be able to cycle
+    // through cities more quickly configure and activate them, similar to how the troop production does"): this city's
+    // targets, valley types, waves and Auto Abandon Valley for the lord's cities chosen (game.saveCities) (each keeps its heroes and its on/off; a target
     // over a city's march limit stays ticked there and waits, as above; the waves are at most each city's).
-    const cities = d.applyAll ? game.castlesOf(p) : [c];
+    const cities = game.saveCities(p, c, d);
     for (const x of cities) if (x !== c){
       const b = auto(x);
       b.checked = [...a.checked]; b.autoAbandonValley = !!a.autoAbandonValley; b.valleyTypesOff = typesOff(c, p, a).slice();

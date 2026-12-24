@@ -16,7 +16,11 @@
 // that the city can't pay for or that needs another building or research waits, and the next row has its turn. The
 // Town Hall and Walls are only raised, never demolished. A Bernini's Hammer is never bought for it (rules.buildQueue
 // .hammer): it queues only with one in hand. Kept as c.buildAuto = { enabled, queueLimit, rows: [{ type, count, level,
-// removeExtra }], rr } (rr: the row whose turn is next).
+// removeExtra }], rr, autoFinish } (rr: the row whose turn is next).
+// Auto complete when under 5 minutes (1.24.0; Fox, Dec 24 2026: "In the new building menu, include a checkmark for
+// "auto complete when under 5 minutes""): the free finish the lord could click himself (rules.freeSpeedupSeconds; none
+// when rules.freeSpeedupOff names 'build'), taken for him as soon as a building or demolition in the city has that
+// long left: his own work as well as Building Goals', and whether or not Building Goals is on.
 const { TYPE, STATUS } = require('../castle');
 const { QUEUE } = require('../buildQueue');
 
@@ -34,6 +38,24 @@ module.exports = (game, H) => {
   const own = c => Q.list(c).filter(q => q.auto).length;
   const limitOf = (c, p, a = cfg(c)) => Math.max(0, Math.min(Q.limit(p), Math.floor(Number(a.queueLimit)) || 0));
   const resName = k => (k === 'wood' ? 'lumber' : k);
+  const freeMs = () => ((game.freeSpeedupOff?.() || []).includes('build') ? 0 : Math.max(0, Number(game.rules.freeSpeedupSeconds) || 0) * 1000);
+  // Finish what has the free finish's time or less left (and what the queue then starts, if that's as short).
+  const finishShort = (c, p, now) => {
+    const ms = freeMs(); if (!ms) return 0;
+    let n = 0;
+    for (let round = 0; round < 30; round++){
+      const due = Object.values(c.buildings).filter(b => b.status && b.endTime > now && b.endTime - now <= ms);
+      if (!due.length) break;
+      for (const b of due){
+        const up = b.status === STATUS.UPGRADING;
+        b.endTime = now; n++;
+        game.journal?.add(p, 'auto', `Auto complete finished ${up ? `${logic.typeName(b.typeId)} level ${b.level + 1}` : `demolishing ${logic.typeName(b.typeId)} to level ${b.level - 1}`} in ${c.name} (the free last ${Math.round(ms / 60000)} minutes).`, c);
+      }
+      game.completeDue(c, true);
+    }
+    if (n) game.store.touch();
+    return n;
+  };
 
   // Every plot as it will be once its work and queue entries are done: pos -> { typeId, level }.
   const plots = c => {
@@ -112,7 +134,9 @@ module.exports = (game, H) => {
   };
   const tick = (c, p, now) => {
     const a = c.buildAuto;
-    if (!a?.enabled || !a.rows?.length) return 0;
+    if (!a) return 0;
+    const finished = a.autoFinish ? finishShort(c, p, now) : 0;
+    if (!a.enabled || !a.rows?.length) return finished;
     let done = 0;
     while (done < 30){
       if (logic.busy(c, p) && (!Q.enabled() || own(c) >= limitOf(c, p, a) || Q.fullError(c, p))) break;
@@ -125,9 +149,10 @@ module.exports = (game, H) => {
       }
       if (!moved) break;
       done++;
+      if (a.autoFinish) finishShort(c, p, now);
     }
     if (done) game.store.touch();
-    return done;
+    return finished + done;
   };
   game.buildAuto = { tick };
 
@@ -146,7 +171,7 @@ module.exports = (game, H) => {
   const reply = (c, p) => {
     const a = cfg(c), at = plots(c), full = logic.busy(c, p) && (!Q.enabled() || own(c) >= limitOf(c, p, a) || !!Q.fullError(c, p));
     return {
-      enabled: !!a.enabled, queueLimit: limitOf(c, p, a), queueMax: Q.limit(p), queueOn: Q.enabled(), queued: Q.list(c).length, queuedAuto: own(c),
+      enabled: !!a.enabled, autoFinish: !!a.autoFinish, freeSeconds: freeMs() / 1000, queueLimit: limitOf(c, p, a), queueMax: Q.limit(p), queueOn: Q.enabled(), queued: Q.list(c).length, queuedAuto: own(c),
       rows: a.rows.map(r => ({ ...r, ...rowStatus(c, p, at, r, !!a.enabled, full) })),
       types: types().map(t => {
         const lv = Object.values(c.buildings).filter(b => b.typeId === t && b.level > 0).map(b => b.level);
@@ -174,15 +199,26 @@ module.exports = (game, H) => {
     if (d.rows != null && (!Array.isArray(d.rows) || d.rows.length > ROWS)) return game.fail(conn, cmd, -1, `Up to ${ROWS} buildings.`);
     const p = conn.player, rows = d.rows != null ? cleanRows(d.rows) : null;
     const limit = d.queueLimit != null ? Math.max(0, Math.min(Q.limit(p), Math.floor(Number(d.queueLimit)) || 0)) : null;
-    const cities = d.applyAll ? game.castlesOf(p) : [c];
+    const cities = game.saveCities(p, c, d);
+    const fin = d.autoFinish != null ? !!d.autoFinish : !!cfg(c).autoFinish;
     for (const x of cities){
       const a = cfg(x);
       if (rows){ a.rows = rows.map(r => ({ ...r })); a.rr = 0; }
       if (limit != null) a.queueLimit = limit;
+      a.autoFinish = fin;
     }
     game.store.touch();
-    for (const x of cities) if (x.buildAuto.enabled) tick(x, p, game.now());
+    for (const x of cities) if (x.buildAuto.enabled || x.buildAuto.autoFinish) tick(x, p, game.now());
     game.reply(conn, cmd, { applied: cities.length, ...reply(c, p) });
+  };
+  // The option on its own, as it's ticked (the rows wait for Save Goals).
+  H['buildauto.setOptions'] = (conn, d, cmd) => {
+    const c = game.castleOr(conn, cmd, d.castleId); if (!c) return;
+    const a = cfg(c);
+    if (d.autoFinish != null) a.autoFinish = !!d.autoFinish;
+    game.store.touch();
+    if (a.autoFinish) finishShort(c, conn.player, game.now());
+    game.reply(conn, cmd, reply(c, conn.player));
   };
   H['buildauto.setEnabled'] = (conn, d, cmd) => {
     const c = game.castleOr(conn, cmd, d.castleId); if (!c) return;
