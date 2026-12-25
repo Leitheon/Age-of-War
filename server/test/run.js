@@ -7279,6 +7279,32 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       const worn = ask('city.setCastleSkin', { skin: 'halloween', historic: false }), hollow = ask('city.setCastleSkin', { skin: 'hollow', historic: true });
       ok(locked.ok < 0 && unlock.ok === 1 && unlock.castleSkins === 'halloween' && worn.ok === 1 && worn.castleSkin === 'halloween' && hollow.ok < 0 && !pa.items['player.castle.skin.halloween'],
         'a castle skin is unlocked by its item, then worn');
+      // 1.26.4 (Fox, Dec 25 2026: "when the castle buff is applied the city does not take on the appearance of a larger
+      // christmas castle"): while the Christmas Castle's buff runs, the lord's cities show on everyone's map as the
+      // Christmas castle (when art/tiles/castleChristmas.png is there), and his town view's Walls as wallChristmas.webp.
+      {
+        const seenX = [], wconn = { id: 'xmas-watch', player: { id: 'xmas-watch' }, ip: 'test', closed: false, send: (cmd, data) => seenX.push({ cmd, data }), close(){} };
+        const artWas = G.artHas; G.artHas = rel => rel === 'tiles/castleChristmas.png'; G.online.set('xmas-watch', wconn);
+        const before = G.mapSkin(pa);
+        G.items.add(pa, 'player.haunted.castle', 1);
+        const usedX = ask('shop.useGoods', { itemId: 'player.haunted.castle' });
+        const pushedOn = seenX.find(r => r.cmd === 'server.CastleSkin' && r.data.ownerPlayerId === pa.id);
+        const { x: cx, y: cy } = world.xy(city.fieldId), delta = ask('common.mapDelta', { x1: cx - 1, y1: cy - 1, x2: cx + 1, y2: cy + 1 });
+        const onMap = (delta?.castles || []).find(b => b.fieldId === city.fieldId);
+        G.artHas = () => false; const noArt = G.mapSkin(pa); G.artHas = rel => rel === 'tiles/castleChristmas.png';
+        seenX.length = 0; G.holidayTick(G.now()); const stillOn = seenX.length;
+        pa.buffs.HauntedCastleBuf = G.now() - 1; G.holidayTick(G.now());
+        const pushedOff = seenX.find(r => r.cmd === 'server.CastleSkin' && r.data.ownerPlayerId === pa.id);
+        seenX.length = 0; G.holidayTick(G.now()); const onceOnly = seenX.length;
+        G.online.delete('xmas-watch'); G.artHas = artWas; delete pa.buffs.HauntedCastleBuf;
+        const pubX = path.join(__dirname, '..', 'public'), jsX = fs.readFileSync(path.join(pubX, 'assets', fs.readFileSync(path.join(pubX, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
+        const manX = JSON.parse(fs.readFileSync(path.join(pubX, 'asset-manifest.json'), 'utf8'));
+        ok(before === 'halloween' && usedX?.ok === 1 && pushedOn?.data.castleSkin === 'christmas' && onMap?.castleSkin === 'christmas' && noArt === 'halloween'
+          && stillOn === 0 && pushedOff?.data.castleSkin === 'halloween' && onceOnly === 0
+          && jsX.includes('castleChristmas:{x:-14,y:-40,w:148,h:124}') && jsX.includes('g.castleSkin==="christmas"&&b>=4&&(y="castleChristmas")') && jsX.includes('christmas:"castleChristmas"')
+          && jsX.includes('aowXmasWall="/flash/ui/town/wallChristmas.webp"') && jsX.includes('a=aowXmasOn(aowPB,n)?2:') && jsX.includes('onError:k.xmas?') && manX.tiles.includes('/tiles/castleChristmas.png'),
+          'the Christmas Castle\'s buff shows the lord\'s cities as the Christmas castle on everyone\'s map (over his skin, only with its picture in the art folder) until it runs out; the town view swaps its Walls');
+      }
       const gift = G.mail.system(pa, 'A gift', 'For you'); gift.attachment = { itemId: 'consume.2.a', qty: 2 };
       const had = pa.items['consume.2.a'] || 0, claim = ask('mail.claimAttachment', { mailId: gift.id }), twice = ask('mail.claimAttachment', { mailId: gift.id });
       const read = ask('mail.readMail', { mailId: gift.id });

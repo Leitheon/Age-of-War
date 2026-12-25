@@ -84,6 +84,14 @@ function main(overrides = {}){
   // The sign-in page's background picture (art/login-map.jpg): where it is, or where it should go.
   const artDir = path.resolve(ROOT, cfg.artDir || 'art');
   game.loginMap = () => ({ file: findLoginMap(artDir, ROOT), dir: artDir });
+  // Whether a picture is in the art folder (a look the game shows only when its art is there, such as the Christmas
+  // Castle's: handlers/webmisc.js). Looked at again after a minute, so a file put there shows without a restart.
+  const artSeen = new Map();
+  game.artHas = rel => {
+    const now = Date.now(), seen = artSeen.get(rel);
+    if (seen && now - seen.at < 60000) return seen.ok;
+    const ok = fs.existsSync(path.join(artDir, rel)); artSeen.set(rel, { ok, at: now }); return ok;
+  };
   { const m = game.loginMap(); if (m.file) log.info(`Sign-in page background: ${m.file}`); else log.warn(`The sign-in page has no background picture: put login-map.jpg in ${m.dir} (it shows the drawn map until then)`); }
 
   // The Flash client's game and policy ports: off unless "flashClient": true (players use the web client).

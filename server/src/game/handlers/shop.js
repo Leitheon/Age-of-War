@@ -21,6 +21,8 @@ module.exports = (game, H) => {
     const p = conn.player;
     if (out.items.size) game.pushItems(p, [...out.items]);
     if (out.buffs) game.pushBuffs(p, had);
+    // (a Christmas or Haunted Castle just started: everyone's map shows his cities as the Christmas castle)
+    if (out.buffs && !had.has('HauntedCastleBuf') && !had.has('HauntedCastleAdvBuf') && game.items.castleThemeActive(p)) game.pushMapSkin?.(p);
     if (out.coins || out.player) game.pushPlayerInfo(p);
     if (out.troops) game.pushTroops(c);
     for (const h of out.heroes) game.pushHero(c, h, 0);

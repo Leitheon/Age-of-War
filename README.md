@@ -649,6 +649,13 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **The Christmas Castle's look** (1.26.4, Dec 25 2026). Fox: "when the castle buff is applied the city does not take
+  on the appearance of a larger christmas castle". While a lord has the Christmas (or Haunted) Castle's buff, his town
+  view's Walls are retail's Christmas Walls (animation 266 in the art server's fla/aniInfo.txt: dynamic/Walllvl5.swf,
+  wall5Ani; the picture `art/flash/ui/town/wallChristmas.webp`, drawn where retail draws it), and everyone's map shows
+  his ordinary cities as the Christmas castle (`art/tiles/castleChristmas.png`; retail's 265, MapExtra.swf's
+  halloCastle), over the skin he chose, until the buff runs out. Each only when its picture is in the art folder (the
+  server looks again every minute); without it, the ordinary look. Client: `patch-christmas-castle.py`.
 - **Scouting a lord: defenses and hero with the troops, population and loyalty with the resources** (1.26.3, Dec 25
   2026). Fox: "Defenses are part of troops, hero is part of troops, population and loyalty are part of resources." A
   lord's level 1 report (and up) shows his population and loyalty with the resources; level 4 shows his defenses and

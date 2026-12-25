@@ -899,6 +899,7 @@ class Game {
     this.market.tick(now);
     this.webTick?.(now);   // Troop Goals and Coordinated Attacks (handlers/webauto.js)
     try { this.raffle?.tick(now); } catch (e){ this.log.error(`raffle: ${e.stack || e.message}`); }   // (its reminders and draw: raffle.js)
+    try { this.holidayTick?.(now); } catch (e){ this.log.error(`Christmas Castle look: ${e.stack || e.message}`); }   // (its buff running out: handlers/webmisc.js)
     try { this.hh.dailyMove(now); } catch (e){ this.log.error(`historic heroes' daily move: ${e.stack || e.message}`); }
     // (raised barbarian cities due to turn back into their lords' flats: rules.buildNpc.revertDays)
     if (now - (this.lastRaisedScan || 0) > 30000){ this.lastRaisedScan = now; try { this.armies.revertRaised(now); } catch (e){ this.log.error(`raised barbarian cities: ${e.stack || e.message}`); } }
