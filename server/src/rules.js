@@ -651,9 +651,10 @@ const DEFAULTS = {
     // Counts."), here the detail levels 0-3. Equal or higher Informatics (his as it counts in the city he sent them
     // from, the other lord's as it counts in the scouted city) gets level 4, each level below one less, and at least
     // level 1 (Fox: "If both players are equal level informatics, the victor should get a full report, otherwise they
-    // would get information appropriate to the level difference"). Gold counts with the resources, the resource
-    // fields with the buildings. Defenses, the hero, population and loyalty aren't in any of the four.
-    lordReveal: { resources: 0, gold: 0, buildings: 1, fields: 1, techs: 2, troops: 3 },
+    // would get information appropriate to the level difference"). Gold, population and loyalty count with the
+    // resources, the resource fields with the buildings, the defenses and the hero with the troops (Fox: "Defenses are
+    // part of troops, hero is part of troops, population and loyalty are part of resources.").
+    lordReveal: { resources: 0, gold: 0, survey: 0, buildings: 1, fields: 1, techs: 2, troops: 3, forts: 3, hero: 3 },
     // Extra detail for sending more Scouts to an NPC or Historic City: [at least this many Scouts, extra
     // levels], the highest that fits. Off: one Scout at Informatics 10 saw as much as 100.
     scoutTiers: [],

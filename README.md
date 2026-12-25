@@ -649,6 +649,10 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Scouting a lord: defenses and hero with the troops, population and loyalty with the resources** (1.26.3, Dec 25
+  2026). Fox: "Defenses are part of troops, hero is part of troops, population and loyalty are part of resources." A
+  lord's level 1 report (and up) shows his population and loyalty with the resources; level 4 shows his defenses and
+  defending hero with the troops. The Battle Calculator loads a lord's defenses from a level 4 report again.
 - **Scouting a lord: retail's four reports** (1.26.2, Dec 25 2026). Fox: "what the winner sees should match retail.
   There are only 4 levels of report. Level 1 is Resources only. Level 2 is Resources and Building levels. Level 3 is
   Resources, Building Levels, and Technologies. Level 4 is Resources, Building Levels, Technologies, and Troop Counts."
