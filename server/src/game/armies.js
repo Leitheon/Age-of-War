@@ -500,12 +500,12 @@ class ArmyLogic {
   }
 
   // ---------- scouting ----------
-  // How much a lord sees at another lord's city (rules.scouting.lordReveal): everything when his Informatics (as it
-  // counts in city c, the one the Scouts came from) is at least the other lord's (as it counts in his city dc), one
-  // step less for each level below.
+  // How much a lord sees at another lord's city (rules.scouting.lordReveal): the full report when his Informatics (as
+  // it counts in city c, the one the Scouts came from) is at least the other lord's (as it counts in his city dc), one
+  // level less for each level below, and at least the lowest (the resources).
   lordDetail(p, c, dp, dc){
     const L = this.g.logic, top = Math.max(0, ...Object.values(this.lordReveal()));
-    return top + Math.min(0, L.techLevel(p, TECH.INFORMATICS, c) - L.techLevel(dp, TECH.INFORMATICS, dc));
+    return Math.max(0, top + Math.min(0, L.techLevel(p, TECH.INFORMATICS, c) - L.techLevel(dp, TECH.INFORMATICS, dc)));
   }
   lordReveal(){ const s = this.g.rules.scouting || {}; return s.lordReveal || s.cityReveal || s.reveal || {}; }
   // The Informatics a lord's level counts as against NPC cities, Historic Cities and valleys

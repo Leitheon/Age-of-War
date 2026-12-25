@@ -645,12 +645,15 @@ const DEFAULTS = {
     // anything. Informatics 8 and 9 are UNVERIFIED (as themselves). The two accounts are on different live
     // servers (battlena63 at 7 and 6, battlecc2 at 10), so a server setting is the other explanation.
     informaticsAs: { 10: 99 },
-    // A lord's city (Fox, Dec 25 2026: "If both players are equal level informatics, the victor should get a full report,
-    // otherwise they would get information appropriate to the level difference, same as with NPC cities and valleys"):
-    // the winner of the Scouts' fight sees everything when his Informatics (as it counts in the city he sent them
-    // from) is at least the other lord's (as it counts in the scouted city), and one step less for each level below,
-    // in this order (an NPC city's, with the hero and the lord's technologies on top). The steps are mine.
-    lordReveal: { resources: 0, buildings: 1, gold: 2, survey: 2, fields: 3, forts: 4, troops: 5, hero: 6, techs: 7 },
+    // A lord's city: the winner of the Scouts' fight gets one of retail's four reports (Fox, Dec 25 2026: "There are
+    // only 4 levels of report. Level 1 is Resources only. Level 2 is Resources and Building levels. Level 3 is
+    // Resources, Building Levels, and Technologies. Level 4 is Resources, Building Levels, Technologies, and Troop
+    // Counts."), here the detail levels 0-3. Equal or higher Informatics (his as it counts in the city he sent them
+    // from, the other lord's as it counts in the scouted city) gets level 4, each level below one less, and at least
+    // level 1 (Fox: "If both players are equal level informatics, the victor should get a full report, otherwise they
+    // would get information appropriate to the level difference"). Gold counts with the resources, the resource
+    // fields with the buildings. Defenses, the hero, population and loyalty aren't in any of the four.
+    lordReveal: { resources: 0, gold: 0, buildings: 1, fields: 1, techs: 2, troops: 3 },
     // Extra detail for sending more Scouts to an NPC or Historic City: [at least this many Scouts, extra
     // levels], the highest that fits. Off: one Scout at Informatics 10 saw as much as 100.
     scoutTiers: [],

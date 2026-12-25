@@ -649,6 +649,14 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Scouting a lord: retail's four reports** (1.26.2, Dec 25 2026). Fox: "what the winner sees should match retail.
+  There are only 4 levels of report. Level 1 is Resources only. Level 2 is Resources and Building levels. Level 3 is
+  Resources, Building Levels, and Technologies. Level 4 is Resources, Building Levels, Technologies, and Troop Counts."
+  The winner of the Scouts' fight at a lord's city gets level 4 when his Informatics is at least the other lord's
+  (as each counts in his city: its Academy), level 3 one below, level 2 two below and level 1 three or more below
+  (rules.scouting.lordReveal; 1.26.1's seven steps are gone). Gold counts with the resources. A lord's report no
+  longer shows defenses, the hero, population or loyalty, so the Battle Calculator asks for his defenses to be typed
+  in when it loads one. NPC cities and valleys are unchanged.
 - **Wage War without Declaration starts the war at once; the War Declaration tab as on retail** (1.26.1, Dec 25 2026).
   Fox: "Using wage war without declaration should make you either pick a target with coordinates, or you can use it by
   clicking on the target city first and selecting stratagem. Using it should instantly put you at war with the person.

@@ -3065,23 +3065,21 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         rc.troops.scouter = 0; reports.length = 0;
         const a2 = { troops: { scouter: 10 }, target: rc.fieldId }; A.scout(a2, me, city, null, rt, rep, Date.now());
         const got = reports.find(x => x.pl === me).r.content;
-        // 1.26.1 (Fox, Dec 25 2026: "If both players are equal level informatics, the victor should get a full report,
-        // otherwise they would get information appropriate to the level difference, same as with NPC cities and
-        // valleys"): rules.scouting.lordReveal, everything at equal or higher Informatics, a step less a level below.
+        // 1.26.2 (Fox, Dec 25 2026: "There are only 4 levels of report. Level 1 is Resources only. Level 2 is Resources
+        // and Building levels. Level 3 is Resources, Building Levels, and Technologies. Level 4 is Resources, Building
+        // Levels, Technologies, and Troop Counts."): equal or higher Informatics level 4, a level less each level below.
         rival.techs = { ...(rival.techs || {}), 7: 10 }; rc.troops.militia = 300;
         const lv = inf => { me.techs[7] = inf; reports.length = 0; A.scout({ troops: { scouter: 10 }, target: rc.fieldId }, me, city, null, rt, rep, Date.now()); return reports.find(x => x.pl === me).r.content; };
-        const eq = lv(10), m1 = lv(9), m3 = lv(7), m8 = lv(5), m10 = lv(3);
+        const eq = lv(10), m1 = lv(9), m2 = lv(8), m3 = lv(7), m7 = lv(3);
         delete rival.techs[7]; delete rc.troops.militia;
         me.techs = saved;
-        ok(/<techs><techType type="7" level="10"/.test(eq) && /troopStrType typeId="\d+" count="300"/.test(eq) && /<buildings>/.test(eq) && /population="/.test(eq)
-          && !/<techs>/.test(m1) && /count="300"/.test(m1) && /<fortifications[\/>]/.test(m1)
-          && !/troopStrType/.test(m3) && /<fortifications[\/>]/.test(m3) && /population="/.test(m3)
-          && !/<fortifications/.test(m8) && /population="/.test(m8) && /<buildings>/.test(m8)
-          && /<resource /.test(m10) && !/<buildings>/.test(m10) && !/population="/.test(m10),
-          'scouting a lord with Informatics equal to his sees everything (his technologies too); each level below a step less: 1 below no technologies, 3 below no troops, 5 below no defenses, 7 below only the resources');
+        const hasR = (x, ...k) => k.every(t => ({ res: /<resource /, gold: /gold="/, bld: /<buildingType /, tech: /<techType /, troops: /troopStrType/, forts: /<fortifications/, pop: /population="/ })[t].test(x));
+        const onlyR = (x, ...k) => hasR(x, ...k) && ['res', 'gold', 'bld', 'tech', 'troops', 'forts', 'pop'].filter(t => !k.includes(t)).every(t => !hasR(x, t));
+        ok(onlyR(eq, 'res', 'gold', 'bld', 'tech', 'troops') && /count="300"/.test(eq) && onlyR(m1, 'res', 'gold', 'bld', 'tech') && onlyR(m2, 'res', 'gold', 'bld') && onlyR(m3, 'res', 'gold') && onlyR(m7, 'res', 'gold'),
+          'scouting a lord gets one of retail\'s four reports: equal Informatics level 4 (resources, buildings, technologies, troops), 1 below level 3, 2 below level 2, 3 or more below level 1 (resources); never defenses or population');
         ok(a1.troops.scouter === 0 && rc.troops.scouter === 0 && /isFound="true" isSuccess="false"/.test(lost) && !/scoutInfo/.test(lost) && /isAttack="false" isSuccess="false"/.test(warned)
-          && a2.troops.scouter === 10 && /isSuccess="true"/.test(got) && /<buildings>/.test(got) && /<resource /.test(got) && /population="/.test(got),
-          'scouting a lord: outnumbered Scouts die and bring nothing back; unopposed, Informatics 10 against 0 sees the whole city');
+          && a2.troops.scouter === 10 && /isSuccess="true"/.test(got) && /<buildings>/.test(got) && /<resource /.test(got) && /<scoutInfo[^>]*>[\s\S]*<troops[\s>\/]/.test(got) && !/population="/.test(got),
+          'scouting a lord: outnumbered Scouts die and bring nothing back; unopposed, Informatics 10 against 0 gets the full report (resources, buildings, troops)');
       }
     }
 
@@ -7213,13 +7211,13 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         const dh = { id: G.store.id(), name: 'Calcdef', level: 40, exp: 0, base: { pol: 10, atk: 50, int: 70 }, added: { pol: 0, atk: 0, int: 10 }, points: 0, status: 0, loyalty: 100, leadership: 50 };
         G.heroes.list(fc2).push(dh);
         const sl = await scouted(fc2.fieldId), cl = sl.j.calc, tl = { archer: 30000, ballista: 5000, swordsmen: 20000 };
-        const calcL = calcOf(atk(tl, 15), { ...cl, ...cl.tech, heroAtt: G.heroes.effective(dh, 'atk'), heroInt: G.heroes.effective(dh, 'int'), heroLdr: G.heroes.leadership(dh), heroLevel: dh.level });
+        const calcL = calcOf(atk(tl, 15), { ...cl, ...cl.tech, forts: { ...fc2.forts }, heroAtt: G.heroes.effective(dh, 'atk'), heroInt: G.heroes.effective(dh, 'int'), heroLdr: G.heroes.leadership(dh), heroLevel: dh.level });
         go(5, tl, fc2.fieldId, hero.id); const lordSame = same(calcL, last);
         G.combat.fight = fightWas; G.rules.war.required = warWas;
         const pre = JSON.parse((await get('/calc-presets.json')).body).presets, hc14 = pre.filter(x => /^HC14 /.test(x.name)), n4 = pre.find(x => x.name === 'NPC 4');
         const pub = path.join(__dirname, '..', 'public'), js = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
         ok(/\/report\?id=[0-9a-f]{24}$/.test(s8.link) && c8.vs === 'npc' && c8.walls === 8 && c8.tech.engineering === 8 && c8.heroAtt === G.rules.npcHero[8] && c8.troops.militia > 0
-          && cl.vs === 'lord' && cl.walls === 9 && cl.tech.engineering === 8 && cl.tech.archery === 7 && /defending hero/.test(cl.note) && npcSame && lordSame
+          && cl.vs === 'lord' && cl.walls === 9 && cl.tech.engineering === 8 && cl.tech.archery === 7 && /defending hero/.test(cl.note) && /its defenses/.test(cl.note) && !Object.keys(cl.forts).length && npcSame && lordSame
           && calc8.fortLostTroop && Object.keys(calc8.fortLostTroop).every(k => /^1[4-8]$/.test(k))
           && pre.length === 38 && hc14.length === 12 && hc14.every(x => x.def.walls === 10 && x.def.tech.engineering === 10 && x.def.heroAtt === 735) && n4.def.heroAtt === 33 && n4.def.tech.medicine === 0
           && js.includes('fetch("/report.json?id="+encodeURIComponent($))') && js.includes('fetch("/calc-presets.json")') && js.includes('n.match(/[?&]id=([0-9a-fA-F]{24})\\b/)') && js.includes('["engineering","Engineering"]') && js.includes('label:"hero level"'),
