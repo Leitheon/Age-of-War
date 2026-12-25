@@ -139,6 +139,13 @@ class ArmyLogic {
       const tt = world.tileAt(g.store, target), sc = tt.type === world.T.CASTLE ? this.db.castles[tt.castleId] : null, sq = sc && this.db.players[sc.playerId];
       if (sq && sq.id !== p.id && g.war.beginner(sq, now)) return [-13, `${sq.name} is under Beginner's Protection and can't be scouted.`];
       if (sq && sq.id !== p.id && g.war.vacation(sq, now)) return [-13, `${sq.name} is on vacation and can't be scouted.`];
+      // Any other lord, war or not, but not one of your alliance or one yours set friendly (Fox, Dec 25 2026: "You
+      // should always be able to scout someone regardless of war status. Unless they are in your alliance, or an
+      // alliance that has been marked as at friendly."), his cities or his valleys.
+      const owner = sq || (tt.ownerCastle ? this.db.players[this.db.castles[tt.ownerCastle]?.playerId] : null);
+      const rel = owner && owner.id !== p.id ? g.alliances?.relation(p, owner) : null;
+      if (rel === 0) return [-13, `${owner.name} is in your alliance: you can't scout him.`];
+      if (rel === 1) return [-13, `${owner.name}'s alliance is friendly to yours: you can't scout him.`];
     }
     let hero = null;
     const heroId = Number(bean.heroId);
@@ -493,9 +500,14 @@ class ArmyLogic {
   }
 
   // ---------- scouting ----------
-  // How much a lord sees (rules.scouting): his Informatics minus the target's level (a lord's Informatics, a
-  // valley's level, an NPC city's level, a Historic City's 12-18).
-  scoutDetail(p, target, c = null){ return this.g.logic.techLevel(p, TECH.INFORMATICS, c) - (target || 0); }
+  // How much a lord sees at another lord's city (rules.scouting.lordReveal): everything when his Informatics (as it
+  // counts in city c, the one the Scouts came from) is at least the other lord's (as it counts in his city dc), one
+  // step less for each level below.
+  lordDetail(p, c, dp, dc){
+    const L = this.g.logic, top = Math.max(0, ...Object.values(this.lordReveal()));
+    return top + Math.min(0, L.techLevel(p, TECH.INFORMATICS, c) - L.techLevel(dp, TECH.INFORMATICS, dc));
+  }
+  lordReveal(){ const s = this.g.rules.scouting || {}; return s.lordReveal || s.cityReveal || s.reveal || {}; }
   // The Informatics a lord's level counts as against NPC cities, Historic Cities and valleys
   // (rules.scouting.informaticsAs).
   wildInformatics(p, c = null){
@@ -515,7 +527,7 @@ class ArmyLogic {
     return n;
   }
   // What the scouts bring back at detail level d. place: { troops, forts, res, survey, hero, buildings, techs }.
-  // reveal: the level each part shows at (rules.scouting.reveal, or cityReveal for NPC and Historic Cities). gold
+  // reveal: the level each part shows at (rules.scouting.reveal; cityReveal for NPC and Historic Cities, lordReveal for lords). gold
   // comes with the resources and the resource fields (buildings 4-7) with the other buildings unless reveal
   // lists them. Without `exact` (too few Scouts) amounts stay words however high d is. null: nothing seen.
   scoutView(d, place, exact = true, reveal = this.g.rules.scouting?.reveal || {}){
@@ -560,8 +572,8 @@ class ArmyLogic {
         outcome = { isAttack: true, isFound: true, isSuccess: false };
       }
       const won = outcome.isSuccess;
-      view = won ? this.scoutView(this.scoutDetail(p, g.logic.techLevel(dp, TECH.INFORMATICS, dc), c), this.cityPlace(dc, dp, now),
-        this.scoutsEnough(a.troops.scouter || 0, g.logic.townHall(dc))) : null;
+      view = won ? this.scoutView(this.lordDetail(p, c, dp, dc), this.cityPlace(dc, dp, now),
+        this.scoutsEnough(a.troops.scouter || 0, g.logic.townHall(dc)), this.lordReveal()) : null;
       report(dp, { type: REPORT_TYPE.SCOUT, attack: false, title: won ? `${p.name} scouted ${dc.name}` : `You drove off ${p.name}'s Scouts at ${dc.name}`,
         content: theirs ? scoutXml(null, { isAttack: false, isSuccess: won }) : '' });
     } else {

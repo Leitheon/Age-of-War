@@ -13,7 +13,10 @@
 //     either ("Cannot perform this operation while you are under beginner's protection.").
 //   - "Cannot attack players in Truce or Vacation status": a Truce Agreement shields a lord's ordinary cities, and
 //     (Fox, live) no war can be declared on him meanwhile. Declaring costs nothing and has no limit or cool down.
-//   - Scouting a lord needs no war, but a lord under Beginner's Protection can't be scouted (Fox, live).
+//   - Scouting a lord needs no war, but a lord under Beginner's Protection can't be scouted (Fox, live); nor one in
+//     your own alliance or one yours set friendly (Fox, Dec 25 2026: "You should always be able to scout someone
+//     regardless of war status. Unless they are in your alliance, or an alliance that has been marked as at
+//     friendly."; armies.js).
 // Both lords get the declaration report, the war bar under the city view ("War Declaration", then
 // "Wartime"), and the map flags (purple in preparation, red at war).
 const STATUS = { FROZEN: 0, PREPARATIONS: 1, WAR: 2, PEACE: 3 };
@@ -53,7 +56,8 @@ class War {
   left(ms){ const m = Math.max(1, Math.ceil(ms / MIN)), h = Math.floor(m / 60); return h ? `${h}h ${m % 60}m` : `${m}m`; }
 
   // Why lord p can't declare war on lord q, or null.
-  cantDeclare(p, q, now = this.g.now()){
+  // (preparing: Wage War without Declaration, which starts a war already being prepared)
+  cantDeclare(p, q, now = this.g.now(), { preparing = false } = {}){
     if (this.rules.enabled === false) return [-1, "Wars aren't turned on on this server."];
     if (!q) return [-1, 'There is no such lord.'];
     if (q.id === p.id) return [-1, 'You cannot declare war on yourself.'];
@@ -64,7 +68,7 @@ class War {
     if (this.truce(q, now)) return [-1, `${q.name} is under a Truce Agreement. War can't be declared on a lord in Truce.`];
     if (this.vacation(q, now)) return [-1, `${q.name} is on vacation. Cannot attack players in Truce or Vacation status.`];
     const rec = this.between(p, q), st = this.phase(rec, now);
-    if (st === STATUS.PREPARATIONS) return [-1, `You have already declared war on ${q.name}: war begins in ${this.left(rec.declaredAt + this.prepMs() - now)}.`];
+    if (st === STATUS.PREPARATIONS && !preparing) return [-1, `You have already declared war on ${q.name}: war begins in ${this.left(rec.declaredAt + this.prepMs() - now)}.`];
     if (st === STATUS.WAR) return [-1, `You are already at war with ${q.name}: war ends in ${this.left(rec.declaredAt + this.prepMs() + this.warMs() - now)}.`];
     return null;
   }
@@ -88,6 +92,21 @@ class War {
     return { war: rec };
   }
 
+  // Wage War without Declaration (stratagems.js): p and q at war at once, for the usual 48 hours; a war being prepared
+  // between them begins now. Both lords' war bars and map flags change (push); the stratagem's reports say so.
+  wage(p, q, now = this.g.now()){
+    let rec = this.between(p, q);
+    if (!rec || this.phase(rec, now) !== STATUS.PREPARATIONS){
+      if (rec) delete this.list()[rec.id];
+      const id = this.g.store.id();
+      rec = this.list()[id] = { id, from: p.id, to: q.id, declaredAt: 0, seen: STATUS.WAR };
+    }
+    rec.declaredAt = now - this.prepMs(); rec.seen = STATUS.WAR;
+    this.g.store.touch();
+    this.push(rec, STATUS.WAR);
+    this.g.log.info(`${p.name} waged war on ${q.name} without declaration`);
+    return rec;
+  }
   // PlayerDeclaredWarBean for each of p's wars: the bar's phase and its start and end.
   beans(p, now = this.g.now()){
     const out = [];

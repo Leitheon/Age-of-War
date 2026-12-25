@@ -40,7 +40,7 @@ module.exports = (game, H) => {
       const helps = mine || (!!me && game.alliances.same(me, p)), backs = helps || (!!me && game.colonies.canReinforce(me, c));
       return base(t, { castleId: c.id, description: (c.powerLevel ?? 4) < 4 ? world.historicAt(t.id)?.intro || '' : '', name: c.name, userName: p.name, flag: p.flag, prestige: p.prestige || 0, relation: mine ? 1 : game.alliances.relation(me, p), ownerPlayerId: p.id,
         allianceName: game.alliances.of(p)?.name || null, honor: p.honor || 0, state: game.war.cityState(p, me),
-        powerLevel: c.powerLevel ?? 4, castleIcon: c.icon || 0, playerLogoUrl: p.faceUrl || '', canScout: !mine, canLoot: !mine,
+        powerLevel: c.powerLevel ?? 4, castleIcon: c.icon || 0, playerLogoUrl: p.faceUrl || '', canScout: !mine && !(me && [0, 1].includes(game.alliances.relation(me, p))), canLoot: !mine,   // (not your alliance or a friendly one's: armies.js)
         canOccupy: !mine && !!me && !game.war.cantAttack(me, c), canSend: backs, canTrans: helps, canPolicy: !mine && !!me,
         ...game.colonies.mapFields(c, me), ...game.war.mapFields(me, p), furlough: game.war.vacation(p) });
     }
@@ -49,7 +49,7 @@ module.exports = (game, H) => {
       if (c && p){
         const mine = me && p.id === me.id;
         return base(t, { castleId: c.id, description: (c.powerLevel ?? 4) < 4 ? world.historicAt(t.id)?.intro || '' : '', name: c.name, userName: p.name, flag: p.flag, prestige: p.prestige || 0, relation: mine ? 1 : 6, ownerPlayerId: p.id,
-          canScout: !mine, canLoot: false, canOccupy: !mine && (game.rules.war?.valleys === false || !!me && !game.war.cantAttack(me, c)) });
+          canScout: !mine && !(me && [0, 1].includes(game.alliances.relation(me, p))), canLoot: false, canOccupy: !mine && (game.rules.war?.valleys === false || !!me && !game.war.cantAttack(me, c)) });
       }
     }
     return base(t, { canLoot: false, canOccupy: t.type !== world.T.FLAT || !!game.rules.flatsConquerable });

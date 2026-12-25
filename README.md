@@ -649,6 +649,28 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Wage War without Declaration starts the war at once; the War Declaration tab as on retail** (1.26.1, Dec 25 2026).
+  Fox: "Using wage war without declaration should make you either pick a target with coordinates, or you can use it by
+  clicking on the target city first and selecting stratagem. Using it should instantly put you at war with the person.
+  Wars between players last for 48 hours and should show on the war declaration tab." Used on a lord (from his city's
+  Stratagem button, or now from My Items with the target city's X and Y, as the other stratagems on another lord's
+  city), it puts you at war with him at once for 48 hours (a war being prepared between you begins then); before, it
+  only made a war you declared within 15 minutes skip the preparation. The side panel's tab is "War Declaration", its
+  bars purple while a war is declared and red in wartime, as his retail screenshots.
+- **Scouting needs no war, but not your own or a friendly alliance** (1.26.1, Dec 25 2026). Fox: "You should always be
+  able to scout someone regardless of war status. Unless they are in your alliance, or an alliance that has been
+  marked as at friendly." Scouts can't be sent at a lord of your alliance or one yours set friendly (his cities or
+  valleys), and the city window hides Scout there; anyone else can be scouted, war or not (Beginner's Protection and
+  vacation as before).
+- **Scouting a lord: equal Informatics sees everything** (1.26.1, Dec 25 2026). Fox: "Scouting an enemy player should
+  result in a scout battle, with the victor getting a report depending on the difference in informatics level. If both
+  players are equal level informatics, the victor should get a full report, otherwise they would get information
+  appropriate to the level difference, same as with NPC cities and valleys." Scouts still fight the city's Scouts
+  (with none at home, or the gates closed, the scout wins outright). The winner now sees everything when his
+  Informatics (as it counts in the city he sent them from: its Academy) is at least the other lord's; before, equal
+  Informatics saw nothing. Each level below takes one thing away, in an NPC city's order: 1 below no technologies, 2
+  below no hero, 3 below no troops, 4 below no defenses, 5 below no resource fields, 6 below no population, loyalty
+  or gold, 7 or more below only the resources (rules.scouting.lordReveal).
 - **Attacking another lord takes a war** (1.26.0, Dec 25 2026). Fox: "Players should not be able to attack each other
   unless they are at war. War delcarations should take 30 minutes unless the wage war without declaration stratagem is
   used. Players in the same alliance should not be able to attack each other. Players in alliances that are allied

@@ -645,6 +645,12 @@ const DEFAULTS = {
     // anything. Informatics 8 and 9 are UNVERIFIED (as themselves). The two accounts are on different live
     // servers (battlena63 at 7 and 6, battlecc2 at 10), so a server setting is the other explanation.
     informaticsAs: { 10: 99 },
+    // A lord's city (Fox, Dec 25 2026: "If both players are equal level informatics, the victor should get a full report,
+    // otherwise they would get information appropriate to the level difference, same as with NPC cities and valleys"):
+    // the winner of the Scouts' fight sees everything when his Informatics (as it counts in the city he sent them
+    // from) is at least the other lord's (as it counts in the scouted city), and one step less for each level below,
+    // in this order (an NPC city's, with the hero and the lord's technologies on top). The steps are mine.
+    lordReveal: { resources: 0, buildings: 1, gold: 2, survey: 2, fields: 3, forts: 4, troops: 5, hero: 6, techs: 7 },
     // Extra detail for sending more Scouts to an NPC or Historic City: [at least this many Scouts, extra
     // levels], the highest that fits. Off: one Scout at Informatics 10 saw as much as 100.
     scoutTiers: [],

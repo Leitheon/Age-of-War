@@ -129,3 +129,7 @@
 .aow-ms-name{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .aow-ms-row small{font-size:11px;font-style:italic;color:#c9d6e0}
 .aow-ms-btns{display:flex;gap:10px}
+/* aow: the War Declaration tab's bars, as on retail: purple while declared, red in wartime (1.26.1) */
+.aow-warfill{background-image:none}
+.aow-wardecl .aow-warfill{background:linear-gradient(180deg,#d2a6f5 0%,#9a5ad8 45%,#6c2fb0 100%);box-shadow:inset 0 1px 0 #ecd8ff80}
+.aow-wartime .aow-warfill{background:linear-gradient(180deg,#ff9a8c 0%,#df3b2c 45%,#9c1a12 100%);box-shadow:inset 0 1px 0 #ffd6cf80}

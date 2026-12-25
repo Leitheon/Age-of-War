@@ -3065,7 +3065,20 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         rc.troops.scouter = 0; reports.length = 0;
         const a2 = { troops: { scouter: 10 }, target: rc.fieldId }; A.scout(a2, me, city, null, rt, rep, Date.now());
         const got = reports.find(x => x.pl === me).r.content;
+        // 1.26.1 (Fox, Dec 25 2026: "If both players are equal level informatics, the victor should get a full report,
+        // otherwise they would get information appropriate to the level difference, same as with NPC cities and
+        // valleys"): rules.scouting.lordReveal, everything at equal or higher Informatics, a step less a level below.
+        rival.techs = { ...(rival.techs || {}), 7: 10 }; rc.troops.militia = 300;
+        const lv = inf => { me.techs[7] = inf; reports.length = 0; A.scout({ troops: { scouter: 10 }, target: rc.fieldId }, me, city, null, rt, rep, Date.now()); return reports.find(x => x.pl === me).r.content; };
+        const eq = lv(10), m1 = lv(9), m3 = lv(7), m8 = lv(5), m10 = lv(3);
+        delete rival.techs[7]; delete rc.troops.militia;
         me.techs = saved;
+        ok(/<techs><techType type="7" level="10"/.test(eq) && /troopStrType typeId="\d+" count="300"/.test(eq) && /<buildings>/.test(eq) && /population="/.test(eq)
+          && !/<techs>/.test(m1) && /count="300"/.test(m1) && /<fortifications[\/>]/.test(m1)
+          && !/troopStrType/.test(m3) && /<fortifications[\/>]/.test(m3) && /population="/.test(m3)
+          && !/<fortifications/.test(m8) && /population="/.test(m8) && /<buildings>/.test(m8)
+          && /<resource /.test(m10) && !/<buildings>/.test(m10) && !/population="/.test(m10),
+          'scouting a lord with Informatics equal to his sees everything (his technologies too); each level below a step less: 1 below no technologies, 3 below no troops, 5 below no defenses, 7 below only the resources');
         ok(a1.troops.scouter === 0 && rc.troops.scouter === 0 && /isFound="true" isSuccess="false"/.test(lost) && !/scoutInfo/.test(lost) && /isAttack="false" isSuccess="false"/.test(warned)
           && a2.troops.scouter === 10 && /isSuccess="true"/.test(got) && /<buildings>/.test(got) && /<resource /.test(got) && /population="/.test(got),
           'scouting a lord: outnumbered Scouts die and bring nothing back; unopposed, Informatics 10 against 0 sees the whole city');
@@ -4777,17 +4790,18 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       for (const id of ['yyhz', 'bxez', 'fslc', 'smmf', 'chdj', 'zsmj', 'lywh', 'mrj', 'tblj', 'wwjz']) me.items[`player.trick.${id}`] = 2;
       const rum = await use(vc.fieldId, 0, 'player.trick.yyhz'), rum2 = await use(vc.fieldId, 0, 'player.trick.yyhz');
       const wage = await use(vc.fieldId, 0, 'player.trick.bxez');
-      const notYet = G.war.status(me, vp), window = S.instant(me, vp);
-      const declared = G.war.declare(me, vp, Date.now());
+      // (1.26.1, Fox, Dec 25 2026: "Using it should instantly put you at war with the person. Wars between players last
+      // for 48 hours and should show on the war declaration tab.")
+      const atOnce = G.war.status(me, vp), barW = G.war.beans(me).find(b => b.playerName === 'Mark'), declared = G.war.declare(me, vp, Date.now());
       const burn = await use(vc.fieldId, 0, 'player.trick.fslc');
       const amb = await use(vc.fieldId, 0, 'player.trick.smmf'), house = await use(vc.fieldId, 0, 'player.trick.chdj');
       const vrep = G.reports.list(vp).filter(r => r.id > seq0);
       const wageText = vrep.find(r => /Wage War/.test(r.title))?.content || '';
       const warEnd = G.war.between(me, vp) && G.war.between(me, vp).declaredAt + G.war.prepMs() + G.war.warMs();
-      ok(rum.ok === 1 && vc.complaint >= 14 && rum2.ok < 0 && wage.ok === 1 && notYet === 3 && window && !Array.isArray(declared) && G.war.atWar(me, vp) && Math.abs(warEnd - Date.now() - 48 * 3600000) < 60000 && !G.war.cantAttack(me, vc) && !S.instant(me, vp)
+      ok(rum.ok === 1 && vc.complaint >= 14 && rum2.ok < 0 && wage.ok === 1 && atOnce === 2 && barW?.status === 2 && Math.abs(barW.endTime - Date.now() - 48 * 3600000) < 60000 && Array.isArray(declared) && G.war.atWar(me, vp) && Math.abs(warEnd - Date.now() - 48 * 3600000) < 60000 && !G.war.cantAttack(me, vc) && !S.instant(me, vp)
         && /^Player Tester has applied Wage War without Declaration to you\. You are at war with him now\.Wartime ends at \d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.You can apply Truce Agreement to counteract this stratagem\.$/.test(wageText)
         && burn.ok === 1 && vc.res.food <= 9000 && vc.res.food >= 5000 && amb.ok === 1 && S.ambushed(vc) && house.ok === 1 && S.warehouseShare(vc) === 0.5 && vrep.filter(r => /^Victim of/.test(r.title)).length >= 5 && vrep.filter(r => /^Victim of/.test(r.title)).every(r => r.type === 2),
-        'on another lord\'s city: Inundate with Rumors (+15 grievance, once a day), Wage War without Declaration (for 15 minutes a war declared on him starts at once and lasts 48 hours; live\'s report), Burn the Warehouses, Ambush from All Sides and Loot a Burning House work, and he gets a report in Others for each');
+        'on another lord\'s city: Inundate with Rumors (+15 grievance, once a day), Wage War without Declaration (at war with him at once, for 48 hours, on the War Declaration tab; live\'s report), Burn the Warehouses, Ambush from All Sides and Loot a Burning House work, and he gets a report in Others for each');
       // 1.19.4 (Fox, Dec 20 2026: "city grievance should be capped at 100, just like loyalty"): Inundate with Rumors on a
       // city at 95 grievance takes it to 100, not 110; a city over 100 from before comes down to 100 when it settles; the
       // client is never shown more than 100.
@@ -5112,21 +5126,50 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         const decl = W.declare(me, nq, t0), prep = W.cantAttack(me, nc, t0 + 29 * MIN), bean1 = G.mapBean({ player: me }, world.tileAt(srv.store, nc.fieldId));
         const atWar = W.cantAttack(me, nc, t0 + 31 * MIN), back = W.cantAttack(nq, city, t0 + 31 * MIN), over = W.cantAttack(me, nc, t0 + 31 * MIN + 48 * 60 * MIN);
         const valleyWar = W.cantAttack(me, nc, t0 + 31 * MIN) === null;
-        (me.instantWar ??= {})[wq.id] = Date.now() + 15 * MIN;
-        const beanW = G.mapBean({ player: me }, world.tileAt(srv.store, wc.fieldId)), declW = W.declare(me, wq), nowW = W.cantAttack(me, wc);
+        // Wage War without Declaration (1.26.1): at war at once; a war being prepared begins now.
+        me.items['player.trick.bxez'] = 2; if (me.trickCd) delete me.trickCd.bxez;
+        const usedW = G.stratagems.use(me, wc.fieldId, 0, 'player.trick.bxez'), nowW = W.cantAttack(me, wc), barW = W.beans(me).find(b => b.playerName === 'Wagewaro');
+        const pq = G.createPlayer({ name: 'Preparo' }), pc = G.castlesOf(pq)[0]; pq.createdAt = 0;
+        const declP = W.declare(me, pq), prepP = W.cantAttack(me, pc); delete me.trickCd.bxez;
+        const usedP = G.stratagems.use(me, pc.fieldId, 0, 'player.trick.bxez'), nowP = W.cantAttack(me, pc), recP = W.between(me, pq);
         [me.createdAt, nq.createdAt, wq.createdAt] = was;
-        for (const r of [decl.war, declW.war]) if (r) delete W.list()[r.id];
+        for (const r of [decl.war, W.between(me, wq), recP]) if (r) delete W.list()[r.id];
+        delete me.trickCd.bxez; me.items['player.trick.bxez'] = 0;
         ok(req && Array.isArray(before) && /not at war/.test(before[1]) && bean0.canOccupy === false && bean0.canDeclaredWar === true && bean0.warNeeded === true && bean0.warPrepMinutes === 30
           && valley === false && decl.war && Array.isArray(prep) && /War begins in 1m/.test(prep[1]) && bean1.declaredWarStatus === 1 && bean1.warBeginsAt === decl.war.declaredAt + 30 * MIN && bean1.canOccupy === false
           && atWar === null && back === null && Array.isArray(over) && valleyWar
-          && beanW.warInstant === true && declW.war && nowW === null,
-          'war.required (the default): another lord (no alliance between them) is attacked only at war: declared, it begins 30 minutes later and both can attack for 48 hours; Wage War without Declaration starts it at once; his valleys go by the same rules');
+          && !Array.isArray(usedW) && nowW === null && barW?.status === 2 && Math.abs(barW.endTime - barW.startTime - 48 * 60 * MIN) < 1000
+          && declP.war && Array.isArray(prepP) && !Array.isArray(usedP) && nowP === null && recP?.id === declP.war.id,
+          'war.required (the default): another lord (no alliance between them) is attacked only at war: declared, it begins 30 minutes later and both can attack for 48 hours; Wage War without Declaration puts them at war at once (a war being prepared too); his valleys go by the same rules');
+      }
+      { // Scouting (Fox, Dec 25 2026: "You should always be able to scout someone regardless of war status. Unless they
+        // are in your alliance, or an alliance that has been marked as at friendly."): no war needed; not your alliance,
+        // not a friendly one.
+        const sq = G.createPlayer({ name: 'Scoutme' }), sqc = G.castlesOf(sq)[0]; sq.createdAt = 0;
+        const born = me.createdAt; me.createdAt = 0; city.troops.scouter = (city.troops.scouter || 0) + 30;
+        const send = async to => { const before = new Set(Object.keys(db.armies)); const r = await c.call('army.newArmy', { castleId: city.id, newArmyBean: { missionType: 3, heroId: 0, targetPoint: to, troops: { scouter: 10 }, resource: {}, restTime: 0 } });
+          for (const id of Object.keys(db.armies)) if (!before.has(id)){ delete db.armies[id]; city.troops.scouter += 10; } return r; };
+        const bornAR = [ally.q.createdAt, rival.q.createdAt]; ally.q.createdAt = rival.q.createdAt = 0;
+        const neutral = await send(sqc.fieldId), mate = await send(ally.qc.fieldId), hostileS = await send(rival.qc.fieldId);
+        const wolves = AL.of(me), crowsId = AL.of(rival.q).id, wasRel = wolves.relations[crowsId]; wolves.relations[crowsId] = { ...wasRel, type: 1 };
+        const friendly = await send(rival.qc.fieldId), beanF = G.mapBean({ player: me }, world.tileAt(srv.store, rival.qc.fieldId));
+        wolves.relations[crowsId] = wasRel;
+        const beanN = G.mapBean({ player: me }, world.tileAt(srv.store, sqc.fieldId)), beanM = G.mapBean({ player: me }, world.tileAt(srv.store, ally.qc.fieldId));
+        me.createdAt = born; city.troops.scouter -= 30; [ally.q.createdAt, rival.q.createdAt] = bornAR;
+        ok(neutral.ok === 1 && !W.atWar(me, sq) && mate.ok < 0 && /in your alliance/.test(mate.errorMsg) && hostileS.ok === 1 && friendly.ok < 0 && /friendly/.test(friendly.errorMsg)
+          && beanN.canScout === true && beanM.canScout === false && beanF.canScout === false,
+          `any lord can be scouted without a war, but not one of your alliance or a friendly one (${mate.errorMsg} / ${friendly.errorMsg})`);
       }
       { // ...and the web client's city window declares war where Attack would go, and says when the war begins and ends.
         const pub = path.join(__dirname, '..', 'public'), html = fs.readFileSync(path.join(pub, 'index.html'), 'utf8'), js = fs.readFileSync(path.join(pub, 'assets', html.match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
         ok(js.includes('H("common.declaredWarAgainstPlayer",{playerId:N.ownerPlayerId})') && js.includes('aowCanW=E&&O&&!se&&!!N.canDeclaredWar&&!N.canOccupy')
           && js.includes('children:"Declare War"}),xe&&t.jsx("div",{className:"fi-btn danger",onClick:()=>Ee(uf),children:"Attack"})') && js.includes('`War with ${N.userName} begins in ${aowLeft(N.warBeginsAt)}.`'),
           'the web client: Declare War in another lord\'s city window, with the war\'s start and end there');
+        const css = fs.readFileSync(path.join(pub, 'assets', html.match(/index-aow[0-9a-f]+\.css/)[0]), 'utf8');
+        ok(js.includes('"strat":') && js.includes('A=await H("shop.useTrickItem",{castleId:se*US+F,armyid:0,itemId:h})') && js.includes('m==="warmove"||m==="strat")&&t.jsxs("div",{className:"usewin-inrow"')
+          && js.includes('P2=["Construction","Troops","War Declaration"]') && js.includes('className:"btb-row btb-glow-hard aow-warrow "+(s?"aow-wartime":"aow-wardecl")')
+          && /\.aow-wardecl \.aow-warfill\{background:linear-gradient\(180deg,#d2a6f5/.test(css) && /\.aow-wartime \.aow-warfill\{background:linear-gradient\(180deg,#ff9a8c/.test(css),
+          'the web client: stratagems on another lord\'s city used from My Items by X and Y; the War Declaration tab\'s bars purple while declared and red in wartime');
       }
       // Alliance chat, mail and the members' battles.
       c.send('common.allianceChat', { msg: 'Hello, pack', languageType: 0 });

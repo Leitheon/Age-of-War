@@ -201,24 +201,25 @@ class Stratagems {
     }
     return [-40, `${it.name} can't be used here.`];
   }
-  // Wage War without Declaration (Fox): for the next 15 minutes a war declared on that lord starts at once,
-  // skipping the 30 minutes of preparation; the war then lasts its usual 48 hours. The user loses 10% of his
-  // honor, and can't apply it again within 6 hours. (war.js asks instant() when war is declared.)
+  // Wage War without Declaration (Fox, Dec 25 2026: "Using it should instantly put you at war with the person. Wars
+  // between players last for 48 hours and should show on the war declaration tab."): at war with that lord at once,
+  // for the usual 48 hours (war.wage: no 30 minutes of preparation; a war already being prepared between them begins
+  // now). The user loses 10% of his honor, and can't apply it again within 6 hours. (Before 1.26.1 it only made a war
+  // declared in the next 15 minutes start at once: instant(), still honoured for such a window left over.)
   wageWar(p, q, it, now){
     const g = this.g, W = g.war;
     if (this.cooling(p, 'bxez', now)) return [-40, `You can't apply ${it.name} again until ${full(p.trickCd.bxez)}.`];
-    const bad = W.cantDeclare(p, q, now); if (bad) return bad;
-    const end = now + (this.rules.wageWarMinutes ?? 15) * 60000;
+    const bad = W.cantDeclare(p, q, now, { preparing: true }); if (bad) return bad;
     return { on: q.name, apply: () => {
-      p.instantWar = { ...(p.instantWar || {}), [q.id]: end };
+      const rec = W.wage(p, q, now), end = rec.declaredAt + W.prepMs() + W.warMs();
       p.honor = Math.max(0, Math.floor((p.honor || 0) * 0.9)); this.cool(p, 'bxez', now + 6 * HOUR);
       // The live report's own words.
       this.report(q, `Victim of ${it.name}`, `Player ${p.name} has applied ${it.name} to you. You are at war with him now.Wartime ends at ${full(end)}.You can apply Truce Agreement to counteract this stratagem.`);
-      this.report(p, `${it.name} on ${q.name}`, `Until ${full(end)} a war you declare on ${q.name} begins at once, without the 30 minutes of preparation. It lasts the usual 48 hours.`);
+      this.report(p, `${it.name} on ${q.name}`, `You are at war with ${q.name} now. Wartime ends at ${full(end)}.`);
       g.store.touch();
     } };
   }
-  // Whether p's war on q starts at once (Wage War without Declaration's window).
+  // Whether p's war on q starts at once (the 15-minute window Wage War without Declaration gave before 1.26.1).
   instant(p, q, now = this.g.now()){ return (p?.instantWar?.[q?.id] || 0) > now; }
   spies(p, c, now){
     const g = this.g, A = g.armies, list = Object.values(A.list()).filter(a => a.castleId === c.id || a.target === c.fieldId);
