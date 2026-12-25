@@ -449,6 +449,11 @@ const DEFAULTS = {
     // NPC 1-5 without losses, as on live (Fox, Nov 2026: they walked up to the walls, and the towers killed them
     // while the ballistae lost nothing). With nothing else of their side left they move up like the rest.
     transportersHoldBack: true,
+    // ...and nothing aims at them while any other troop of their side is left: troops, archer's towers and the walls'
+    // trebuchets (which go for siege engines first) pass them by (Fox, Dec 25 2026: "Transporters should only ever
+    // die if all other troops have died, they don't really engage in combat with normal troops"; his NPC 10 food
+    // farming wave lost 169 of its 2,000 to the trebuchets, dxcalc none).
+    transportersShielded: true,
     // scoutsStay 'D': a defending city's scouts don't march out to meet the attackers (Fox's dxcalc case, Nov 26 2026:
     // 160,000 cataphracts on a city with 2,145,000,000 of every troop meet its cavalry in round 2 and kill 86,197; the
     // city's 1.9 billion scouts, out first at their 3,000 speed, had taken the blow and ended it in one round). Live
@@ -1090,10 +1095,16 @@ const DEFAULTS = {
   // War (war.js; the client's texts): a lord's ordinary city can be attacked or colonized only in wartime, which
   // begins prepMinutes after Declare War and lasts warHours. Real time, as the client counts it. required: false
   // lets lords attack each other without a war (Historic Cities they hold are open either way).
-  // required false (Age of War, Fox, Nov 25 2026: "Attack anytime"; the web client has no Declare War): any lord's city
-  // can be attacked without a war, but not your alliance's or a friendly one's, nor in Truce or on vacation, nor by
-  // or against a lord under Beginner's Protection. true: live's, only at war or against a hostile alliance.
-  war: { enabled: true, required: false, prepMinutes: 30, warHours: 48 },
+  // required true (1.26.0, Fox, Dec 25 2026: "Players should not be able to attack each other unless they are at war.
+  // War delcarations should take 30 minutes unless the wage war without declaration stratagem is used. Players in the
+  // same alliance should not be able to attack each other. Players in alliances that are allied should not be able to
+  // attack each other. Players in alliances that are neutral with each other should have to declare war. Players in
+  // alliances that have declare war on each other can freely attack each other."): a lord's city can be attacked only
+  // at war with him (Declare War: in the web client's city window too), or when either alliance has set the other
+  // hostile; never your alliance's or a friendly one's, nor in Truce or on vacation, nor by or against a lord under
+  // Beginner's Protection. Wage War without Declaration skips the 30 minutes. (false, Nov 25 2026 to Dec 25 2026:
+  // "Attack anytime", war or not.) valleys: a valley or flat a lord holds goes by the same rules as his cities.
+  war: { enabled: true, required: true, valleys: true, prepMinutes: 30, warHours: 48 },
   // Alliances (alliances.js; AllianceConstants and the client's texts): createEmbassy and joinEmbassy the Embassy
   // levels to found and to join one, createGold what founding costs, nameMax its name's length, quitPrestigeRate
   // what quitting takes off the lord's prestige (live 0.1; Age of War 0: prestige is never lost, Fox, Nov 24

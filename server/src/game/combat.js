@@ -21,7 +21,10 @@
 //     other enemies in its range (rules.battle.rangedCloseIn), so it can't stand taking volleys it can't answer.
 //   - Transporters stay back while anything else of their side is still fighting (rules.battle.transportersHoldBack;
 //     Fox: farming an NPC 5 or lower with ballistae and transporters costs nothing, as on live, when the
-//     ballistae lose nothing); with nothing else left they move up like the rest.
+//     ballistae lose nothing); with nothing else left they move up like the rest. And nothing aims at them while
+//     any other troop of theirs is left: not troops, towers or the walls' trebuchets (rules.battle
+//     .transportersShielded; Fox, Dec 25 2026: "Transporters should only ever die if all other troops have died,
+//     they don't really engage in combat with normal troops").
 //   - After the troops, while attackers are left, the walls act: archer's towers shoot; trapRatePercent of the
 //     traps fire each round at foot or horse; fortRatePercent of the abatis (at horsemen), rolling logs (at foot
 //     soldiers) and defensive trebuchets (siege engines first) a round, rounded up (dxcalc: of 30 logs and 25
@@ -74,8 +77,15 @@ class Combat {
     target.count -= k;
     return k;
   }
+  // The enemies that can be aimed at: with rules.battle.transportersShielded, not transporters while any other
+  // troop of their side is left (archer's towers aren't troops).
+  targetable(enemies){
+    if (!this.cfg.transportersShielded || !enemies.some(e => e.typeId === CARRIAGE)) return enemies;
+    return enemies.some(e => e.typeId !== CARRIAGE && !e.tower && e.count > 0) ? enemies.filter(e => e.typeId !== CARRIAGE) : enemies;
+  }
   // Who a stack attacks among the enemies in its range, or null.
   pick(s, enemies){
+    enemies = this.targetable(enemies);
     const d = e => Math.abs(e.x - s.x), total = e => e.count * e.atk;
     const inRange = enemies.filter(e => d(e) <= s.range + 1e-9);
     if (!inRange.length) return null;
@@ -138,6 +148,7 @@ class Combat {
         || (s.ranged && (cfg.rangedStay === 'all' || cfg.rangedStay === s.who))
         || (cfg.transportersHoldBack && s.typeId === CARRIAGE && all.some(o => o.who === s.who && o.count > 0 && o.typeId !== CARRIAGE));
       const step = (s, enemies) => {
+        enemies = this.targetable(enemies);
         const near = enemies.reduce((a, b) => Math.abs(b.x - s.x) < Math.abs(a.x - s.x) ? b : a), gap = Math.abs(near.x - s.x);
         s.x += Math.sign(near.x - s.x) * Math.min(s.speed, Math.max(0, gap - (cfg.stopAtRange ? s.range : 0)));
       };
@@ -230,7 +241,7 @@ class Combat {
           this.hit(t, this.damage({ typeId: FORT.rollingLogs }, t, n, fortAtk(F[FORT.rollingLogs].attack)) * (cfg.logPower || 1)); }
       }
       if (forts.rockfall - used.rockfall > 0){
-        const list = foes(), siege = list.filter(s => s.cls === 'siege'), t = largest(siege.length ? siege : list);
+        const list = this.targetable(foes()), siege = list.filter(s => s.cls === 'siege'), t = largest(siege.length ? siege : list);
         if (t){ const n = firing('rockfall', cfg.fortRatePercent); used.rockfall += n;
           this.hit(t, this.damage({ typeId: FORT.rockfall }, t, n, fortAtk(F[FORT.rockfall].attack)) * (cfg.trebuchetPower || 1) * (siege.length ? cfg.trebuchetSiegeBonus || 1 : 1)); }
       }

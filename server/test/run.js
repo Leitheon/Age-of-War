@@ -956,11 +956,11 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       const t10 = { techEffect: (p, id) => techs[id]?.levels[9]?.effect || 0 };
       const research = (A = 10, H = 10, other = 10) => ({ techEffect: (p, id) => { const v = id === 14 ? A : id === 13 ? H : other; return v ? techs[id]?.levels[v - 1]?.effect || 0 : 0; } });
       const heroOf = atk => ({ level: 1, base: { atk, int: 0 }, added: { atk: 0, int: 0 } });
-      const farmFight = (L, troops, { A = 10, H = 10, hero = null, hold = true } = {}) => {
-        const tile = { type: 12, level: L }, g = N.full(tile), saved = C.rules.battle.transportersHoldBack;
-        C.rules.battle.transportersHoldBack = hold;
+      const farmFight = (L, troops, { A = 10, H = 10, hero = null, hold = true, shield = true } = {}) => {
+        const tile = { type: 12, level: L }, g = N.full(tile), saved = C.rules.battle.transportersHoldBack, savedS = C.rules.battle.transportersShielded;
+        C.rules.battle.transportersHoldBack = hold; C.rules.battle.transportersShielded = shield;
         try { return C.fight({ troops, mods: C.mods(research(A, H), {}, hero, troops) }, { troops: g.troops, forts: g.forts, mods: N.mods(tile, techs, null) }); }
-        finally { C.rules.battle.transportersHoldBack = saved; }
+        finally { C.rules.battle.transportersHoldBack = saved; C.rules.battle.transportersShielded = savedS; }
       };
       const clean = r => r.attackerWon && r.att.every(u => u.lose === 0);
       const farm = [[1, 20], [2, 50], [3, 170], [4, 250], [5, 550]].map(([L, n]) => clean(farmFight(L, { ballista: n })));
@@ -998,9 +998,16 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       // Fox (Nov 24 2026): with ballistae and transporters an NPC 1-5 costs nothing; the transporters had walked up to
       // the walls and lost 230 to the towers while the ballistae lost none. They stay back now while anything else fights.
       const hauls = [[1, 20], [2, 50], [3, 170], [4, 250], [5, 550]].map(([L, n]) => farmFight(L, { ballista: n, carriage: 1000 }));
-      const old5 = farmFight(5, { ballista: 550, carriage: 1000 }, { hold: false }), alone = C.fight({ troops: { carriage: 1000 } }, { troops: { militia: 100 } });
-      ok(hauls.every(clean) && old5.att.find(u => u.field === 'carriage').lose > 0 && alone.round > 1 && alone.att[0].lose > 0,
-        'ballistae with 1,000 transporters beat NPC 1-5 without losing a transporter (they walked into the towers before); transporters on their own still march in'
+      const old5 = farmFight(5, { ballista: 550, carriage: 1000 }, { hold: false, shield: false }), alone = C.fight({ troops: { carriage: 1000 } }, { troops: { militia: 100 } });
+      // (Fox, Dec 25 2026: "Transporters should only ever die if all other troops have died": walking in, the towers still
+      // pass them by while the ballistae stand; and his NPC 10 food wave's 2,000 no longer lose 169 to the trebuchets.)
+      const walk5 = farmFight(5, { ballista: 550, carriage: 1000 }, { hold: false });
+      const foodWave = srv.game.calcBattle({   // (his wave, in the war calculator)
+        attacker: { troops: { scouter: 4000, archer: 94000, carriage: 2000 }, iw: 10, medicine: 10, compass: 10, hbr: 10, archery: 10, mt: 10, heroAtt: 817, heroInt: 10, heroLdr: 200, heroLevel: 0, stars: 15, horn: true, corselet: true },
+        defender: { troops: { militia: 400000 }, iw: 10, medicine: 10, compass: 10, hbr: 10, archery: 10, mt: 10, engineering: 10, forts: { trap: 11000, abatis: 5500, arrowTower: 3666, rollingLogs: 2200, rockfall: 1375 }, walls: 10, fortEndurance: 1.25, heroAtt: 44, heroInt: 44, heroLdr: 9999, heroLevel: 0 } });
+      ok(hauls.every(clean) && old5.att.find(u => u.field === 'carriage').lose > 0 && walk5.att.find(u => u.field === 'carriage').lose === 0 && alone.round > 1 && alone.att[0].lose > 0
+        && foodWave.result === 1 && !foodWave.attackLostTroop.carriage && foodWave.attackLostTroop.archer > 0,
+        'ballistae with 1,000 transporters beat NPC 1-5 without losing a transporter (they walked into the towers before, and nothing aims at them while other troops stand); an NPC 10 food wave loses none; transporters on their own still march in'
         + ` (without holding back NPC 5 kills ${old5.att.find(u => u.field === 'carriage').lose})`);
       ok(N.mods({ type: 12, level: 5 }, techs, null).life === 0 && N.mods({ type: 12, level: 6 }, techs, null).life > 0 && N.mods({ type: 12, level: 5, historic: { level: 12 } }, techs, null).life > 0,
         'NPC 1-5 fight without Medicine; NPC 6-10 and Historic Cities with it');
@@ -1596,7 +1603,10 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       { const owner = G.createPlayer({ name: 'FlatOwner' }, { userName: 'FlatOwner' }), oc = G.castlesOf(owner)[0], ft = world.tileAt(srv.store, flat);
         db.tiles[flat] = { type: ft.type, level: ft.level, ownerCastle: oc.id }; oc.valleys = [...(oc.valleys || []), flat];
         if (db.npc) delete db.npc[flat];
+        // (a lord's flat goes by his cities' war rules since 1.26.0: at war with him, neither under Beginner's Protection)
+        const meBorn = me.createdAt; me.createdAt = owner.createdAt = 0; const fw = G.war.declare(me, owner, Date.now() - 31 * 60000);
         const ep = await hitNC(flat), rp = await lastReport();
+        me.createdAt = meBorn; if (fw.war) delete G.war.list()[fw.war.id];
         ok(!ep && (city.valleys || []).includes(flat) && !oc.valleys.includes(flat) && /took/.test(rp?.title || ''),
           `No Capture leaves battles with lords alone: a flat another lord holds is taken as usual (${rp?.title})` + (ep ? ': ' + ep : ''));
         city.valleys = city.valleys.filter(v => v !== flat); delete db.tiles[flat]; }
@@ -5089,6 +5099,35 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         ok(free === null && freeBean === true && Array.isArray(allyStill) && /in your alliance/.test(allyStill[1]) && back === null && Array.isArray(newbie) && /Beginner's Protection and can't be attacked/.test(newbie[1]) && newbieBean === false
           && Array.isArray(asNewbie) && /You are under Beginner's Protection/.test(asNewbie[1]),
           `with war.required off any lord's city can be attacked without a war (Attack shows), not an ally's; Beginner's Protection holds both ways (${newbie[1]})`); }
+      { // 1.26.0 (Fox, Dec 25 2026: "Players should not be able to attack each other unless they are at war. War delcarations
+        // should take 30 minutes unless the wage war without declaration stratagem is used. ..."): war.required on, the
+        // default again. A neutral lord (no alliance) takes a declared war, 30 minutes on; then both can attack for 48
+        // hours. Wage War without Declaration starts it at once. A valley he holds goes by his cities' rules.
+        const t0 = Date.now(), MIN = 60000;
+        const nq = G.createPlayer({ name: 'Warlesso' }), nc = G.castlesOf(nq)[0], wq = G.createPlayer({ name: 'Wagewaro' }), wc = G.castlesOf(wq)[0];
+        const was = [me.createdAt, nq.createdAt, wq.createdAt]; me.createdAt = nq.createdAt = wq.createdAt = 0;
+        const req = G.rules.war.required === true, before = W.cantAttack(me, nc, t0), bean0 = G.mapBean({ player: me }, world.tileAt(srv.store, nc.fieldId));
+        const vt = Object.entries(world.T).find(([k]) => !['CASTLE', 'NPC', 'FLAT'].includes(k))[1], vId = nc.fieldId + 3;
+        const valley = G.mapBean({ player: me }, { id: vId, type: vt, level: 1, ownerCastle: nc.id }).canOccupy;
+        const decl = W.declare(me, nq, t0), prep = W.cantAttack(me, nc, t0 + 29 * MIN), bean1 = G.mapBean({ player: me }, world.tileAt(srv.store, nc.fieldId));
+        const atWar = W.cantAttack(me, nc, t0 + 31 * MIN), back = W.cantAttack(nq, city, t0 + 31 * MIN), over = W.cantAttack(me, nc, t0 + 31 * MIN + 48 * 60 * MIN);
+        const valleyWar = W.cantAttack(me, nc, t0 + 31 * MIN) === null;
+        (me.instantWar ??= {})[wq.id] = Date.now() + 15 * MIN;
+        const beanW = G.mapBean({ player: me }, world.tileAt(srv.store, wc.fieldId)), declW = W.declare(me, wq), nowW = W.cantAttack(me, wc);
+        [me.createdAt, nq.createdAt, wq.createdAt] = was;
+        for (const r of [decl.war, declW.war]) if (r) delete W.list()[r.id];
+        ok(req && Array.isArray(before) && /not at war/.test(before[1]) && bean0.canOccupy === false && bean0.canDeclaredWar === true && bean0.warNeeded === true && bean0.warPrepMinutes === 30
+          && valley === false && decl.war && Array.isArray(prep) && /War begins in 1m/.test(prep[1]) && bean1.declaredWarStatus === 1 && bean1.warBeginsAt === decl.war.declaredAt + 30 * MIN && bean1.canOccupy === false
+          && atWar === null && back === null && Array.isArray(over) && valleyWar
+          && beanW.warInstant === true && declW.war && nowW === null,
+          'war.required (the default): another lord (no alliance between them) is attacked only at war: declared, it begins 30 minutes later and both can attack for 48 hours; Wage War without Declaration starts it at once; his valleys go by the same rules');
+      }
+      { // ...and the web client's city window declares war where Attack would go, and says when the war begins and ends.
+        const pub = path.join(__dirname, '..', 'public'), html = fs.readFileSync(path.join(pub, 'index.html'), 'utf8'), js = fs.readFileSync(path.join(pub, 'assets', html.match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
+        ok(js.includes('H("common.declaredWarAgainstPlayer",{playerId:N.ownerPlayerId})') && js.includes('aowCanW=E&&O&&!se&&!!N.canDeclaredWar&&!N.canOccupy')
+          && js.includes('children:"Declare War"}),xe&&t.jsx("div",{className:"fi-btn danger",onClick:()=>Ee(uf),children:"Attack"})') && js.includes('`War with ${N.userName} begins in ${aowLeft(N.warBeginsAt)}.`'),
+          'the web client: Declare War in another lord\'s city window, with the war\'s start and end there');
+      }
       // Alliance chat, mail and the members' battles.
       c.send('common.allianceChat', { msg: 'Hello, pack', languageType: 0 });
       const heard = (await ally.x.wait('server.AllianceChatMsg', 4000)).data;

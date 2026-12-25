@@ -649,6 +649,22 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Attacking another lord takes a war** (1.26.0, Dec 25 2026). Fox: "Players should not be able to attack each other
+  unless they are at war. War delcarations should take 30 minutes unless the wage war without declaration stratagem is
+  used. Players in the same alliance should not be able to attack each other. Players in alliances that are allied
+  should not be able to attack each other. Players in alliances that are neutral with each other should have to
+  declare war. Players in alliances that have declare war on each other can freely attack each other."
+  `rules.war.required` is on again (off since Nov 25, "Attack anytime"): a lord's city can be attacked (or colonized)
+  only at war with him, which begins 30 minutes after Declare War (at once under Wage War without Declaration) and
+  lasts 48 hours, both lords attacking; or when his alliance is one yours has set hostile. Never your own alliance or
+  a friendly one. A valley or flat a lord holds goes by the same rules (`rules.war.valleys`), and armies already on
+  their way are turned back on arrival if there's no war. The web client's city window shows Declare War where Attack
+  would go (it asks first, then declares), and says when the war begins and when it ends.
+- **Transporters stay out of the fight** (1.26.0, Dec 25 2026). Fox: "Transporters should only ever die if all other
+  troops have died, they don't really engage in combat with normal troops." Nothing aims at transporters (troops,
+  archer's towers, the walls' trebuchets) while any other troop of their side is left (`rules.battle
+  .transportersShielded`); his NPC 10 food wave's 2,000 had lost 169 to the trebuchets, which go for siege engines
+  first.
 - **Gear research says the star is kept** (1.25.1, Dec 24 2026). Fox: "Fix the message when leveling up gear. Star level
   does not drop when gear is upgraded." The Workshop's research confirmation said the live game's "lowers its current
   star by one"; Age of War keeps the star (`rules.gear.keepStars`, since Dec 1), so it now says the current star is

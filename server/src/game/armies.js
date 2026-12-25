@@ -176,6 +176,12 @@ class ArmyLogic {
     }
     if ((mission === MISSION.OCCUPY || mission === MISSION.SCOUT || mission === MISSION.COLONIZE) && tile.type === world.T.CASTLE && this.db.castles[tile.castleId]?.playerId !== p.id && g.war.truce(p, now)) return [-13, "You're under a Truce Agreement and can't attack other lords until it ends."];
     if (mission === MISSION.OCCUPY && tile.ownerCastle && this.db.castles[tile.ownerCastle]?.playerId === p.id) return [-13, 'That valley is already yours.'];
+    // ...and a valley (or flat) another lord holds as his cities (rules.war.valleys; Fox, Dec 25 2026: "Players should
+    // not be able to attack each other unless they are at war").
+    if (mission === MISSION.OCCUPY && tile.type !== world.T.CASTLE && tile.ownerCastle && g.rules.war?.valleys !== false){
+      const oc = this.db.castles[tile.ownerCastle], bad = oc && oc.playerId !== p.id && g.war.cantAttack(p, oc, now);
+      if (bad) return bad;
+    }
     const carry = {};
     if (mission === MISSION.CONSTRUCT){
       if ((troops.peasants || 0) < g.rules.buildCity.workers) return [-29, `Building a city takes ${g.rules.buildCity.workers} Workers.`];
@@ -626,6 +632,11 @@ class ArmyLogic {
     // A war may have ended (or a Truce begun) while the army marched.
     if (!colonize && tile.type === world.T.CASTLE && p){
       const tc = this.db.castles[tile.castleId], bad = tc && g.war.cantAttack(p, tc, now, { suppress: !!g.colonies.rising(p, tc) });
+      if (bad){ report(p, { type: REPORT_TYPE.OTHER, title: `Attack on ${this.placeName(a.target)} called off`, content: `${bad[1]} Your army is heading home.` }); return false; }
+    }
+    // (a valley another lord holds: rules.war.valleys)
+    if (!colonize && tile.type !== world.T.CASTLE && tile.ownerCastle && p && g.rules.war?.valleys !== false){
+      const oc = this.db.castles[tile.ownerCastle], bad = oc && oc.playerId !== p.id && g.war.cantAttack(p, oc, now);
       if (bad){ report(p, { type: REPORT_TYPE.OTHER, title: `Attack on ${this.placeName(a.target)} called off`, content: `${bad[1]} Your army is heading home.` }); return false; }
     }
     const attacker = { troops: a.troops, mods: this.attackMods(p, hero, a.troops, tile, c) };

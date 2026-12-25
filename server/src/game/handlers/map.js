@@ -49,7 +49,7 @@ module.exports = (game, H) => {
       if (c && p){
         const mine = me && p.id === me.id;
         return base(t, { castleId: c.id, description: (c.powerLevel ?? 4) < 4 ? world.historicAt(t.id)?.intro || '' : '', name: c.name, userName: p.name, flag: p.flag, prestige: p.prestige || 0, relation: mine ? 1 : 6, ownerPlayerId: p.id,
-          canScout: !mine, canLoot: false, canOccupy: !mine });
+          canScout: !mine, canLoot: false, canOccupy: !mine && (game.rules.war?.valleys === false || !!me && !game.war.cantAttack(me, c)) });
       }
     }
     return base(t, { canLoot: false, canOccupy: t.type !== world.T.FLAT || !!game.rules.flatsConquerable });

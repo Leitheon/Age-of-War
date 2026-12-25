@@ -123,7 +123,10 @@ class War {
 
   // Why lord p can't attack (or colonize) city dc now, or null. A captured Historic City is open to anyone; a
   // lord's ordinary city takes a war, and not while he is under a Truce Agreement. `suppress`: an attack on
-  // the lord's own uprising colony, which needs no war.
+  // the lord's own uprising colony, which needs no war. (armies.js asks it for a valley a lord holds, with his city:
+  // rules.war.valleys.) Alliances (Fox, Dec 25 2026): never your own alliance or one yours set friendly; free against
+  // an alliance yours set hostile ("alliances that have declare war on each other can freely attack each other": both
+  // ways once both have); else, neutral or without an alliance, only at war (rules.war.required).
   cantAttack(p, dc, now = this.g.now(), { suppress = false } = {}){
     const q = dc && this.player(dc.playerId);
     if (!q || q.id === p.id || suppress) return null;
@@ -136,7 +139,7 @@ class War {
     const rel = this.g.alliances?.relation(p, q);
     if (rel === 0) return [-13, `${q.name} is in your alliance.`];
     if (rel === 1) return [-13, `${q.name}'s alliance is friendly to yours.`];
-    if (rel === 3) return null;   // a hostile alliance (the client enables Attack without a war)
+    if (rel === 3) return null;   // an alliance his own set hostile (the client enables Attack without a war); the other way round, once they set it too
     if (this.rules.enabled === false || this.rules.required === false) return null;
     const rec = this.between(p, q), st = this.phase(rec, now);
     if (st === STATUS.WAR) return null;
@@ -162,7 +165,11 @@ class War {
   mapFields(me, q, now = this.g.now()){
     if (!me || !q || me.id === q.id) return { declaredWarStatus: STATUS.PEACE, declaredWarStartTime: 0, canDeclaredWar: false, freshMan: this.beginner(q, now) };
     const rec = this.between(me, q), st = this.phase(rec, now);
-    return { declaredWarStatus: st, declaredWarStartTime: st === STATUS.PEACE ? 0 : rec.declaredAt, canDeclaredWar: !this.cantDeclare(me, q, now), freshMan: this.beginner(q, now) };
+    return { declaredWarStatus: st, declaredWarStartTime: st === STATUS.PEACE ? 0 : rec.declaredAt, canDeclaredWar: !this.cantDeclare(me, q, now), freshMan: this.beginner(q, now),
+      // (the web client's city window: when the war begins and ends, and whether he can be attacked without one)
+      ...(st === STATUS.PEACE ? {} : { warBeginsAt: rec.declaredAt + this.prepMs(), warEndsAt: rec.declaredAt + this.prepMs() + this.warMs() }),
+      warNeeded: this.rules.enabled !== false && this.rules.required !== false, warPrepMinutes: this.rules.prepMinutes ?? 30, warHours: this.rules.warHours ?? 48,
+      warInstant: !!this.g.stratagems?.instant(me, q, now) };
   }
 }
 
