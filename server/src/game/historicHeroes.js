@@ -196,7 +196,11 @@ class HistoricHeroLogic {
       const s = this.db.hh[h.id];
       if (s && s.status !== 'free') continue;
       if (s && s.fieldId != null && this.isNpcCity(s.fieldId)) continue;
-      this.place(h.id); placed++;
+      // (one whose barbarian city is gone since, as under a lord's city a War Teleporter landed before 1.26.5, keeps
+      // his points, and Enquire Details about him goes)
+      const alloc = s?.alloc; this.place(h.id); placed++;
+      if (alloc) this.db.hh[h.id].alloc = alloc;
+      if (s) for (const p of Object.values(this.db.players || {})) if (p.hhKnown?.[h.id]) delete p.hhKnown[h.id];
     }
     if (placed) this.g.store.touch?.();
     return placed;
@@ -351,6 +355,22 @@ class HistoricHeroLogic {
     }
     this.db.hh[id] = { status: 'free', fieldId: null };
     return null;
+  }
+  // A wild hero whose NPC city is gone moves to another at once, keeping his points (Fox, Dec 25 2026: "If a player uses
+  // a war teleporter to teleport their city to a location where a historical hero is, that hero should move to a new
+  // location. Currently the hero stays in the same location, but isn't accessible."; handlers/city.js). As at the daily
+  // move, where Enquire Details said he was goes with the old city. Returns his new spot (null: none, or no hero there).
+  evict(fieldId){
+    const id = this.byField.get(fieldId); if (id == null) return null;
+    const s = this.state(id);
+    if (s?.status !== 'free' || s.fieldId !== fieldId){ this.byField.delete(fieldId); return null; }
+    const alloc = s.alloc, fid = this.place(id);
+    if (alloc) this.db.hh[id].alloc = alloc;
+    for (const p of Object.values(this.g.db.players || {})) if (p.hhKnown?.[id]) delete p.hhKnown[id];
+    this.g.store.touch?.();
+    const a = world.xy(fieldId), b = fid != null ? world.xy(fid) : null;
+    this.g.log?.info?.(`${this.roster.get(id)?.name || `Historic hero ${id}`} left (${a.x},${a.y}), a lord's city now, for ${b ? `(${b.x},${b.y})` : 'nowhere: no barbarian city free'}`);
+    return fid;
   }
   // Every wild hero moves to another NPC city at the daily reset (rules.historicHeroes.moveDaily; Fox, Dec 2 2026: "Wild
   // Historic Heroes should change their location every day at reset", rules.dailyResetHourUTC), keeping his points.

@@ -649,6 +649,11 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **A War Teleporter landing on a historic hero's barbarian city sends him elsewhere** (1.26.5, Dec 25 2026). Fox: "If a
+  player uses a war teleporter to teleport their city to a location where a historical hero is, that hero should move
+  to a new location. Currently the hero stays in the same location, but isn't accessible." He moves to another
+  barbarian city at once, keeping his points; as at the daily move, Enquire Details about him goes. One already left
+  under a lord's city moves at startup, now with his points too (before, the startup move gave him new ones).
 - **The Christmas Castle's look** (1.26.4, Dec 25 2026). Fox: "when the castle buff is applied the city does not take
   on the appearance of a larger christmas castle". While a lord has the Christmas (or Haunted) Castle's buff, his town
   view's Walls are retail's Christmas Walls (animation 266 in the art server's fla/aniInfo.txt: dynamic/Walllvl5.swf,

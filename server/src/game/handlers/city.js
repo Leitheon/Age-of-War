@@ -52,6 +52,7 @@ module.exports = (game, H) => {
     else game.db.tiles[from] = { type: world.T.FLAT, level: c.flatLevel || 1 };
     c.flatLevel = game.spotLevel(to);
     if (onBarbarian && game.db.npc) delete game.db.npc[to];
+    if (onBarbarian) game.hh?.evict(to);   // (a historic hero in that barbarian city moves to another)
     game.db.tiles[to] = { type: world.T.CASTLE, level: 1, castleId: c.id, playerId: p.id };
     c.fieldId = to;
     game.store.touch();

@@ -2137,9 +2137,23 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       ok(back.ok === 1 && city.fieldId === dest, 'and the city can be moved back');
       // War Teleporter: onto a barbarian city (Fox), which is gone; the spot left behind is a flat again.
       give('player.more.castle.1.c', 2);
+      // (a wild historic hero in that barbarian city, whom this lord has enquired about)
+      const HH = G.hh, hhId = [...HH.byField.values()][0], hhWas = HH.state(hhId).fieldId, hhAlloc = JSON.stringify(HH.state(hhId).alloc);
+      HH.byField.delete(hhWas); HH.db.hh[hhId].fieldId = npcSpot; HH.byField.set(npcSpot, hhId); me.hhKnown = { ...(me.hhKnown || {}), [hhId]: true };
       const ontoFlat = await c.call('city.WarMoveCastle', { castleId: castle.id, targetId: oldField });
       const war = await c.call('city.WarMoveCastle', { castleId: castle.id, targetId: npcSpot });
       const landed = city.fieldId === npcSpot && srv.store.db.tiles[npcSpot]?.castleId === city.id;
+      const hhNow = HH.state(hhId);
+      ok(hhNow.status === 'free' && hhNow.fieldId != null && hhNow.fieldId !== npcSpot && HH.isNpcCity(hhNow.fieldId) && HH.byField.get(hhNow.fieldId) === hhId
+        && !HH.byField.has(npcSpot) && HH.at(npcSpot) == null && HH.at(hhNow.fieldId)?.id === hhId && JSON.stringify(hhNow.alloc) === hhAlloc && !me.hhKnown[hhId],
+        'a War Teleporter landing on a historic hero\'s barbarian city sends him to another barbarian city at once, with his points; Enquire Details about him goes (Fox)');
+      // (and one a War Teleporter left under a lord's city before moves at startup, with his points)
+      {
+        const st = HH.state(hhId), was2 = st.fieldId; HH.byField.delete(was2); st.fieldId = npcSpot; HH.byField.set(npcSpot, hhId); me.hhKnown[hhId] = true;
+        HH.seed(); const st2 = HH.state(hhId);
+        ok(st2.fieldId !== npcSpot && HH.isNpcCity(st2.fieldId) && JSON.stringify(st2.alloc) === hhAlloc && !me.hhKnown[hhId],
+          'a historic hero still under a lord\'s city moves to a barbarian city at startup, with his points');
+      }
       give('player.more.castle.1.a');
       const back2 = await c.call('city.advMoveCastle', { castleId: castle.id, targetId: dest });
       const leftTile = world.tileAt(srv.store, npcSpot);
