@@ -7351,8 +7351,8 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         const manX = JSON.parse(fs.readFileSync(path.join(pubX, 'asset-manifest.json'), 'utf8'));
         ok(before === 'halloween' && usedX?.ok === 1 && pushedOn?.data.castleSkin === 'christmas' && onMap?.castleSkin === 'christmas' && noArt === 'halloween'
           && stillOn === 0 && pushedOff?.data.castleSkin === 'halloween' && onceOnly === 0
-          && jsX.includes('castleChristmas:{x:-14,y:-40,w:148,h:124}') && jsX.includes('g.castleSkin==="christmas"&&b>=4&&(y="castleChristmas")') && jsX.includes('christmas:"castleChristmas"')
-          && jsX.includes('aowXmasWall="/flash/ui/town/wallChristmas.webp"') && jsX.includes('a=aowXmasOn(aowPB,n)?2:') && jsX.includes('onError:k.xmas?') && jsX.includes('b.look==="christmas"') && manX.tiles.includes('/tiles/castleChristmas.png'),
+          && jsX.includes('castleChristmas:{x:7,y:-62,w:92,h:129}') && jsX.includes('g.castleSkin==="christmas"&&b>=4&&(y="castleChristmas")') && jsX.includes('christmas:"castleChristmas"')
+          && jsX.includes('aowXmasWall="/flash/ui/town/wallChristmas.webp"') && jsX.includes('a=aowXmasOn(aowPB,n)?2:') && jsX.includes('onError:k.xmas?') && jsX.includes('b.look==="christmas"') && jsX.includes('g.look==="christmas"&&/^HauntedCastle(Adv)?Buf$/.test(String(g.typeId))?Me+(g.typeId==="HauntedCastleAdvBuf"?"shop/christmascastleadv.png":"shop/christmascastle.png")') && manX.tiles.includes('/tiles/castleChristmas.png'),
           'the Christmas Castle\'s buff shows the lord\'s cities as the Christmas castle on everyone\'s map (over his skin, only with its picture in the art folder) until it runs out; the town view swaps its Walls');
       }
       const gift = G.mail.system(pa, 'A gift', 'For you'); gift.attachment = { itemId: 'consume.2.a', qty: 2 };

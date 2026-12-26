@@ -649,6 +649,14 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **The Christmas castle's map tile in its own size; the Christmas Castles' own buff icons** (1.28.1, Dec 26 2026). The
+  map tile `art/tiles/castleChristmas.png` is retail's animation 265 (MapExtra.swf's halloCastle) at the web client's
+  scale (0.94 of retail's, as its castle4 is of CastleLv4), 92 x 129, drawn 7,-62 from the tile's spot as retail draws
+  it beside its castles (`patch-christmas-tile.py`; 1.26.4 had lent it the Halloween castle's box). And Fox: "can we
+  seperate the halloween buff icon and the christmas buff icon? we should use a miniature version of the christmas
+  castle item icons for the buff and adv. buff." The buff bar shows a Christmas Castle's buff with the Christmas
+  Castle's item icon (shop/christmascastle.png, christmascastleadv.png for the Adv), a Haunted Castle's with the
+  Halloween castle as before (`patch-christmas-buff-icon.py`).
 - **Stratagems cost 100 times as much; the ones lords own are removed** (1.28.0, Dec 26 2026). Fox: "Stratagems are way
   too cheap compared to their value. Increase the gold price of all of them by 100x" and "i want to remove all
   stratagems that players currently own". The 22 stratagems cost 5,000,000 to 100,000,000 gold (were 50,000 to
