@@ -2,13 +2,16 @@
 // The gold shop's prices and how a lord pays them (handlers/webshop.js, and items bought as they're used: Fox, Nov 30
 // 2026: "If a player does not have an item from this screen, it will allow the player to buy them for free. The item
 // should cost the same amount of gold as it does in the shop"). An item's price is its coin price (rules.webShop.prices
-// if it names the item, else the client's item table) times rules.webShop.goldPerCoin; hero portraits (task items)
+// if it names the item, else the client's item table) times rules.webShop.goldPerCoin (and priceTimes); hero portraits (task items)
 // rules.webShop.hidden and rules.retiredItems aren't sold. Gold comes from all the lord's cities together, account-bound gold first,
 // then the richest city's.
 const rate = rules => Number(rules.webShop?.goldPerCoin) > 0 ? Number(rules.webShop.goldPerCoin) : 10000;
 const coinsOf = (rules, it) => { const o = rules.webShop?.prices?.[it.id]; return o != null ? Number(o) || 0 : it.price; };
 const sells = (rules, it) => !!it && coinsOf(rules, it) > 0 && !/^hero\.taskitem\./.test(it.id) && !(rules.webShop?.hidden || []).includes(it.id) && !(rules.retiredItems || []).includes(it.id);
-const priceOf = (rules, it) => Math.round(coinsOf(rules, it) * rate(rules));
+// rules.webShop.priceTimes: items whose id starts with a key cost that many times as much (the stratagems, 100x: Fox,
+// Dec 26 2026, "Stratagems are way too cheap compared to their value. Increase the gold price of all of them by 100x").
+const timesOf = (rules, id) => { for (const [pre, n] of Object.entries(rules.webShop?.priceTimes || {})) if (String(id).startsWith(pre) && Number(n) > 0) return Number(n); return 1; };
+const priceOf = (rules, it) => Math.round(coinsOf(rules, it) * rate(rules) * timesOf(rules, it.id));
 // The gold price of an item the shop sells, else 0.
 const goldPrice = (rules, it) => (sells(rules, it) ? priceOf(rules, it) : 0);
 
@@ -35,4 +38,4 @@ function payGold(game, p, cost, now = game.now()){
   return { ok: true, have, touched };
 }
 
-module.exports = { rate, coinsOf, sells, priceOf, goldPrice, sellRate, sellPrice, payGold };
+module.exports = { rate, coinsOf, timesOf, sells, priceOf, goldPrice, sellRate, sellPrice, payGold };

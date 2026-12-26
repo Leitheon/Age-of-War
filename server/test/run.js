@@ -4814,6 +4814,25 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         && /^Player Tester has applied Wage War without Declaration to you\. You are at war with him now\.Wartime ends at \d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.You can apply Truce Agreement to counteract this stratagem\.$/.test(wageText)
         && burn.ok === 1 && vc.res.food <= 9000 && vc.res.food >= 5000 && amb.ok === 1 && S.ambushed(vc) && house.ok === 1 && S.warehouseShare(vc) === 0.5 && vrep.filter(r => /^Victim of/.test(r.title)).length >= 5 && vrep.filter(r => /^Victim of/.test(r.title)).every(r => r.type === 2),
         'on another lord\'s city: Inundate with Rumors (+15 grievance, once a day), Wage War without Declaration (at war with him at once, for 48 hours, on the War Declaration tab; live\'s report), Burn the Warehouses, Ambush from All Sides and Loot a Burning House work, and he gets a report in Others for each');
+      // 1.28.0 (Fox, Dec 26 2026: "Stratagems are way too cheap compared to their value. Increase the gold price of all of
+      // them by 100x" and "i want to remove all stratagems that players currently own"): rules.webShop.priceTimes, and
+      // once at startup every stratagem in lords' items goes (G.clearStratagems).
+      {
+        const GS = require('../src/game/goldshop'), I = G.data.items, tricks = Object.keys(I).filter(k => k.startsWith('player.trick.'));
+        const prices = tricks.map(k => GS.goldPrice(G.rules, I[k])), coins = tricks.map(k => GS.coinsOf(G.rules, I[k]));
+        const snap = Object.values(G.db.players).map(q => [q, Object.fromEntries(Object.entries(q.items || {}).filter(([k]) => k.startsWith('player.trick.')))]);
+        me.items['player.trick.cmjb'] = 3; me.items['player.trick.bxez'] = 1; const helmsWas = me.items['player.box.hero.c'] || 0; me.items['player.box.hero.c'] = helmsWas + 1;
+        const flagWas = G.db.stratagemsCleared; delete G.db.stratagemsCleared;
+        const removed = G.clearStratagems(), again = G.clearStratagems();
+        const none = Object.values(G.db.players).every(q => !Object.keys(q.items || {}).some(k => k.startsWith('player.trick.')));
+        const helmKept = me.items['player.box.hero.c'] === helmsWas + 1;
+        G.db.stratagemsCleared = flagWas || 1; me.items['player.box.hero.c'] = helmsWas || undefined; if (!helmsWas) delete me.items['player.box.hero.c'];
+        for (const [q, had] of snap) Object.assign(q.items, had);
+        ok(tricks.length === 22 && tricks.every((k, i) => prices[i] === coins[i] * 10000 * 100) && GS.goldPrice(G.rules, I['player.trick.cmjb']) === 5000000
+          && GS.goldPrice(G.rules, I['player.trick.tblj']) === 100000000 && GS.sellPrice(G.rules, I['player.trick.cmjb']) === 100000
+          && GS.goldPrice(G.rules, I['player.box.hero.c']) === 500000 && removed >= 4 && again === 0 && none && helmKept,
+          `the 22 stratagems cost 100x their old gold price (5,000,000 to 100,000,000; selling back 2%), other items as before; once, every stratagem lords own is removed (${removed}), nothing else`);
+      }
       // 1.19.4 (Fox, Dec 20 2026: "city grievance should be capped at 100, just like loyalty"): Inundate with Rumors on a
       // city at 95 grievance takes it to 100, not 110; a city over 100 from before comes down to 100 when it settles; the
       // client is never shown more than 100.
@@ -6973,7 +6992,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       const q = G.troops.queues(city), warriors = Object.values(q).flat().filter(x => x.type === 3).reduce((s, x) => s + x.num, 0);
       const after = ask('troopgoal.getConfig', {});
       ok(off.ok === 1 && off.troopOrder.length === 12 && saved.ok === 1 && on.ok === 1 && on.running === 0 && warriors === 300 && after.queued[1] === 300,
-        'Troop Goals: the running batch queues the Warriors still short of the target across the Barracks (queued counts toward it, so it\'s then met)');
+        `Troop Goals: the running batch queues the Warriors still short of the target across the Barracks (queued counts toward it, so it's then met) (${[off.ok, off.troopOrder?.length, saved.ok, on.ok, on.running, warriors, after.queued?.[1], JSON.stringify(Object.fromEntries(Object.entries(q).map(([k, v]) => [k, v.map(x => x.type + 'x' + x.num)])))]})`);
       ask('troopgoal.setEnabled', { enabled: false });
       // Stacks no longer than the max stack time, spread over every Barracks; only the people the fields don't need,
       // unless Use Working Population is on (Fox, Dec 5 2026).

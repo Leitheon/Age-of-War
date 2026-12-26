@@ -256,7 +256,23 @@ class Game {
     for (const k of ['honor', 'prestige']) if (p[k] != null && !(p[k] >= 0)){ this.log.info(`${p.name}'s ${k} was ${p[k]}, now 0`); p[k] = 0; changed = true; }
     return changed;
   }
+  // 1.28.0, once (Fox, Dec 26 2026: "i want to remove all stratagems that players currently own", as their gold price
+  // went up 100x: rules.webShop.priceTimes): every stratagem in every lord's items goes. Stratagems already in effect on
+  // cities and armies run on. Returns how many were removed.
+  clearStratagems(){
+    if (this.db.stratagemsCleared) return 0;
+    let n = 0, lords = 0;
+    for (const p of Object.values(this.db.players)){
+      let had = 0;
+      for (const id of Object.keys(p.items || {})) if (id.startsWith('player.trick.')){ had += Number(p.items[id]) || 0; delete p.items[id]; }
+      if (had){ n += had; lords++; this.log.info(`${p.name}: ${had} stratagem${had === 1 ? '' : 's'} removed (1.28.0)`); }
+    }
+    this.db.stratagemsCleared = 1; this.store.touch?.();
+    if (n) this.log.info(`1.28.0: ${n} stratagem${n === 1 ? '' : 's'} removed from ${lords} lord${lords === 1 ? '' : 's'}`);
+    return n;
+  }
   migrate(){
+    this.clearStratagems();
     for (const p of Object.values(this.db.players)){
       if (p.coins == null) p.coins = this.rules.startCoins;
       if (this.floorStanding(p)) this.store.touch?.();

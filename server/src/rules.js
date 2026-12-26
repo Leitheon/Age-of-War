@@ -710,6 +710,10 @@ const DEFAULTS = {
   // sellRate: what the shop pays for an item sold back to it, a share of its gold price (Fox, Dec 12 2026: "sell their
   // unwanted items for 2% of the gold it would cost to buy it"); only items the shop sells can be sold. 0: no selling.
   webShop: { goldPerCoin: 10000, goldFinish: true, goldFinishOff: ['troop', 'fort'], sellRate: 0.02,
+    // The 22 stratagems cost 100 times their coin price in gold (Fox, Dec 26 2026: "Stratagems are way too cheap compared
+    // to their value. Increase the gold price of all of them by 100x"): 5,000,000 to 100,000,000 gold, where they were
+    // 50,000 to 1,000,000; selling one back gets 2% of that as before (goldshop.js).
+    priceTimes: { 'player.trick.': 100 },
     prices: {
       // Fox's prices (Nov 27 2026: "we only need 4 at these prices. the other can be hidden").
       'player.box.hero.c': 50,           // Plate Helm of Lancelot: a level 26-35 hero, one attribute 70-80 (500,000 gold)

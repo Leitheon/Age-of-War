@@ -649,6 +649,12 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Stratagems cost 100 times as much; the ones lords own are removed** (1.28.0, Dec 26 2026). Fox: "Stratagems are way
+  too cheap compared to their value. Increase the gold price of all of them by 100x" and "i want to remove all
+  stratagems that players currently own". The 22 stratagems cost 5,000,000 to 100,000,000 gold (were 50,000 to
+  1,000,000), in the shop and when bought as they're used (rules.webShop.priceTimes; selling one back gets 2% of
+  that). At the first start of 1.28.0 every stratagem in every lord's items is removed, once (game.clearStratagems;
+  the log names each lord and how many); stratagems already in effect on cities and armies run on. No refund.
 - **1.27.0's rebalance shelved** (1.27.1, Dec 26 2026). Fox: "Shelf the change for now. I want to get some feedback
   from my players." Gear stars, the Historic City rulers, the King and Queen and the Legendary Ring's roll are as in
   1.26.6 again (rulers lords hold and royal heroes follow at startup; a Ring roll already brought down to 156 stays
