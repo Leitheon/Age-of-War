@@ -649,6 +649,15 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Gear stars give 2 points each; the hero tiers rebalanced** (1.27.0, Dec 26 2026). Fox: "gear gives +1 stat point
+  per level (it already does this). And it will give +2 stat points per star ... So that a maxed out gear set will
+  provide 600 bonus stats, compared to the 569.7 bonus stats it gives now." A worn piece adds its level and 2 points a
+  star (equipment.js STAR_POINTS; the Gear page's table and the web client's tooltip, `patch-gear-stars.py`), so 15
+  pieces at level 10 and 15 stars add 600. And: "The new tier list should be 18HC > 16HC > 14HC > Ring > HH > Queen."
+  The Historic City rulers' politics, attack and intelligence go up 25 (level 14 151, level 16 176, level 18 201;
+  leadership as it was; rulers lords hold follow at startup), the King and Queen's to 126 (the Gold Helms' texts too,
+  `patch-royal-text.py`), and a Legendary Ring's top roll down 34 to 156 (a roll waiting from before comes down to it;
+  Ring heroes already made keep theirs).
 - **The Christmas look only from the Christmas Castles** (1.26.6, Dec 26 2026). Fox: "The visuals from the christmas
   castle should come from the christmas castle item buff, and the christmas castle advanced item buff." The Haunted
   Castles give the same buffs (HauntedCastleBuf, HauntedCastleAdvBuf) and their bonuses, but no longer the Christmas

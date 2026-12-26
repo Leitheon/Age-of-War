@@ -174,6 +174,8 @@ module.exports = (game, H) => {
   const pending = p => {
     const day = game.npc.day(game.now()), s = p.ringHero || (p.ringHero = { management: roll(), power: roll(), stratagem: roll(), resets: 0, day });
     if (s.day !== day){ s.day = day; s.resets = 0; }
+    // (a roll waiting from before the top roll came down, 1.27.0: brought down to it)
+    const hi = ring().max; if (hi != null) for (const k of ['management', 'power', 'stratagem']) if (s[k] > hi) s[k] = hi;
     return s;
   };
   // A paid reset (after the free ones): [coins, gold] with 0, 1 or 2 attributes locked; with rules.noCents the coins

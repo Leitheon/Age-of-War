@@ -4,7 +4,7 @@
 // every hero can then wear each piece in one of 16 slots, at that level but at most one gear level per 10
 // hero levels (rules.gear). A worn piece adds its level in points to the attribute chosen when it is put on
 // (politics, attack or intelligence); the mount adds 10 x level % to the hero's marching speed. Star levels
-// (enhanced with gems) add points on top (the live server's version of the client's table), up to the stars the
+// (enhanced with gems) add 2 points each on top (STAR_POINTS; live's table before 1.27.0), up to the stars the
 // worn level can hold; the mount's stars add nothing. A lord whose every gear technology has enough stars gets
 // extra life for his troops against NPC cities (rules.starSetLife). Numbers come from the client (EquipStarWin,
 // AccouterTooltip, HeroProperties, NewArmyWin), except the research times, which the client doesn't carry, the
@@ -14,10 +14,12 @@
 const SLOT_TECH = { 1: 7, 2: 9, 3: 1, 4: 2, 5: 13, 6: 5, 7: 6, 8: 3, 9: 4, 10: 8, 11: 10, 12: 11, 13: 12, 14: 5, 15: 6, 16: 14 };
 const MOUNT_SLOT = 8, MOUNT_TECH = 3;
 const ATTR = { 1: 'pol', 2: 'atk', 3: 'int' };                 // EquipmentTech.POLITICS / ATTACK / INTELLIGENCE
-// Points a piece gets for its stars. The client's table (EquipStarWin, the tooltips) is 1.32^(stars - 3) rounded;
-// the live server cuts it off at two decimals instead, which is what the hero window shows (Fox, Oct 2026: 15 pieces
-// at 7, 8 and 9 stars add 60.45, 90 and 124.2 attack, not 60.6, 90.15 and 124.35).
-const STAR_POINTS = [0.4, 0.75, 1, 1.32, 1.74, 2.29, 3.03, 4, 5.28, 6.98, 9.21, 12.16, 16.05, 21.19, 27.98];
+// Points a piece gets for its stars: 2 a star (Fox, Dec 26 2026: "gear gives +1 stat point per level (it already does
+// this). And it will give +2 stat points per star ... So that a maxed out gear set will provide 600 bonus stats,
+// compared to the 569.7 bonus stats it gives now": 15 pieces x (10 + 30)). Before 1.27.0, the live server's table,
+// the client's 1.32^(stars - 3) cut off at two decimals (0.4, 0.75, 1, 1.32 ... 21.19, 27.98: 15 pieces at 7, 8 and
+// 9 stars added 60.45, 90 and 124.2 attack, as Fox checked live in Oct 2026).
+const STAR_POINTS = Array.from({ length: 15 }, (_, i) => 2 * (i + 1));
 const STAR_BASE_RATE = [55, 50, 45, 40, 35, 30, 25, 20, 10, 0, -5, -10, -15, -15, -15];
 const GEM_RATE = { 'enhanced.star.1': 10, 'enhanced.star.2': 15 };
 const GEM_KIND = { 'enhanced.star.1': 'delicate', 'enhanced.star.2': 'flawless' };   // (rules.gear.starRates)
