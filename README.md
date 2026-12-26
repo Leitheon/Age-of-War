@@ -649,6 +649,13 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **The Christmas look only from the Christmas Castles** (1.26.6, Dec 26 2026). Fox: "The visuals from the christmas
+  castle should come from the christmas castle item buff, and the christmas castle advanced item buff." The Haunted
+  Castles give the same buffs (HauntedCastleBuf, HauntedCastleAdvBuf) and their bonuses, but no longer the Christmas
+  Walls or map castle: a lord using a Christmas Castle or Christmas Castle Adv gets the look until the end the buff
+  then has (p.christmasLookUntil; items.christmasLook). The web buff list marks a Christmas Castle's buff (look:
+  "christmas") for the town view (`patch-christmas-look.py`). A castle buff running at the first start of 1.26.6 came
+  from the holiday shop's Christmas Castles, so it keeps the look.
 - **A War Teleporter landing on a historic hero's barbarian city sends him elsewhere** (1.26.5, Dec 25 2026). Fox: "If a
   player uses a war teleporter to teleport their city to a location where a historical hero is, that hero should move
   to a new location. Currently the hero stays in the same location, but isn't accessible." He moves to another

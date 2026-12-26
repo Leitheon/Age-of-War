@@ -7310,13 +7310,30 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         pa.buffs.HauntedCastleBuf = G.now() - 1; G.holidayTick(G.now());
         const pushedOff = seenX.find(r => r.cmd === 'server.CastleSkin' && r.data.ownerPlayerId === pa.id);
         seenX.length = 0; G.holidayTick(G.now()); const onceOnly = seenX.length;
-        G.online.delete('xmas-watch'); G.artHas = artWas; delete pa.buffs.HauntedCastleBuf;
+        // 1.26.6 (Fox, Dec 26 2026: "The visuals from the christmas castle should come from the christmas castle item
+        // buff, and the christmas castle advanced item buff."): a Haunted Castle gives the same buff, but not the look;
+        // a castle buff running at the first start of 1.26.6 came from a Christmas Castle and keeps it.
+        delete pa.buffs.HauntedCastleBuf; delete pa.christmasLookUntil;
+        G.items.add(pa, 'player.halloween.castle', 1); seenX.length = 0;
+        const usedH = ask('shop.useGoods', { itemId: 'player.halloween.castle' }), stepH = ask('common.step', {});
+        const haunted = usedH?.ok === 1 && G.items.castleThemeActive(pa) && !G.items.christmasLook(pa) && G.mapSkin(pa) === 'halloween'
+          && !seenX.some(r => r.cmd === 'server.CastleSkin') && (stepH.playerBuffs || []).some(b => b.typeId === 'HauntedCastleBuf' && !b.look);
+        const setWas = G.db.christmasLookSet; delete G.db.christmasLookSet;
+        const marked = G.markChristmasLooks(G.now()), markedAgain = G.markChristmasLooks(G.now());
+        const kept = marked >= 1 && markedAgain === 0 && pa.christmasLookUntil === pa.buffs.HauntedCastleBuf && G.items.christmasLook(pa);
+        G.db.christmasLookSet = setWas || 1;
+        G.items.add(pa, 'player.haunted.castle.adv', 1); delete pa.christmasLookUntil; delete pa.buffs.HauntedCastleBuf;
+        const usedA = ask('shop.useGoods', { itemId: 'player.haunted.castle.adv' }), stepA = ask('common.step', {});
+        const adv = usedA?.ok === 1 && G.items.christmasLook(pa) && pa.christmasLookUntil === pa.buffs.HauntedCastleAdvBuf
+          && (stepA.playerBuffs || []).some(b => b.typeId === 'HauntedCastleAdvBuf' && b.look === 'christmas');
+        ok(haunted && kept && adv, `the Christmas look comes from a Christmas Castle or Christmas Castle Adv, not a Haunted Castle (same buff); a castle buff running at the first start of 1.26.6 keeps it (${[haunted, kept, adv]})`);
+        G.online.delete('xmas-watch'); G.artHas = artWas; delete pa.buffs.HauntedCastleBuf; delete pa.buffs.HauntedCastleAdvBuf; delete pa.christmasLookUntil;
         const pubX = path.join(__dirname, '..', 'public'), jsX = fs.readFileSync(path.join(pubX, 'assets', fs.readFileSync(path.join(pubX, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
         const manX = JSON.parse(fs.readFileSync(path.join(pubX, 'asset-manifest.json'), 'utf8'));
         ok(before === 'halloween' && usedX?.ok === 1 && pushedOn?.data.castleSkin === 'christmas' && onMap?.castleSkin === 'christmas' && noArt === 'halloween'
           && stillOn === 0 && pushedOff?.data.castleSkin === 'halloween' && onceOnly === 0
           && jsX.includes('castleChristmas:{x:-14,y:-40,w:148,h:124}') && jsX.includes('g.castleSkin==="christmas"&&b>=4&&(y="castleChristmas")') && jsX.includes('christmas:"castleChristmas"')
-          && jsX.includes('aowXmasWall="/flash/ui/town/wallChristmas.webp"') && jsX.includes('a=aowXmasOn(aowPB,n)?2:') && jsX.includes('onError:k.xmas?') && manX.tiles.includes('/tiles/castleChristmas.png'),
+          && jsX.includes('aowXmasWall="/flash/ui/town/wallChristmas.webp"') && jsX.includes('a=aowXmasOn(aowPB,n)?2:') && jsX.includes('onError:k.xmas?') && jsX.includes('b.look==="christmas"') && manX.tiles.includes('/tiles/castleChristmas.png'),
           'the Christmas Castle\'s buff shows the lord\'s cities as the Christmas castle on everyone\'s map (over his skin, only with its picture in the art folder) until it runs out; the town view swaps its Walls');
       }
       const gift = G.mail.system(pa, 'A gift', 'For you'); gift.attachment = { itemId: 'consume.2.a', qty: 2 };

@@ -33,6 +33,9 @@ const BUFF_ITEMS = {
   'player.speak.silver_publicity_ambassador.permanent': ['PlayerSpeakerBuf_SPAP', 3650 * DAY], 'player.speak.silver_publicity_ambassador.15': ['PlayerSpeakerBuf_SPAP_15', 15 * DAY],
   'player.speak.gold_publicity_ambassador.permanent': ['PlayerSpeakerBuf_GPAP', 3650 * DAY], 'player.speak.gold_publicity_ambassador.15': ['PlayerSpeakerBuf_GPAP_15', 15 * DAY],
 };
+// The Christmas Castles (player.haunted.castle is the Christmas Castle's id, as live; the Haunted Castles are
+// player.halloween.castle): the ones whose buff brings the Christmas look (christmasLook).
+const CHRISTMAS_CASTLES = ['player.haunted.castle', 'player.haunted.castle.adv'];
 // "+15% to Heal for 24 hours, +25% to Resource Production for 24 hours, 10% Speed to Recruiting queue for 24 hours".
 const MULTI_BUFF_ITEMS = { 'player.christmas.gift': [['IncFoodProduceBuff', DAY], ['IncWoodProduceBuff', DAY], ['IncStoneProduceBuff', DAY], ['IncIronProduceBuff', DAY], ['HealBonusBuff', DAY], ['TrainSpeedBuff', DAY]] };
 const BUFF_NAMES = {
@@ -116,7 +119,10 @@ class Items {
   applyBuffItem(p, itemId, now){
     const list = this.multiBuffs[itemId] || (this.buffItems[itemId] ? [this.buffItems[itemId]] : null);
     if (!list) return null;
-    return list.map(([id, ms]) => this.startBuff(p, id, ms, now));
+    const ids = list.map(([id, ms]) => this.startBuff(p, id, ms, now));
+    // (a Christmas Castle's look lasts as long as the buff it just started: christmasLook)
+    if (CHRISTMAS_CASTLES.includes(itemId)) p.christmasLookUntil = Math.max(p.christmasLookUntil || 0, ...ids.map(id => p.buffs[id] || 0));
+    return ids;
   }
   // +20% troop attack / defence while War Horn or Corselet is running.
   battleBuff(p, now = Date.now()){ return { attack: this.active(p, 'PlayerIncArmyAttachBuff', now) ? 20 : 0, defence: this.active(p, 'PlayerIncArmyDefenceBuff', now) ? 20 : 0 }; }
@@ -126,6 +132,11 @@ class Items {
   trainBonus(p, now = Date.now()){ return this.active(p, 'TrainSpeedBuff', now) ? 0.1 : 0; }
   upkeepRate(p, now = Date.now()){ return this.active(p, 'StopTroopsUpkeepBuff', now) ? 0 : this.active(p, 'ReduceTroopsUpkeepBuff', now) ? 0.5 : 1; }
   castleThemeActive(p, now = Date.now()){ return this.active(p, 'HauntedCastleBuf', now) || this.active(p, 'HauntedCastleAdvBuf', now); }
+  // The Christmas Castle's look (handlers/webmisc.js, the web client's town view): only from a Christmas Castle or
+  // Christmas Castle Adv (Fox, Dec 26 2026: "The visuals from the christmas castle should come from the christmas castle
+  // item buff, and the christmas castle advanced item buff."), not the Haunted Castles, which give the same buffs: until
+  // the end the buff had when the lord last used one (p.christmasLookUntil), while the buff runs.
+  christmasLook(p, now = Date.now()){ return this.castleThemeActive(p, now) && (p?.christmasLookUntil || 0) > now; }
   // Two buildings at once in each city: Gundulf's Compass, and every new lord for his first 72 hours ("Congratulations!
   // All new players can build two buildings at one time in 72 hours." The client shows that buff by itself, from the
   // account's creation time, so the server only has to honour it.)

@@ -25,24 +25,39 @@ module.exports = (game, H) => {
   // Historic Cities wear. Each is unlocked by using its item (player.castle.skin.<name>).
   game.skinFields = p => ({ castleSkin: p.castleSkin || '', historicSkin: p.historicSkin || '', castleSkins: (p.castleSkins || []).join(',') });
   // The Christmas Castle's look (Fox, Dec 25 2026: "when the castle buff is applied the city does not take on the
-  // appearance of a larger christmas castle"): while a lord has its buff (HauntedCastleBuf or HauntedCastleAdvBuf,
-  // which the Haunted Castle items give too), his ordinary cities show on the map as the Christmas castle
+  // appearance of a larger christmas castle"): while a lord has a Christmas Castle's (or Christmas Castle Adv's) buff
+  // (items.christmasLook: not a Haunted Castle's, though it's the same buff), his ordinary cities show on the map as the Christmas castle
   // (art/tiles/castleChristmas.png), over the skin he chose; the town view's Walls are the client's
   // (/flash/ui/town/wallChristmas.webp). Only when the picture is in the art folder: without it, the skin he chose.
   const HOLIDAY_TILE = 'tiles/castleChristmas.png', themed = new Set();
   let scanned = false;
-  game.mapSkin = (p, now = game.now()) => game.items.castleThemeActive(p, now) && game.artHas?.(HOLIDAY_TILE) ? 'christmas' : p.castleSkin || '';
+  game.mapSkin = (p, now = game.now()) => game.items.christmasLook(p, now) && game.artHas?.(HOLIDAY_TILE) ? 'christmas' : p.castleSkin || '';
   game.pushMapSkin = (p, now = game.now()) => {
-    if (game.items.castleThemeActive(p, now)) themed.add(p.id);
+    if (game.items.christmasLook(p, now)) themed.add(p.id);
     const f = game.skinFields(p), skin = game.mapSkin(p, now);
     for (const conn2 of game.online.values()) conn2.send('server.CastleSkin', { ok: 1, packageId: 0, ownerPlayerId: p.id, castleSkin: skin, historicSkin: f.historicSkin });
   };
+  // Once, at the first start of 1.26.6: a castle buff running then came from a Christmas Castle, the holiday shop's (the
+  // Haunted Castles' from Halloween have run out), so it keeps the look it had. Returns how many lords.
+  game.markChristmasLooks = now => {
+    if (game.db.christmasLookSet) return 0;
+    game.db.christmasLookSet = 1; let n = 0;
+    for (const p of Object.values(game.db.players)) if (game.items.castleThemeActive(p, now) && p.christmasLookUntil == null){
+      p.christmasLookUntil = Math.max(p.buffs?.HauntedCastleBuf || 0, p.buffs?.HauntedCastleAdvBuf || 0); n++;
+    }
+    game.store.touch();
+    return n;
+  };
   // (when the buff runs out, everyone's map shows the lord's own skin again)
   game.holidayTick = now => {
-    if (!scanned){ scanned = true; for (const p of Object.values(game.db.players)) if (game.items.castleThemeActive(p, now)) themed.add(p.id); }
+    if (!scanned){
+      scanned = true;
+      game.markChristmasLooks(now);
+      for (const p of Object.values(game.db.players)) if (game.items.christmasLook(p, now)) themed.add(p.id);
+    }
     for (const id of themed){
       const p = game.db.players[id];
-      if (p && game.items.castleThemeActive(p, now)) continue;
+      if (p && game.items.christmasLook(p, now)) continue;
       themed.delete(id); if (p) game.pushMapSkin(p, now);
     }
   };

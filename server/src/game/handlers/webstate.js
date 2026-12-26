@@ -25,6 +25,8 @@ module.exports = (game, H) => {
       if (ach){ out.push({ typeId: ach[0], descName: `Achievements: ${ach[1].replace('N', game.effort.bonus(p, ach[2]))}` }); continue; }
       const y = x.typeId === 'doubleBuilding' ? { ...x, typeId: 'DoubleBuildingBuff' } : { ...x };   // (the web client's icon for Gundulf's Compass)
       if (y.typeId === 'HungerBuff' || y.endTime - now > 365 * DAY) delete y.endTime;
+      // (a Christmas Castle's buff: the town view shows the Christmas Walls; a Haunted Castle's, the same buff, doesn't)
+      if (/^HauntedCastle(Adv)?Buf$/.test(y.typeId) && game.items.christmasLook(p, now)) y.look = 'christmas';
       out.push(y);
     }
     const fresh = game.items.newLordDoubleUntil(p);
