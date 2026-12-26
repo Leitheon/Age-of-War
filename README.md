@@ -649,6 +649,12 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **1.27.0's rebalance shelved** (1.27.1, Dec 26 2026). Fox: "Shelf the change for now. I want to get some feedback
+  from my players." Gear stars, the Historic City rulers, the King and Queen and the Legendary Ring's roll are as in
+  1.26.6 again (rulers lords hold and royal heroes follow at startup; a Ring roll already brought down to 156 stays
+  there). The rebalance waits on the branch `shelf/rebalance-1.27.0`, with its client patches (`patch-gear-stars.py`,
+  `patch-royal-text.py`). Open question for it: Ring heroes get 2 points a level to 120, so a top roll (156 + 238)
+  still outranks a level 18 ruler (201 + 149); with 1 a level the tiers come out 25 apart as Fox planned.
 - **Gear stars give 2 points each; the hero tiers rebalanced** (1.27.0, Dec 26 2026). Fox: "gear gives +1 stat point
   per level (it already does this). And it will give +2 stat points per star ... So that a maxed out gear set will
   provide 600 bonus stats, compared to the 569.7 bonus stats it gives now." A worn piece adds its level and 2 points a

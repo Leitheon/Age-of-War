@@ -779,7 +779,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           && win?.name === 'Winchester' && win.level === 14 && /Winchester/.test(win.intro) && mus?.name === 'Muscat' && mus.level === 12 && /Oman/.test(mus.intro)
           && seoul?.name === 'Seoul' && pyo?.name === 'Pyongyang' && pyo.level === 12 && rulers[alfred] === world.idOf(363, 33) && srv.store.db.hh[alfred]?.status === 'ruler'
           && lux?.name === 'Luxembourg' && john?.name === 'John the Blind' && rulers[830] === world.idOf(33, 429)
-          && st.pol === 151 && st.atk === 151 && st.int === 151 && st.ldr === 176 && !held.length,
+          && st.pol === 126 && st.atk === 126 && st.int === 126 && st.ldr === 176 && !held.length,
           `every level 14 Historic City has a leader of its own history (Alfred the Great in Winchester, once Muscat, which a level 12 takes; John the Blind in Luxembourg), at 126 in each stat and 176 leadership; no city's name is there twice, and Sigismund and Aurelian, whom lords hold, lead none${held.length ? ': ' + held : ''}`);
       }
       // A ruler who no longer rules: from an NPC's city he goes free; serving the lord who holds his city, he hands
@@ -1791,7 +1791,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         && RR.get(146)?.name === 'Julius Caesar' && RR.get(1)?.bio.startsWith('Albert the Great was a German Dominican friar')
         && syncs.join() === 'true,true,false,false' && hired.name === 'Alexander the Great' && hired.base.atk === 101 && hired.leadership === 151 && hired.infro === RR.get(84).bio
         && copy.name === 'Johannes Gutenberg' && copy.base.int === RR.get(332).int && copy.leadership === RR.get(332).ldr && copy.face === 'images/icon/hero/19.png'
-        && (srv.game.hh.sync(ruler), ruler.name === 'Julius Caesar' && ruler.infro === RR.get(146).bio && ruler.base.atk === 176),
+        && (srv.game.hh.sync(ruler), ruler.name === 'Julius Caesar' && ruler.infro === RR.get(146).bio && ruler.base.atk === 151),
         'the overhauled roster: the sheet names client heroes (Alexander the Great, Henry II, Holy Roman Emperor), every name in letters a keyboard types (Trung Trac; Fox, Dec 2 2026), and a hired hero takes his new name, biography and stats; a left-out copy (19, john gutenberg) follows the one that stays (332, Johannes Gutenberg), keeping his portrait; a ruler takes his new name and biography and his city\'s ruler stats');
       // The client is told of every hero it doesn't have (the 47 DoA added) or knows by another name or biography.
       const defs = await c.call('common.getItemDefXml', {});
@@ -1996,7 +1996,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           const lord = G.createPlayer({ name: 'Ruletaker' }, { userName: 'Ruletaker' }), home = G.castlesOf(lord)[0];
           const won = A.conquer({ troops: { archer: 50 }, loot: {} }, lord, home, null, pT, G.npc.state(db, pT, Date.now()), {}, null, Date.now());
           const P = won.castle, him = G.heroes.list(P).find(h => h.historic === nap.id);
-          const joined = him && him.status === 0 && him.bound === paris && him.level === 1 && him.points === 0 && him.base.pol === 176 && him.base.atk === 176 && him.base.int === 176
+          const joined = him && him.status === 0 && him.bound === paris && him.level === 1 && him.points === 0 && him.base.pol === 151 && him.base.atk === 151 && him.base.int === 151
             && G.heroes.leadership(him) === 201 && him.loyalty === 100 && HH.state(nap.id).status === 'bound' && won.captive === null && G.heroes.vacancies(P) === G.heroes.hallSize(P);
           // He marches out (attack) but can't be sent to stay in another city, or dismissed.
           P.troops = { archer: 100 }; P.buildings[5] = { typeId: 29, level: 10 };   // (a Rally Spot to send from)
@@ -2025,8 +2025,8 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           const json = (await get('/heroes.json')).body.toString(), poseidon = JSON.parse(json).find(h => h.name === 'Poseidon');
           ok(hcSaid && rulers === 145 && pos === 'Poseidon' && napRules && led.name === 'Napoleon Bonaparte' && led.attack === base.attack && led.intelligence === base.intelligence && led.face === nap.portrait
             && notWild && joined && Array.isArray(send) && /bound to Paris/.test(send[1]) && Array.isArray(fire) && /can't be dismissed/.test(fire[1]) && stays && back && again?.level === 1
-            && poseidon.attack === 201 && poseidon.politics === 201 && poseidon.intelligence === 201 && poseidon.leadership === 226
-            && JSON.parse(json).find(h => h.name === 'Julius Caesar').attack === 176 && JSON.parse(json).find(h => h.name === 'Julius Caesar').leadership === 201
+            && poseidon.attack === 176 && poseidon.politics === 176 && poseidon.intelligence === 176 && poseidon.leadership === 226
+            && JSON.parse(json).find(h => h.name === 'Julius Caesar').attack === 151 && JSON.parse(json).find(h => h.name === 'Julius Caesar').leadership === 201
             && copyKept,
             `Historic City captures are announced to everyone ("${newsHc.join('" / "')}"); Historic City rulers: Poseidon in Atlantis, 16 capitals (Napoleon in Paris) and 128 level 14s, leading with the city's own hero numbers (${base.attack} attack) under their names, out of the barbarian cities; whoever takes Paris from the NPCs gets Napoleon there at level 1 (151 in each stat, leadership 201; Fox, Dec 2 2026), bound to it: no reinforcing ("${send?.[1]}"), no dismissing, never a prisoner; Poseidon 176 in each stat, leadership 226; a lord's own copy of a ruler keeps the sheet's stats; another lord taking Paris gets him as he is (level 50); given up, he rules Paris again, and the next taker gets him at level 1`);
           // 1.18.9 (Fox, Dec 18 2026: "allow a toggle on the heroes webpage to select male or female heroes"): /heroes.json
@@ -2484,14 +2484,14 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           const kb = G.heroes.bean(k), lv1 = G.heroes.leadership(k), kl = k.level; k.level = 50; const lv50 = G.heroes.leadership(k); k.level = kl;
           const old = { id: 0, name: 'Queen', king: 'queen', level: 40, base: { pol: 85, atk: 85, int: 85 }, added: { pol: 10, atk: 20, int: 9 }, points: 3, face: 'images/icon/player/queen.png', sex: true };
           const oc = { heroes: [old] }, mig = G.heroes.migrate(oc, null), again = G.heroes.migrate(oc, null);
-          ok(k.base.pol === 126 && k.base.atk === 126 && k.base.int === 126 && kb.management === 126 + kb.managementAdded && lv1 === 26 && kb.leadership === 26 + k.level - 1 && lv50 === 75
-            && mig && !again && old.base.atk === 126 && old.leadership === 26 && old.added.atk === 20 && old.points === 3 && G.heroes.leadership(old) === 65,
-            `a King or Queen has 126 in each base stat and leadership 26 (75 at level 50); an old one (85 each) is brought to it with his points kept`);
+          ok(k.base.pol === 101 && k.base.atk === 101 && k.base.int === 101 && kb.management === 101 + kb.managementAdded && lv1 === 26 && kb.leadership === 26 + k.level - 1 && lv50 === 75
+            && mig && !again && old.base.atk === 101 && old.leadership === 26 && old.added.atk === 20 && old.points === 3 && G.heroes.leadership(old) === 65,
+            `a King or Queen has 101 in each base stat and leadership 26 (75 at level 50); an old one (85 each) is brought to it with his points kept`);
           const pub = path.join(__dirname, '..', 'public'), html = fs.readFileSync(path.join(pub, 'index.html'), 'utf8');
           const js = fs.readFileSync(path.join(pub, 'assets', html.match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8'), defs = fs.readFileSync(path.join(pub, 'assets', js.match(/itemDefs-aow[0-9a-f]+\.js/)[0]), 'utf8');
-          ok(/126 in each attribute and leadership 26/.test(G.data.items['player.box.hero.king'].desc) && /126 in each attribute and leadership 26/.test(G.data.items['player.box.hero.queen'].desc)
-            && (defs.match(/126 in each attribute and leadership 26/g) || []).length === 2 && !/atribute value is (85|100)/.test(defs),
-            'the royal helms\' texts (the shop\'s and the client\'s item table) say 126 in each attribute and leadership 26');
+          ok(/101 in each attribute and leadership 26/.test(G.data.items['player.box.hero.king'].desc) && /101 in each attribute and leadership 26/.test(G.data.items['player.box.hero.queen'].desc)
+            && (defs.match(/101 in each attribute and leadership 26/g) || []).length === 2 && !/atribute value is (85|100)/.test(defs),
+            'the royal helms\' texts (the shop\'s and the client\'s item table) say 101 in each attribute and leadership 26');
         }
         // A King a lord already had (given before 0.3.98) becomes his Queen when the server starts.
         if (k){ Object.assign(k, { king: 'king', name: 'King', sex: false, face: 'images/icon/player/faceA3.jpg' }); }
@@ -2603,16 +2603,15 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           `the mount holds no stars: Star on it is refused ("${r.errorMsg}"), a save's mount stars are dropped, and the star set counts the other 13 (12 stars, whatever the mount had)`); }
       {
         // Gear limited by the hero's level, as Fox checked live: a level 5 hero wears nothing, level 10 wears level 1
-        // gear with 7 stars, level 20 level 2 with 8, level 30 level 3 with 9, level 100 level 10 with 15; a piece adds
-        // its level and 2 a star (1.27.0, Fox: "a maxed out gear set will provide 600"; live's table gave 60.45, 90,
-        // 124.2 and 569.7), so 15 pieces on attack add 225, 270, 315 and 600; speed is 10 x the mount's level.
+        // gear with 7 stars (+4.03 a piece), level 20 level 2 with 8, level 30 level 3 with 9, level 100 level 10
+        // with 15; 15 pieces on attack add 60.45, 90, 124.2 and 569.7; speed is 10 x the mount's level.
         const E = G.equipment, savedGear = me.gear, savedWorn = h0.gear;
         me.gear = {}; for (const t of E.types()) me.gear[t] = { lv: 10, star: 15 };
         h0.gear = {}; for (let pos = 1; pos <= 16; pos++) h0.gear[pos] = pos === 8 ? 1 : 2;
         const at = L => { h0.level = L; const b = E.bonus(me, h0), sh = E.beans(me, h0).find(e => e.heroPos === 4); return { atk: +b.atk.toFixed(2), speed: b.speed, lv: sh.lv, stars: sh.euipmenttechStarLv }; };
         const g5 = at(5), g10 = at(10), g20 = at(20), g30 = at(30), g35 = at(35), g100 = at(100);
-        ok(g5.atk === 0 && g5.lv === 0 && g10.atk === 225 && g10.lv === 1 && g10.stars === 7 && g10.speed === 10 && g20.atk === 270 && g20.stars === 8 && g30.atk === 315 && g30.stars === 9
-          && g35.lv === 3 && g35.atk === 315 && g100.atk === 600 && g100.stars === 15 && g100.speed === 100,
+        ok(g5.atk === 0 && g5.lv === 0 && g10.atk === 60.45 && g10.lv === 1 && g10.stars === 7 && g10.speed === 10 && g20.atk === 90 && g20.stars === 8 && g30.atk === 124.2 && g30.stars === 9
+          && g35.lv === 3 && g35.atk === 124.2 && g100.atk === 569.7 && g100.stars === 15 && g100.speed === 100,
           `gear follows the hero's level as on the live game: level 10 wears level 1 with 7 stars (+${g10.atk} attack), 20 level 2 with 8 (+${g20.atk}), 30 level 3 with 9 (+${g30.atk}), 100 level 10 with 15 (+${g100.atk}); speed 10 x the mount's level`);
         // The star set life bonus belongs to the lord: his lowest star on the 14 gear technologies.
         h0.level = 30; h0.gear = {};
@@ -3791,15 +3790,11 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       }
       delete db.armies[a3.id]; delete db.armies[a16.id]; delete db.armies[a11.id];
       // Recruit Hero: a Legendary Ring makes one hero; three free re-rolls a day, then coins and gold. Each attribute
-      // rolls 50 to 156 (Fox, Dec 26 2026: "decreased by 34" from 190), every value as likely; a roll waiting from
-      // before comes down to 156.
+      // rolls 50 to 190 (Fox, Dec 10 2026: "Increase it to 190"), every value as likely.
       { const rnd = Math.random, lo = G.rules.ringHero.min, hi = G.rules.ringHero.max, seen = [];
         for (const v of [0, 0.999999]){ Math.random = () => v; me.items['hero.gen.npc2'] = 1; delete me.ringHero; await c.call('hero.GetRandomHero', {}); seen.push(me.ringHero.management, me.ringHero.power, me.ringHero.stratagem); }
-        me.ringHero = { ...me.ringHero, management: 190, power: 120, stratagem: 170 }; await c.call('hero.GetRandomHero', {});
-        const waited = [me.ringHero.management, me.ringHero.power, me.ringHero.stratagem].join();
         Math.random = rnd; delete me.ringHero;
-        ok(lo === 50 && hi === 156 && seen.slice(0, 3).every(x => x === 50) && seen.slice(3).every(x => x === 156) && waited === '156,120,156',
-          `a Legendary Ring's hero rolls each attribute from ${lo} to ${hi} (${seen.join(', ')}); a roll waiting from before comes down to ${hi} (${waited})`); }
+        ok(lo === 50 && hi === 190 && seen.slice(0, 3).every(x => x === 50) && seen.slice(3).every(x => x === 190), `a Legendary Ring's hero rolls each attribute from ${lo} to ${hi} (${seen.join(', ')})`); }
       me.items['hero.gen.npc2'] = 0;
       const noRing = await c.call('hero.GetRandomHero', {});
       me.items['hero.gen.npc2'] = 1;
@@ -5634,7 +5629,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         const kingBuy = await call2('shop.buyPooled', { itemId: 'player.box.hero.king', amount: 1 });
         ok(Object.entries(HERO).every(([id, gold]) => wares[id] && wares[id].price === gold) && !wares['hero.gen.npc2'] && !wares['player.box.hero.npc'] && !wares['player.queue.building']
           && ['player.box.hero.king', 'player.box.hero.queen', 'player.box.hero.rg', 'player.box.hero.a', 'player.box.hero.b'].every(id => !wares[id]) && kingBuy.data.ok < 0
-          && bought.data.ok === 1 && (!hall || (!Array.isArray(used) && G.heroes.list(home).length === before + 1)) && /126/.test(king.desc) && king.name === 'Gold Helm of King' && G.data.items['player.box.hero.queen'].name === 'Gold Helm of Queen',
+          && bought.data.ok === 1 && (!hall || (!Array.isArray(used) && G.heroes.list(home).length === before + 1)) && /101/.test(king.desc) && king.name === 'Gold Helm of King' && G.data.items['player.box.hero.queen'].name === 'Gold Helm of Queen',
           `the shop sells Fox's 4 hero recruitment items (Plate Helm of Lancelot ${rg.price.toLocaleString('en-US')} gold ... Ardee's Sigil of Recruitment ${sigil.price.toLocaleString('en-US')}), none of the rest, and the medal boxes, The Lost Armor Script, The Art of War, The Wealth of Nations, Excalibur, the Adv City and War Teleporters, Bernini's Hammer and Speech Text at his prices; a Plate Helm bought gives its hero${hall ? '' : ' (no Feasting Hall room to try it)'}`);
       }
       const order = await call2('common.setCityOrder', { order: String(home.id) }), wrong = await call2('common.setCityOrder', { order: '1,2' });
@@ -6746,7 +6741,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           && row('15th') === '15th 9 5% 15% 25% 35% 10% 25% 40% 55% Back to 0 stars' && row('1st') === want(0, '1st', 'Stays at 0') && row('4th') === want(3, '4th', 'Back to 1 star')
           && levels === 6 && /Weaponry and Shield Construction/.test(page) && /Workshop 10, Forge 10 16 Wood, 16 Iron Ore, 1 The Lost Armor Script Instant 100 15/.test(plain(page))
           && /Mount Training/.test(page) && /Forge 10, Stable 10 16 Thoroughbred, 16 Iron Ore, 1 The Lost Armor Script Instant 100 —/.test(plain(page))
-          && /Stars 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 Points 2 4 6 8 10 12 14 16 18 20 22 24 26 28 30/.test(plain(page)) && /15 \+250%/.test(plain(page)) && /Researching the next gear level keeps its stars/.test(page),
+          && /Stars 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 Points 0\.4 0\.75 1 1\.32/.test(plain(page)) && /15 \+250%/.test(plain(page)) && /Researching the next gear level keeps its stars/.test(page),
           `the Gear page lists each star's chance by gem kind and count, as the Workshop rolls it (the 9th star: "${row('9th')}"), what the ${levels} kinds of gear level need, what stars add and the star set`);
       }
       {
