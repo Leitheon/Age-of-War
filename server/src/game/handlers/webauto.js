@@ -135,9 +135,12 @@ module.exports = (game, H) => {
     if (queued){ game.store.touch(); game.pushTroops(c); game.pushResources(c); }   // (an open Barracks window reloads its queue)
   };
 
-  const goalReply = c => {
+  // (cities: which of the lord's cities have Troop Goals on, for the city list's "(On)": Fox, Dec 27 2026, "Add the (On)
+  // that is on the Building and Autofarm menus to the troop building menu as well")
+  const goalReply = (c, p) => {
     const g = goal(c), n = counts(c), b = running(c, n);
-    return { batches: g.batches, troopOrder: ORDER, useWorkingPop: !!g.useWorkingPop, maxStackMinutes: stackMinutes(g.maxStackMinutes), enabled: !!g.enabled, running: g.enabled && b ? b.priority : 0, ...n };
+    return { batches: g.batches, troopOrder: ORDER, useWorkingPop: !!g.useWorkingPop, maxStackMinutes: stackMinutes(g.maxStackMinutes), enabled: !!g.enabled, running: g.enabled && b ? b.priority : 0, ...n,
+      cities: p ? game.castlesOf(p).map(x => ({ id: x.id, enabled: !!x.troopGoal?.enabled })) : [] };
   };
   // The cities a save goes to (1.24.0; Fox, Dec 24 2026: "instead of a checkmark to save a setting to all cities, make
   // it a button that says "save to multiple cities" and then the player can select which cities to save that setting
@@ -148,7 +151,7 @@ module.exports = (game, H) => {
     if (Array.isArray(d.cityIds)){ const ids = new Set(d.cityIds.map(Number)); return mine.filter(x => x === c || ids.has(x.id)); }
     return d.applyAll ? mine : [c];
   };
-  H['troopgoal.getConfig'] = (conn, d, cmd) => { const c = game.castleOr(conn, cmd, d.castleId); if (c) game.reply(conn, cmd, goalReply(c)); };
+  H['troopgoal.getConfig'] = (conn, d, cmd) => { const c = game.castleOr(conn, cmd, d.castleId); if (c) game.reply(conn, cmd, goalReply(c, conn.player)); };
   H['troopgoal.saveConfig'] = (conn, d, cmd) => {
     const c = game.castleOr(conn, cmd, d.castleId); if (!c) return;
     if (!Array.isArray(d.batches) || d.batches.length > BATCHES) return game.fail(conn, cmd, -1, `Up to ${BATCHES} batches.`);
@@ -159,7 +162,7 @@ module.exports = (game, H) => {
       if (d.maxStackMinutes != null) g.maxStackMinutes = stackMinutes(d.maxStackMinutes);
     }
     game.store.touch();
-    game.reply(conn, cmd, { applied: cities.length, ...goalReply(c) });
+    game.reply(conn, cmd, { applied: cities.length, ...goalReply(c, conn.player) });
   };
   // The two options on their own, as they're changed (the batches wait for Save Goals).
   H['troopgoal.setOptions'] = (conn, d, cmd) => {
@@ -176,7 +179,27 @@ module.exports = (game, H) => {
     if (d.enabled && !game.troops.barracks(c).length) return game.fail(conn, cmd, -30, 'Build a Barracks first.');
     g.enabled = !!d.enabled; game.store.touch();
     if (g.enabled) trainTick(c, conn.player, game.now());
-    game.reply(conn, cmd, { enabled: g.enabled, running: goalReply(c).running });
+    const r = goalReply(c, conn.player);
+    game.reply(conn, cmd, { enabled: g.enabled, running: r.running, cities: r.cities });
+  };
+  // Enable all / Disable all (Fox, Dec 27 2026: "Also add an (enable all) and (disable all) button"; Building Goals and
+  // Auto Farm Items too, game.setAllCities): every city of the lord's that can, with the ones that can't and why.
+  game.setAllCities = (p, enabled, set) => {
+    let done = 0; const skipped = [];
+    for (const x of game.castlesOf(p)){ const why = set(x); if (why) skipped.push({ id: x.id, name: x.name, why }); else done++; }
+    game.store.touch();
+    return { done, skipped };
+  };
+  H['troopgoal.setEnabledAll'] = (conn, d, cmd) => {
+    const c = game.castleOr(conn, cmd, d.castleId); if (!c) return;
+    const p = conn.player, on = !!d.enabled, now = game.now();
+    const r = game.setAllCities(p, on, x => {
+      if (on && !game.troops.barracks(x).length) return 'no Barracks';
+      goal(x).enabled = on; if (on) trainTick(x, p, now);
+      return null;
+    });
+    game.log.info(`${p.name}: Troop Goals ${on ? 'on' : 'off'} in all cities (${r.done}${r.skipped.length ? `; not ${r.skipped.map(x => x.name).join(', ')}` : ''})`);
+    game.reply(conn, cmd, { ...r, ...goalReply(c, p) });
   };
 
   // ---------- coordinated attacks ----------
@@ -247,6 +270,18 @@ module.exports = (game, H) => {
     a.enabled = !!d.enabled; game.store.touch();
     game.log.info(`${conn.player.name}: Auto Farm Items ${a.enabled ? 'on' : 'off'} in ${c.name}`);
     game.reply(conn, cmd, { enabled: a.enabled });
+  };
+  H['automation.setEnabledAll'] = (conn, d, cmd) => {
+    const c = game.castleOr(conn, cmd, d.castleId); if (!c) return;
+    const p = conn.player, on = !!d.enabled;
+    const r = game.setAllCities(p, on, x => {
+      const a = auto(x);
+      if (on && !game.armies.rallyLevel(x)) return 'no Rally Spot';
+      if (on && !a.checked.some(Boolean)) return 'no target ticked';
+      a.enabled = on; return null;
+    });
+    game.log.info(`${p.name}: Auto Farm Items ${on ? 'on' : 'off'} in all cities (${r.done}${r.skipped.length ? `; not ${r.skipped.map(x => x.name).join(', ')}` : ''})`);
+    game.reply(conn, cmd, { ...r, ...autoReply(c, p) });
   };
   H['automation.setHeroExcluded'] = (conn, d, cmd) => {
     const c = game.castleOr(conn, cmd, d.castleId); if (!c) return;

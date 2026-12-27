@@ -649,6 +649,14 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Troop Goals' city list says which cities have it on; Enable all and Disable all** (1.29.0, Dec 27 2026). Fox: "Add
+  the (On) that is on the Building and Autofarm menus to the troop building menu as well. Also add an (enable all) and
+  (disable all) button." Troop Goals' replies carry the lord's cities and which have it on, for "(On)" in its city
+  list as in Building Goals' and Auto Farm Items'. Each of the three windows has Enable all and Disable all beside
+  its switch (troopgoal / buildauto / automation.setEnabledAll, game.setAllCities): the city's own settings are
+  saved first, as the switch does; Enable all turns it on in every city that can, and its message names the ones that
+  can't and why (no Barracks; no buildings in its goals; no Rally Spot or no target ticked). Client:
+  `patch-enable-all.py`.
 - **The Christmas castle's map tile in its own size; the Christmas Castles' own buff icons** (1.28.1, Dec 26 2026). The
   map tile `art/tiles/castleChristmas.png` is retail's animation 265 (MapExtra.swf's halloCastle) at the web client's
   scale (0.94 of retail's, as its castle4 is of CastleLv4), 92 x 129, drawn 7,-62 from the tile's spot as retail draws

@@ -6993,6 +6993,32 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       const after = ask('troopgoal.getConfig', {});
       ok(off.ok === 1 && off.troopOrder.length === 12 && saved.ok === 1 && on.ok === 1 && on.running === 0 && warriors === 300 && after.queued[1] === 300,
         `Troop Goals: the running batch queues the Warriors still short of the target across the Barracks (queued counts toward it, so it's then met) (${[off.ok, off.troopOrder?.length, saved.ok, on.ok, on.running, warriors, after.queued?.[1], JSON.stringify(Object.fromEntries(Object.entries(q).map(([k, v]) => [k, v.map(x => x.type + 'x' + x.num)])))]})`);
+      // 1.29.0 (Fox, Dec 27 2026: "Add the (On) that is on the Building and Autofarm menus to the troop building menu as
+      // well. Also add an (enable all) and (disable all) button."): Troop Goals' replies list the cities and which have it
+      // on, and each of Troop Goals, Building Goals and Auto Farm Items turns on in every city that can, and off in all.
+      {
+        const c2 = G.createCastle(pa, { name: 'Allsecond' });
+        const askAll = (cmd, data) => { replies.length = 0; G.handle(conn, cmd, { ...data, castleId: city.id, packageId: 1 }); return replies.find(r => r.cmd === cmd)?.data; };
+        const onOf = r => Object.fromEntries((r?.cities || []).map(x => [x.id, x.enabled]));
+        const tgCfg = askAll('troopgoal.getConfig', {}), tgOn = askAll('troopgoal.setEnabledAll', { enabled: true });
+        const tgSw = askAll('troopgoal.setEnabled', { enabled: true }), tgOff = askAll('troopgoal.setEnabledAll', { enabled: false });
+        const troops = tgCfg?.cities?.length === G.castlesOf(pa).length && tgOn?.done === 1 && tgOn.skipped?.[0]?.name === 'Allsecond' && tgOn.skipped[0].why === 'no Barracks'
+          && onOf(tgOn)[city.id] === true && onOf(tgOn)[c2.id] === false && tgOn.enabled === true && onOf(tgSw)[city.id] === true
+          && tgOff?.done === G.castlesOf(pa).length && !tgOff.skipped.length && Object.values(onOf(tgOff)).every(v => v === false) && !city.troopGoal.enabled;
+        const baWas = JSON.stringify(city.buildAuto || null);
+        askAll('buildauto.saveConfig', { rows: [{ type: 2, count: 1, level: 1 }] });
+        const baOn = askAll('buildauto.setEnabledAll', { enabled: true }), baOff = askAll('buildauto.setEnabledAll', { enabled: false });
+        const build = baOn?.done === 1 && baOn.skipped?.[0]?.why === 'no buildings in its goals' && onOf(baOn)[city.id] === true && onOf(baOn)[c2.id] === false
+          && baOff?.done === G.castlesOf(pa).length && !city.buildAuto.enabled;
+        if (baWas === 'null') delete city.buildAuto; else city.buildAuto = JSON.parse(baWas);
+        const autoWas = JSON.stringify(city.automation || null);
+        city.automation = { ...(city.automation || { checked: [], autoAbandonValley: false, noReport: false, enabled: false, excluded: [] }), checked: [true] };
+        const afOn = askAll('automation.setEnabledAll', { enabled: true }), afOff = askAll('automation.setEnabledAll', { enabled: false });
+        const farm = afOn?.done === 1 && afOn.skipped?.[0]?.why === 'no Rally Spot' && onOf(afOn)[city.id] === true && afOff?.done === G.castlesOf(pa).length && !city.automation.enabled;
+        if (autoWas === 'null') delete city.automation; else city.automation = JSON.parse(autoWas);
+        G.abandonCastle(pa, c2);
+        ok(troops && build && farm, `Troop Goals' city list says which cities have it on; Enable all turns Troop Goals, Building Goals and Auto Farm Items on in every city that can (naming the ones that can't and why), Disable all off in all (${[troops, build, farm]})`);
+      }
       ask('troopgoal.setEnabled', { enabled: false });
       // Stacks no longer than the max stack time, spread over every Barracks; only the people the fields don't need,
       // unless Use Working Population is on (Fox, Dec 5 2026).

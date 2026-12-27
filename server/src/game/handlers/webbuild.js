@@ -229,4 +229,17 @@ module.exports = (game, H) => {
     if (a.enabled) tick(c, conn.player, game.now());
     game.reply(conn, cmd, reply(c, conn.player));
   };
+  // Enable all / Disable all (Fox, Dec 27 2026; webauto.js game.setAllCities).
+  H['buildauto.setEnabledAll'] = (conn, d, cmd) => {
+    const c = game.castleOr(conn, cmd, d.castleId); if (!c) return;
+    const p = conn.player, on = !!d.enabled, now = game.now();
+    const r = game.setAllCities(p, on, x => {
+      const a = cfg(x);
+      if (on && !a.rows.length) return 'no buildings in its goals';
+      a.enabled = on; if (on) tick(x, p, now);
+      return null;
+    });
+    game.log.info(`${p.name}: Building Goals ${on ? 'on' : 'off'} in all cities (${r.done}${r.skipped.length ? `; not ${r.skipped.map(x => x.name).join(', ')}` : ''})`);
+    game.reply(conn, cmd, { ...r, ...reply(c, p) });
+  };
 };
