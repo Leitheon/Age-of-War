@@ -71,6 +71,10 @@ module.exports = (game, H) => {
     o.filledGive += f.take; o.filledWant += f.pay;
     ship(p.id, c.id, o.giveResource, f.take, now);
     ship(o.playerId, o.castleId, o.wantResource, f.pay, now);
+    // In the activity log, the admin's Activity > Market trades (Fox, Dec 27 2026: "The market trade log isn't working in
+    // the admin panel": only the Flash client's market, market.js, wrote there): what the taker gave and got for it.
+    if (o.playerId !== p.id) game.security.activity({ type: 'market', ids: [p.id, o.playerId], taker: p.name, takerCity: c.name, maker: o.playerName,
+      makerCity: o.cityName, paidRes: o.wantResource, paid: f.pay, gotRes: o.giveResource, got: f.take, offerId: o.id }, now);
     return f;
   };
 

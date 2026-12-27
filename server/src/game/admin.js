@@ -94,7 +94,13 @@ class AdminPage {
         return `${L(e.from)} (${esc(e.fromCity || '?')}) sent ${this.res(e.res)} to ${L(e.to)} (${esc(e.toCity || '?')})${back && e.toCityId ? ` ${this.link(q, 'take back', 'mini')}` : ''}`;
       }
       case 'reinforce': return `${L(e.from)} stationed ${this.troops(e.troops)}${Object.keys(e.res || {}).length ? ` and ${this.res(e.res)}` : ''} in ${L(e.to)}'s ${esc(e.toCity || '?')}`;
-      case 'market': return `${L(e.seller)} sold ${num(e.amount)} ${esc(e.res === 'wood' ? 'lumber' : e.res)} to ${L(e.buyer)} at ${esc(e.price)} gold each (${num(e.total)} gold)`;
+      case 'market': {
+        const rn = r => esc(r === 'wood' ? 'lumber' : r);
+        // (the web client's market: resource for resource, webmarket.js)
+        if (e.taker != null) return `${L(e.taker)} (${esc(e.takerCity || '?')}) gave ${num(e.paid)} ${rn(e.paidRes)} to ${L(e.maker)} (${esc(e.makerCity || '?')}) for ${num(e.got)} ${rn(e.gotRes)}`
+          + ` <span class="dim">(${(Number(e.paid) / Math.max(1, Number(e.got))).toLocaleString('en-US', { maximumFractionDigits: 3 })} ${rn(e.paidRes)} a ${rn(e.gotRes)}; ${esc(e.maker)}'s offer #${esc(e.offerId)})</span>`;
+        return `${L(e.seller)} sold ${num(e.amount)} ${rn(e.res)} to ${L(e.buyer)} at ${esc(e.price)} gold each (${num(e.total)} gold)`;
+      }
       case 'policy': return `${L(e.to)} used ${esc(e.policy)} on ${L(e.from)}'s ${esc(e.fromCity || '?')}: ${num(e.amount)} ${esc(e.what || '')}`;
       case 'battle': return `${L(e.attacker)} ${e.kind === 'colonize' ? 'tried to colonize' : e.kind === 'colony' ? 'fought' : 'attacked'} ${L(e.defender)}'s ${esc(e.defenderCity || '?')} ${e.at ? `(${esc(e.at)})` : ''}: `
         + `<b>${e.won ? 'won' : 'lost'}</b> in ${e.rounds} round${e.rounds === 1 ? '' : 's'}; the attacker lost ${this.troops(e.attLost)}, the defender ${this.troops(e.defLost)}`
@@ -503,10 +509,21 @@ class AdminPage {
     const cityName = id => g.db.castles[id]?.name || (id ? `city ${id}` : '');
     const journal = lines.length ? `<table><tr><th>When (UTC)</th><th>Kind</th><th>City</th><th>What</th></tr>${lines.map(l => `<tr><td class="nw">${new Date(l.t).toISOString().slice(0, 19).replace('T', ' ')}</td><td class="nw dim">${KL[l.k] || l.k}</td><td class="nw">${esc(cityName(l.c))}</td><td>${esc(l.s)}</td></tr>`).join('')}</table>`
       : '<p class="dim">Nothing yet. The journal records from 1.11.0 on.</p>';
+    // Total troops, as the game's Total Troops panel counts them (Fox, Dec 27 2026: "I want to be able to see the total
+    // troop count at the top of the investigate page just like it shows in-game"): every city's at home and every army
+    // of his out, by kind in the game's order; and his resources in all cities ("and total resources if possible").
+    const allTroops = {};
+    for (const src of [...cities.map(c => c.troops), ...armies.map(x => x.troops)]) for (const [k, n] of Object.entries(src || {})) allTroops[k] = (allTroops[k] || 0) + (Number(n) || 0);
+    const troopOrder = Object.entries(g.data.troops || {}).sort(([x], [y]) => Number(x) - Number(y)).map(([, t]) => t.field).filter(Boolean);
+    const troopKinds = [...troopOrder, ...Object.keys(allTroops).filter(k => !troopOrder.includes(k))].filter(k => allTroops[k] > 0);
+    const totalRes = k => cities.reduce((s2, c) => s2 + (Number(c.res?.[k]) || 0), 0);
     return `<h2>Investigate: ${esc(p.name)} <span class="dim">account ${this.who(a)}</span></h2>
-      <table class="facts"><tr><td>Rank / title</td><td>${esc(g.quests.rankName(p))} / ${esc(g.quests.titleName(p))}</td></tr><tr><td>Prestige / honor</td><td>${num(p.prestige)} / ${num(p.honor)}</td></tr>
-        <tr><td>Cents</td><td>${num(p.coins)}</td></tr><tr><td>Gold (all cities)</td><td>${num(cities.reduce((s2, c) => s2 + (c.res?.gold || 0), 0))}</td></tr>
-        <tr><td>Valleys</td><td>${num(A.valleysHeld(p))} of ${num(A.valleyCap(p))}</td></tr><tr><td>Last in</td><td>${when(p.lastLoginAt)} UTC${g.online.has(p.id) ? ' <span class="b on">online</span>' : ''}</td></tr></table>
+      <div class="cols"><div><table class="facts"><tr><td>Rank / title</td><td>${esc(g.quests.rankName(p))} / ${esc(g.quests.titleName(p))}</td></tr><tr><td>Prestige / honor</td><td>${num(p.prestige)} / ${num(p.honor)}</td></tr>
+        <tr><td>Cents</td><td>${num(p.coins)}</td></tr><tr><td>Gold (all cities)</td><td>${num(totalRes('gold'))}</td></tr>
+        <tr><td>Resources (all cities)</td><td>${num(totalRes('food'))} food, ${num(totalRes('wood'))} lumber, ${num(totalRes('stone'))} stone, ${num(totalRes('iron'))} iron</td></tr>
+        <tr><td>Valleys</td><td>${num(A.valleysHeld(p))} of ${num(A.valleyCap(p))}</td></tr><tr><td>Last in</td><td>${when(p.lastLoginAt)} UTC${g.online.has(p.id) ? ' <span class="b on">online</span>' : ''}</td></tr></table></div>
+        <div><h4>Total troops</h4>${troopKinds.length ? `<table class="facts">${troopKinds.map(k => `<tr><td>${esc(tName(k))}</td><td class="n">${num(allTroops[k])}</td></tr>`).join('')}</table>` : '<p class="dim">No troops.</p>'}
+        <p class="dim">In all his cities and his armies out, as the game's Total Troops counts them.</p></div></div>
       <div class="nav sub"><a class="tab" href="#cities">Cities (${cities.length})</a><a class="tab" href="#research">Research</a><a class="tab" href="#items">Items (${items.length})</a><a class="tab" href="#armies">Armies out (${armies.length})</a><a class="tab" href="#journal">Journal</a></div>
       <h3 id="cities">Cities</h3>${cities.map(city).join('') || '<p class="dim">None.</p>'}
       <h3 id="research">Research</h3><p>${techs || '<span class="dim">none</span>'}</p>${running ? `<p>Under way: ${running}</p>` : ''}

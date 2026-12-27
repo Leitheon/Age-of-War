@@ -649,6 +649,17 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Gear stars give 2 points each; web market trades in the activity log; the Investigate page's totals** (1.31.0, Dec 27
+  2026). Fox: "let's go ahead and make the changes to the stats of gear and stars we discussed previously": the gear
+  half of 1.27.0's shelved rebalance (a worn piece adds its level and 2 points a star, so 15 pieces at level 10 and 15
+  stars add 600, where live's table gave 569.7; the Gear page's table and the web client's tooltip,
+  `patch-gear-stars.py`). The hero tiers stay on `shelf/rebalance-1.27.0`. Fox: "The market trade log isn't working in
+  the admin panel": only the Flash client's market wrote there; the web market's trades between two lords now do too
+  (what the taker gave and got, from whose offer), shown on Activity > Market trades with the rate. Trades before
+  1.31.0 weren't recorded. And "when investigating an account, I want to be able to see the total troop count at the top
+  of the investigate page just like it shows in-game ... and total resources": a Total troops table beside the
+  summary (every city's troops at home and every army out, by kind, as the game's Total Troops counts them) and his
+  food, lumber, stone and iron in all cities.
 - **Recall all in the Troops tab** (1.30.0, Dec 27 2026). Fox: "can we get recall all button next to the troop
   movements ... one big button matching the length of all the waves". When two or more of the city's marches can be
   recalled (those going out, which have their own Recall), a button right of the side panel's march list, as tall as

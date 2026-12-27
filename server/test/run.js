@@ -2603,15 +2603,16 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           `the mount holds no stars: Star on it is refused ("${r.errorMsg}"), a save's mount stars are dropped, and the star set counts the other 13 (12 stars, whatever the mount had)`); }
       {
         // Gear limited by the hero's level, as Fox checked live: a level 5 hero wears nothing, level 10 wears level 1
-        // gear with 7 stars (+4.03 a piece), level 20 level 2 with 8, level 30 level 3 with 9, level 100 level 10
-        // with 15; 15 pieces on attack add 60.45, 90, 124.2 and 569.7; speed is 10 x the mount's level.
+        // gear with 7 stars, level 20 level 2 with 8, level 30 level 3 with 9, level 100 level 10 with 15; a piece adds
+        // its level and 2 a star (1.31.0, Fox: "a maxed out gear set will provide 600"; live's table gave 60.45, 90,
+        // 124.2 and 569.7), so 15 pieces on attack add 225, 270, 315 and 600; speed is 10 x the mount's level.
         const E = G.equipment, savedGear = me.gear, savedWorn = h0.gear;
         me.gear = {}; for (const t of E.types()) me.gear[t] = { lv: 10, star: 15 };
         h0.gear = {}; for (let pos = 1; pos <= 16; pos++) h0.gear[pos] = pos === 8 ? 1 : 2;
         const at = L => { h0.level = L; const b = E.bonus(me, h0), sh = E.beans(me, h0).find(e => e.heroPos === 4); return { atk: +b.atk.toFixed(2), speed: b.speed, lv: sh.lv, stars: sh.euipmenttechStarLv }; };
         const g5 = at(5), g10 = at(10), g20 = at(20), g30 = at(30), g35 = at(35), g100 = at(100);
-        ok(g5.atk === 0 && g5.lv === 0 && g10.atk === 60.45 && g10.lv === 1 && g10.stars === 7 && g10.speed === 10 && g20.atk === 90 && g20.stars === 8 && g30.atk === 124.2 && g30.stars === 9
-          && g35.lv === 3 && g35.atk === 124.2 && g100.atk === 569.7 && g100.stars === 15 && g100.speed === 100,
+        ok(g5.atk === 0 && g5.lv === 0 && g10.atk === 225 && g10.lv === 1 && g10.stars === 7 && g10.speed === 10 && g20.atk === 270 && g20.stars === 8 && g30.atk === 315 && g30.stars === 9
+          && g35.lv === 3 && g35.atk === 315 && g100.atk === 600 && g100.stars === 15 && g100.speed === 100,
           `gear follows the hero's level as on the live game: level 10 wears level 1 with 7 stars (+${g10.atk} attack), 20 level 2 with 8 (+${g20.atk}), 30 level 3 with 9 (+${g30.atk}), 100 level 10 with 15 (+${g100.atk}); speed 10 x the mount's level`);
         // The star set life bonus belongs to the lord: his lowest star on the 14 gear technologies.
         h0.level = 30; h0.gear = {};
@@ -6760,7 +6761,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           && row('15th') === '15th 9 5% 15% 25% 35% 10% 25% 40% 55% Back to 0 stars' && row('1st') === want(0, '1st', 'Stays at 0') && row('4th') === want(3, '4th', 'Back to 1 star')
           && levels === 6 && /Weaponry and Shield Construction/.test(page) && /Workshop 10, Forge 10 16 Wood, 16 Iron Ore, 1 The Lost Armor Script Instant 100 15/.test(plain(page))
           && /Mount Training/.test(page) && /Forge 10, Stable 10 16 Thoroughbred, 16 Iron Ore, 1 The Lost Armor Script Instant 100 —/.test(plain(page))
-          && /Stars 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 Points 0\.4 0\.75 1 1\.32/.test(plain(page)) && /15 \+250%/.test(plain(page)) && /Researching the next gear level keeps its stars/.test(page),
+          && /Stars 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 Points 2 4 6 8 10 12 14 16 18 20 22 24 26 28 30/.test(plain(page)) && /15 \+250%/.test(plain(page)) && /Researching the next gear level keeps its stars/.test(page),
           `the Gear page lists each star's chance by gem kind and count, as the Workshop rolls it (the 9th star: "${row('9th')}"), what the ${levels} kinds of gear level need, what stars add and the star set`);
       }
       {
@@ -7388,7 +7389,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         ok(before === 'halloween' && usedX?.ok === 1 && pushedOn?.data.castleSkin === 'christmas' && onMap?.castleSkin === 'christmas' && noArt === 'halloween'
           && stillOn === 0 && pushedOff?.data.castleSkin === 'halloween' && onceOnly === 0
           && jsX.includes('castleChristmas:{x:7,y:-62,w:92,h:129}') && jsX.includes('g.castleSkin==="christmas"&&b>=4&&(y="castleChristmas")') && jsX.includes('christmas:"castleChristmas"')
-          && jsX.includes('aowXmasWall="/flash/ui/town/wallChristmas.webp"') && jsX.includes('a=aowXmasOn(aowPB,n)?2:') && jsX.includes('onError:k.xmas?') && jsX.includes('b.look==="christmas"') && jsX.includes('g.look==="christmas"&&/^HauntedCastle(Adv)?Buf$/.test(String(g.typeId))?Me+(g.typeId==="HauntedCastleAdvBuf"?"shop/christmascastleadv.png":"shop/christmascastle.png")') && manX.tiles.includes('/tiles/castleChristmas.png'),
+          && jsX.includes('aowXmasWall="/flash/ui/town/wallChristmas.webp"') && jsX.includes('a=aowXmasOn(aowPB,n)?2:') && jsX.includes('const nf=[2,4,6,8,10,12,14,16,18,20,22,24,26,28,30],') && jsX.includes('onError:k.xmas?') && jsX.includes('b.look==="christmas"') && jsX.includes('g.look==="christmas"&&/^HauntedCastle(Adv)?Buf$/.test(String(g.typeId))?Me+(g.typeId==="HauntedCastleAdvBuf"?"shop/christmascastleadv.png":"shop/christmascastle.png")') && manX.tiles.includes('/tiles/castleChristmas.png'),
           'the Christmas Castle\'s buff shows the lord\'s cities as the Christmas castle on everyone\'s map (over his skin, only with its picture in the art folder) until it runs out; the town view swaps its Walls');
       }
       const gift = G.mail.system(pa, 'A gift', 'For you'); gift.attachment = { itemId: 'consume.2.a', qty: 2 };
@@ -7414,6 +7415,26 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         && order.matched.fills === 1 && order.matched.bought === 500 && order.matched.spent === 50 && order.offer?.giveAmount === 10 && order.offer.wantAmount === 100
         && Math.floor(B.c.res.gold) === 4890 && mineAfter.myOffers.length === 0,
         'the market: an offer holds what it gives; taking part of it, then an order at its price, fill it, and the rest of the order waits on the board');
+      {
+        // 1.30.1 (Fox, Dec 27 2026: "The market trade log isn't working in the admin panel"): both trades are in the
+        // activity log, and the admin's Activity page (Market trades) shows them.
+        const logged = G.security.events({ types: ['market'], ids: [B.p.id] }).filter(e => e.taker === 'Buyer');
+        const take = logged.find(e => e.paidRes === 'gold' && e.paid === 50 && e.got === 500 && e.gotRes === 'food' && e.maker === 'Seller');
+        const html = G.admin.describe(take || {});
+        ok(logged.length === 2 && take && logged.every(e => e.ids.includes(S.p.id) && e.makerCity === S.c.name && e.takerCity === B.c.name)
+          && /gave 50 gold to .*Seller.* for 500 food/.test(html) && /0\.1 gold a food/.test(html),
+          `web market trades are in the activity log and the admin's Market trades list (${logged.length}: ${html.replace(/<[^>]+>/g, '').slice(0, 120)})`);
+        // The Investigate page's Total troops (Fox, Dec 27 2026: "just like it shows in-game") and total resources: every
+        // city's troops at home and every army out, by kind, and the resources of all his cities.
+        const troopsWas = { ...B.c.troops }; B.c.troops = { ...B.c.troops, militia: 1234, archer: 56 };
+        const armyId = 'inv-test-army', A0 = G.armies.list(); A0[armyId] = { id: armyId, playerId: B.p.id, castleId: B.c.id, troops: { archer: 44, scouter: 3 }, mission: 5, target: B.c.fieldId, reachTime: G.now() + 60000 };
+        const invB = G.admin.page(new URLSearchParams({ view: 'investigate', name: 'Buyer' })), invT = (typeof invB === 'string' ? invB : String(invB.body || invB.html || '')).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+        delete A0[armyId]; B.c.troops = troopsWas;
+        const tn = f => G.admin.troopName(f), sumR = k => G.castlesOf(B.p).reduce((x, c) => x + (Number(c.res[k]) || 0), 0);
+        ok(invT.includes(`Total troops ${tn('militia')} 1,234 ${tn('scouter')} 3 ${tn('archer')} 100`) || (invT.includes(`${tn('militia')} 1,234`) && invT.includes(`${tn('archer')} 100`) && invT.includes(`${tn('scouter')} 3`))
+          && invT.includes(`Resources (all cities) ${Math.floor(sumR('food')).toLocaleString('en-US')} food, ${Math.floor(sumR('wood')).toLocaleString('en-US')} lumber`),
+          `the Investigate page shows his total troops (cities and armies out, by kind) and his resources in all cities (${(invT.match(/Total troops.{0,80}/) || [''])[0]})`);
+      }
       {
         // The Trading quests from the web market (Fox, Nov 28 2026: "double check all quests"): offering food for gold
         // sells it; taking that offer (gold for food) buys it.
