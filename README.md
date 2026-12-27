@@ -649,6 +649,18 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Hero tiers: Historic City rulers, Legendary Ring heroes and Kings and Queens** (1.32.0, Dec 27 2026). Fox, at max
+  level with no gear or buffs and every point in one attribute: "18 HC = 500 max base stat and 500 leadership, 16 HC =
+  450 ... 450, 14 HC = 400 ... 400, Ring = 350 max base stat and 200 leadership", the top historic heroes as they are
+  (250 and 300), "King = 200 max base stat and 150 leadership". Rulers' base politics, attack, intelligence and
+  leadership are 351, 301 and 251 (were 176/226, 151/201 and 126/176; `historic.rulerStats`), plus 149 level points
+  and 1 leadership a level. A Ring hero keeps 2 points a level, and his rolls go 50 to 112 (were 50 to 190;
+  `ringHero.max`); his leadership is 81 plus 1 a level (`ringHero.leadership`; it was his level), 200 at 120, so he
+  leads a full march. A King or Queen keeps 101 in each attribute, and his leadership is 51 plus 1 a level (was 26;
+  `royalHero.leadership`). Ring heroes already made, and a roll waiting in Recruit Hero, come down to 112 in any
+  attribute above it, their points kept; hired rulers and Kings and Queens take the new numbers when the server starts.
+  A Historic City still defends with its own hero (`historicGarrison.hero`). The Gold Helms' text in the web client
+  says leadership 51 (`patch-royal-leadership.py`).
 - **Who's online in the alliance's Members tab; Last Online** (1.31.1, Dec 27 2026). Fox: "In the alliance member tab
   only, member names should be displayed as green if that player is currently online. Also there should be a column to
   show when players were "last online"". The member list (alliance.getAllianceMembers) now says whether each member is

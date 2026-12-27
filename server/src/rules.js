@@ -309,8 +309,9 @@ const DEFAULTS = {
   heroExpBase: 150,                // experience to reach the next level = heroExpBase x level^2 (live: all 137 heroes in Fox's captures, 150 at 1 to 2,160,000 at 120)
   // A King or Queen (the royal helms): 101 in each base stat and a leadership of 26 that grows 1 a level, as a historic
   // hero's does (Fox, Nov 25 2026, for Age of War: "the King/Queen should have base stats of 101 and leadership of
-  // 26"; was 85 each, and leadership his level as any hero's). Royal heroes already hired are brought to it.
-  royalHero: { base: 101, leadership: 26 },
+  // 26"; was 85 each, and leadership his level as any hero's; Dec 27 2026, at level 100: "King = 200 max base stat and
+  // 150 leadership": 101 + 99 points, and 51 + 99, from 26). Royal heroes already hired are brought to it.
+  royalHero: { base: 101, leadership: 51 },
   heroMaxLevel: 100,               // the highest level a hero reaches (Fox; a Legendary Ring's hero: ringHero.maxLevel)
   heroAwardGoldPerLevel: 100,      // UNVERIFIED: gold for "Reward" = this x hero level, +heroAwardLoyalty
   heroAwardLoyalty: 5,
@@ -899,7 +900,10 @@ const DEFAULTS = {
     rulerLevel: 1,
     // rulerStats by the city's level (Fox, Dec 2 2026: "The leader of the level 18 gets 176 base all stats and 226 base
     // leadership; the leaders of the level 16s get 151 ... and 201; the leaders of the level 14's get 126 ... and 176").
-    rulerStats: { 14: { pol: 126, atk: 126, int: 126, ldr: 176 }, 16: { pol: 151, atk: 151, int: 151, ldr: 201 }, 18: { pol: 176, atk: 176, int: 176, ldr: 226 } },
+    // 1.32.0 (Fox, Dec 27 2026, at level 150: "18 HC = 500 max base stat and 500 leadership, 16 HC = 450 ... 450,
+    // 14 HC = 400 ... 400"): each base plus his 149 level points, and leadership plus 1 a level after the first.
+    // Rulers lords hold follow at startup (hh.sync). A Historic City defends with historicGarrison.hero, not these.
+    rulerStats: { 14: { pol: 251, atk: 251, int: 251, ldr: 251 }, 16: { pol: 301, atk: 301, int: 301, ldr: 301 }, 18: { pol: 351, atk: 351, int: 351, ldr: 351 } },
     rulerStatsByHero: {},
     rulers: { 'Atlantis': 'Poseidon', 'Washington, D.C.': 'George Washington', 'Beijing': 'Kublai Khan', 'Babylon': 'King Hammurabi of Babylon',
       'Moscow': 'Ivan the Terrible', 'Prague': 'Charles IV, Holy Roman Emperor', 'Berlin': 'Frederick the Great', 'Vienna': 'Maria Theresa',
@@ -1101,8 +1105,12 @@ const DEFAULTS = {
   // day (the client: "Free reset of attributes 3 times today").
   // A Legendary Ring's hero (Fox's live capture, Oct 26 2026): level 1, loyalty 70, 2 points a level, up to level 120
   // (his eight 120s). Rolls seen: 51 to 110 in his capture, as low as 60 and as high as 170 on live (Fox); the top
-  // roll 190 (Fox, Dec 10 2026: "Increase it to 190"; 170 before 1.12.1).
-  ringHero: { level: 1, min: 50, max: 190, freeResets: 3, maxLevel: 120, pointsPerLevel: 2 },
+  // roll 190 (Fox, Dec 10 2026: "Increase it to 190"; 170 before 1.12.1), 112 since 1.32.0 (Fox, Dec 27 2026, at level
+  // 120: "Ring = 350 max base stat and 200 leadership": a top roll of 112 + 238 level points; he keeps his 2 a level).
+  // Rolls above max, waiting or on Ring heroes already made, come down to it (heroes.ringStats).
+  // leadership: his at level 1, plus 1 a level after it, as a historic hero's (81 + 119 = 200 at 120; before 1.32.0 his
+  // level, as an ordinary hero's).
+  ringHero: { level: 1, min: 50, max: 112, freeResets: 3, maxLevel: 120, pointsPerLevel: 2, leadership: 81 },
   // The Governor election (fame.js; Fox and the wiki): lords with minPrestige vote once a day; the poll closes at the
   // daily reset on closeDay (0 Sunday ... 6 Saturday; Monday, Fox).
   votes: { enabled: true, minPrestige: 1000, closeDay: 1 },

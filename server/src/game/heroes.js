@@ -76,9 +76,11 @@ class HeroLogic {
   // An ordinary hero's leadership is his level, 1 to 100 (Fox). A historic hero's is his own base (the historic
   // heroes sheet) plus 1 for every level after the first (Fox). He leads (leadership x 10 + level) x leadership
   // troops in full (rules.leadership); see Combat.ledShare.
-  // A King's or Queen's is rules.royalHero.leadership plus 1 a level after the first, as a historic hero's.
+  // A King's or Queen's is rules.royalHero.leadership plus 1 a level after the first, as a historic hero's, and a
+  // Legendary Ring hero's rules.ringHero.leadership plus 1 a level after the first (1.32.0; his level before).
   leadership(h){
-    const lv = Math.max(1, Math.min(this.maxLevel(h), h.level || 1));
+    const lv = Math.max(1, Math.min(this.maxLevel(h), h.level || 1)), ring = h.ringHero ? this.rules.ringHero?.leadership : null;
+    if (ring != null) return ring + lv - 1;
     return h.leadership != null ? h.leadership + (h.historic || h.king ? lv - 1 : 0) : lv;
   }
   // What the lord's officials give city c: the Mayor's politics (production in %, and the points for construction,
@@ -229,10 +231,20 @@ class HeroLogic {
     if (L != null && h.leadership !== L){ h.leadership = L; changed = true; }
     return changed;
   }
+  // A Legendary Ring hero's rolled base stats no higher than rules.ringHero.max (1.32.0, Fox, Dec 27 2026: the top
+  // roll 190 to 112); his spent and unspent points stay. True if changed.
+  ringStats(h){
+    const hi = this.rules.ringHero?.max;
+    if (!h?.ringHero || hi == null || !h.base) return false;
+    let changed = false;
+    for (const k of ['pol', 'atk', 'int']) if (h.base[k] > hi){ h.base[k] = hi; changed = true; }
+    return changed;
+  }
   migrate(c, p = null){
     let changed = false;
     // 0.3.98: royal heroes from before became a Queen for a lord and a King for a lady, with the royal portraits.
     // (and, Nov 25 2026, every royal hero to rules.royalHero's stats, wherever he is)
+    for (const h of this.list(c)) if (this.ringStats(h)) changed = true;
     for (const h of this.list(c)) if (h.king){
       if (this.royalStats(h)) changed = true;
       if (!p) continue;
