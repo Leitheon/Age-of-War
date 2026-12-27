@@ -649,6 +649,12 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Recall all in the Troops tab** (1.30.0, Dec 27 2026). Fox: "can we get recall all button next to the troop
+  movements ... one big button matching the length of all the waves". When two or more of the city's marches can be
+  recalled (those going out, which have their own Recall), a button right of the side panel's march list, as tall as
+  the list, asks first ("Recall all N outgoing marches from this city?") as one march's Recall does, then recalls each
+  (army.callBackArmy) and says how many if any couldn't be. On the phone layout it's a bar under the list. Client:
+  `patch-recall-all.py`.
 - **Troop Goals' city list says which cities have it on; Enable all and Disable all** (1.29.0, Dec 27 2026). Fox: "Add
   the (On) that is on the Building and Autofarm menus to the troop building menu as well. Also add an (enable all) and
   (disable all) button." Troop Goals' replies carry the lord's cities and which have it on, for "(On)" in its city

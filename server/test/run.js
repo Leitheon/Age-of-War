@@ -7019,6 +7019,16 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         G.abandonCastle(pa, c2);
         ok(troops && build && farm, `Troop Goals' city list says which cities have it on; Enable all turns Troop Goals, Building Goals and Auto Farm Items on in every city that can (naming the ones that can't and why), Disable all off in all (${[troops, build, farm]})`);
       }
+      // 1.30.0 (Fox, Dec 27 2026: "can we get recall all button next to the troop movements ... one big button matching the
+      // length of all the waves"): the Troops tab's Recall all, as tall as the marches, asks first, then recalls each.
+      {
+        const pubR = path.join(__dirname, '..', 'public'), htmlR = fs.readFileSync(path.join(pubR, 'index.html'), 'utf8');
+        const jsR = fs.readFileSync(path.join(pubR, 'assets', htmlR.match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8'), cssR = fs.readFileSync(path.join(pubR, 'assets', htmlR.match(/index-aow[0-9a-f]+\.css/)[0]), 'utf8');
+        ok(/function aowRA\(\{list:e,castleId:n,onRecalled:s\}\)/.test(jsR) && jsR.includes('H("army.callBackArmy",{castleId:n,armyId:Number(x.armyId)})') && jsR.includes('"Recall All Troops"')
+          && jsR.includes('aowRec.length>1&&t.jsx("div",{className:"aow-recall-all no-drag"') && jsR.includes('(y.filter(R=>R&&R.direction!==2))') && jsR.includes('querySelector(".btb-rows")')
+          && /\.aow-recall-all\{position:absolute;left:428px/.test(cssR) && /\.hud-lab \.aow-recall-all\{/.test(cssR),
+          'the Troops tab has Recall all beside the marches when two or more can be recalled: as tall as the list, it asks first, then recalls each going out');
+      }
       ask('troopgoal.setEnabled', { enabled: false });
       // Stacks no longer than the max stack time, spread over every Barracks; only the people the fields don't need,
       // unless Use Working Population is on (Fox, Dec 5 2026).
