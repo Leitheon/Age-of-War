@@ -5114,6 +5114,23 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         && accepted.ok === 1 && allyInfo.levelId === 8 && allyInfo.allianceLevel === 'Member' && members.members.length === 2 && members.members[0].userName === me.name
         && !members.members.find(m => m.userName === 'Allyson').accountName && index.indexAllianceInfoBean.memberCount === 2 && index.indexAllianceInfoBean.memberLimit === 20 && index.indexAllianceInfoBean.leaderName === me.name,
         'a lord with an Embassy applies, an officer accepts him as a Member, and the member list and alliance info show it (20 members for a level 2 Embassy)');
+      {
+        // 1.31.1 (Fox, Dec 27 2026: "In the alliance member tab only, member names should be displayed as green if that
+        // player is currently online. Also there should be a column to show when players were "last online""): the
+        // member list says who's online and when the others last were (set when they go); the Members tab greens them.
+        const allyP = Object.values(G.db.players).find(q => q.name === 'Allyson'), allyConn = G.online.get(allyP.id), wasAt = allyP.lastOnlineAt;
+        const onNow = members.members.every(m => m.online === true && Math.abs(m.lastOnlineTime - G.now()) < 10000);
+        const fake = { id: 'lo-test', player: allyP, ip: 'test', closed: false, send(){}, close(){} };
+        G.online.set(allyP.id, fake); G.disconnect(fake); const stamped = Math.abs((allyP.lastOnlineAt || 0) - G.now()) < 5000;
+        allyP.lastOnlineAt = G.now() - 3 * 3600e3;
+        const away = (await c.call('alliance.getAllianceMembers', {})).members.find(m => m.userName === 'Allyson');
+        if (allyConn) G.online.set(allyP.id, allyConn); allyP.lastOnlineAt = wasAt;
+        const pubM = path.join(__dirname, '..', 'public'), htmlM = fs.readFileSync(path.join(pubM, 'index.html'), 'utf8');
+        const jsM = fs.readFileSync(path.join(pubM, 'assets', htmlM.match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8'), cssM = fs.readFileSync(path.join(pubM, 'assets', htmlM.match(/index-aow[0-9a-f]+\.css/)[0]), 'utf8');
+        ok(onNow && stamped && away.online === false && Math.abs(away.lastOnlineTime - (G.now() - 3 * 3600e3)) < 5000
+          && jsM.includes('t.jsx("td",{className:d.online?"aow-online":void 0') && /\.al-table td\.aow-online\{color:#13842b/.test(cssM),
+          `the alliance's member list says who's online (green in the Members tab) and when the others were last online, set when they go (${[onNow, stamped, away?.online, away?.lastOnlineTime && Math.round((G.now() - away.lastOnlineTime) / 3600e3) + 'h']})`);
+      }
       const vice = await c.call('alliance.setPowerForUserByAlliance', { userName: 'Allyson', typeId: 5 });
       const up = await ally.x.call('alliance.setPowerForUserByAlliance', { userName: me.name, typeId: 6 });
       const crows = await rival.x.call('alliance.createAlliance', { castleId: rival.qc.id, allianceName: 'Crows' });

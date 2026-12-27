@@ -351,9 +351,16 @@ class Alliances {
     return { id: a.id, rank: i + 1, name: a.name, createrName: a.creatorName || '', playerName: this.player(a.leader)?.name || '', member: a.members.length,
       city: this.members(a).reduce((s, q) => s + this.g.castlesOf(q).length, 0), prestige: x.prestige, honor: this.honor(a), description: a.info || '' };
   }
+  // (online and lastOnlineTime, for the Members tab only: Fox, Dec 27 2026, "In the alliance member tab only, member names
+  // should be displayed as green if that player is currently online. Also there should be a column to show when
+  // players were "last online"": the client's Last Online column shows when they're sent. Before 1.31.1 nothing
+  // recorded leaving, so a lord not seen since says when he last signed in.)
   memberBeans(a, viewer){
+    const now = this.g.now();
     return this.members(a).sort((x, y) => this.rank(x) - this.rank(y) || (y.prestige || 0) - (x.prestige || 0))
-      .map(q => ({ ...this.g.beans.playerInfo(q, this.g.castlesOf(q)), accountName: q.id === viewer?.id ? q.account : '' }));
+      .map(q => { const on = this.g.online.has(q.id);
+        return { ...this.g.beans.playerInfo(q, this.g.castlesOf(q)), accountName: q.id === viewer?.id ? q.account : '', online: on,
+          lastOnlineTime: on ? now : (q.lastOnlineAt || q.lastLoginAt || 0) }; });
   }
   // The War Reports (Military Situation): the alliance's own record of its members' battles, kept when they happen
   // (Fox, Nov 28 2026: "Alliance War reports should be persistent. Either up to 30 days or up to 300 pages, whichever

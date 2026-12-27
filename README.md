@@ -649,6 +649,13 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Who's online in the alliance's Members tab; Last Online** (1.31.1, Dec 27 2026). Fox: "In the alliance member tab
+  only, member names should be displayed as green if that player is currently online. Also there should be a column to
+  show when players were "last online"". The member list (alliance.getAllianceMembers) now says whether each member is
+  online and when he last was (p.lastOnlineAt: set when he disconnects, and every minute while he's on; before 1.31.1
+  nothing recorded it, so a lord not seen since shows when he last signed in). The Members tab greens an online
+  member's name (`patch-members-online.py`); its Last Online column ("Online", or so many minutes, hours or days ago)
+  and the sort by it were the client's own, shown once the server sends these.
 - **Gear stars give 2 points each; web market trades in the activity log; the Investigate page's totals** (1.31.0, Dec 27
   2026). Fox: "let's go ahead and make the changes to the stats of gear and stars we discussed previously": the gear
   half of 1.27.0's shelved rebalance (a worn piece adds its level and 2 points a star, so 15 pieces at level 10 and 15

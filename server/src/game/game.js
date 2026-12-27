@@ -864,7 +864,10 @@ class Game {
     this.effort.check(p, this.now(), false);
   }
   disconnect(conn){
-    if (conn.player && this.online.get(conn.player.id) === conn){ this.online.delete(conn.player.id); this.log.info(`${conn.player.name} disconnected`); }
+    if (conn.player && this.online.get(conn.player.id) === conn){
+      this.online.delete(conn.player.id); conn.player.lastOnlineAt = this.now(); this.store.touch();
+      this.log.info(`${conn.player.name} disconnected`);
+    }
   }
 
   // ---------- timers ----------
@@ -916,6 +919,9 @@ class Game {
     this.webTick?.(now);   // Troop Goals and Coordinated Attacks (handlers/webauto.js)
     try { this.raffle?.tick(now); } catch (e){ this.log.error(`raffle: ${e.stack || e.message}`); }   // (its reminders and draw: raffle.js)
     try { this.holidayTick?.(now); } catch (e){ this.log.error(`Christmas Castle look: ${e.stack || e.message}`); }   // (its buff running out: handlers/webmisc.js)
+    // When a lord was last online (the alliance's Members tab, alliances.memberBeans): set when he goes, and every minute
+    // while he's on, so a restart that drops everyone at once still leaves it close.
+    if (now - (this._onlineStamp || 0) >= 60000){ this._onlineStamp = now; for (const id of this.online.keys()){ const q = this.db.players[id]; if (q) q.lastOnlineAt = now; } }
     try { this.hh.dailyMove(now); } catch (e){ this.log.error(`historic heroes' daily move: ${e.stack || e.message}`); }
     // (raised barbarian cities due to turn back into their lords' flats: rules.buildNpc.revertDays)
     if (now - (this.lastRaisedScan || 0) > 30000){ this.lastRaisedScan = now; try { this.armies.revertRaised(now); } catch (e){ this.log.error(`raised barbarian cities: ${e.stack || e.message}`); } }

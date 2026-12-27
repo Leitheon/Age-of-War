@@ -140,3 +140,5 @@
 .aow-recall-all:hover{border-image-source:url(/_uiassets/img/skin__264__controls_Button_b40_over.png)}
 .aow-recall-all:active{border-image-source:url(/_uiassets/img/skin__189__controls_Button_b40_down.png)}
 .hud-lab .aow-recall-all{position:relative;left:auto;width:100%;min-height:0;height:28px!important;margin-top:2px}
+
+.al-table td.aow-online{color:#13842b;font-weight:700}
