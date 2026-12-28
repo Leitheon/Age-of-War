@@ -649,6 +649,11 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Auto Farm Items' Enable all and Disable all can be seen** (1.32.1, Dec 27 2026). Fox: "I think the all enable and
+  all disable buttons are not visible". That window places every control absolutely, and the two buttons 1.29.0 added
+  had no place of their own, so they sat behind its title at the top left. They now sit in a row under the
+  Enabled/Disabled button, as wide as it, and the window is 42 px taller to hold them (`patch-autofarm-allbtn.py`).
+  Troop Goals' and Building Goals' were in a row by their toggle already.
 - **Hero tiers: Historic City rulers, Legendary Ring heroes and Kings and Queens** (1.32.0, Dec 27 2026). Fox, at max
   level with no gear or buffs and every point in one attribute: "18 HC = 500 max base stat and 500 leadership, 16 HC =
   450 ... 450, 14 HC = 400 ... 400, Ring = 350 max base stat and 200 leadership", the top historic heroes as they are

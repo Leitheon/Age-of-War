@@ -142,3 +142,8 @@
 .hud-lab .aow-recall-all{position:relative;left:auto;width:100%;min-height:0;height:28px!important;margin-top:2px}
 
 .al-table td.aow-online{color:#13842b;font-weight:700}
+
+.auto-win{height:min(614px,calc(var(--win-vh, 100vh) - 16px))}
+.auto-win .aow-af-all{position:absolute;top:566px;z-index:3;width:97px;height:30px;margin:0;padding:0;font-size:13px}
+.auto-win .aow-af-en{left:18px}
+.auto-win .aow-af-dis{left:121px}

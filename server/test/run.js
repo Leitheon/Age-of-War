@@ -7055,6 +7055,15 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         if (autoWas === 'null') delete city.automation; else city.automation = JSON.parse(autoWas);
         G.abandonCastle(pa, c2);
         ok(troops && build && farm, `Troop Goals' city list says which cities have it on; Enable all turns Troop Goals, Building Goals and Auto Farm Items on in every city that can (naming the ones that can't and why), Disable all off in all (${[troops, build, farm]})`);
+        // 1.32.1 (Fox, Dec 27 2026: "I think the all enable and all disable buttons are not visible"): Auto Farm Items
+        // places every control absolutely, so its two have a place of their own, under the Enabled/Disabled button.
+        const pub = path.join(__dirname, '..', 'public'), html = fs.readFileSync(path.join(pub, 'index.html'), 'utf8');
+        const js = fs.readFileSync(path.join(pub, 'assets', html.match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8'), css = fs.readFileSync(path.join(pub, 'assets', html.match(/index-aow[0-9a-f]+\.css/)[0]), 'utf8');
+        const afBtn = k => new RegExp(`className:"hos-btn aow-allbtn aow-af-all aow-af-${k} no-drag",type:"button",title:"[^"]+",onClick:\\(\\)=>aowAfAll\\(!${k === 'en' ? 0 : 1}\\)`).test(js);
+        const at = (sel, re) => (css.match(new RegExp(sel.replace(/[.]/g, '\\.') + '\\{[^}]*\\}', 'g')) || []).some(r => re.test(r));
+        ok(afBtn('en') && afBtn('dis') && at('.auto-win .aow-af-all', /position:absolute;top:566px/) && at('.auto-win .aow-af-en', /left:18px/) && at('.auto-win .aow-af-dis', /left:121px/)
+          && (css.match(/\.auto-win\{height:min\((\d+)px/g) || []).at(-1) === '.auto-win{height:min(614px',
+          "Auto Farm Items' Enable all and Disable all sit under its Enabled/Disabled button (the window 42 px taller), not behind its title");
       }
       // 1.30.0 (Fox, Dec 27 2026: "can we get recall all button next to the troop movements ... one big button matching the
       // length of all the waves"): the Troops tab's Recall all, as tall as the marches, asks first, then recalls each.
