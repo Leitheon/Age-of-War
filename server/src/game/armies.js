@@ -629,7 +629,7 @@ class ArmyLogic {
       const st = g.npc.state(this.db, tile, now), npcCity = tile.type === world.T.NPC;
       // (an ordinary NPC hero is shown without a portrait in a scout report, as live: heroUrl="")
       const plainHero = h => (h ? { name: h.name, level: h.level } : null);
-      const defender = npcCity ? g.hh.asRuler(tile.id, st.ruler) || (!tile.historic ? g.hh.defender(tile.id, now) || plainHero(g.npc.hero(tile, now)) : null) : plainHero(g.npc.hero(tile, now));
+      const defender = npcCity ? g.hh.asRuler(tile.id, st.ruler) || (!tile.historic ? g.hh.defender(tile.id, now) || (st.heroTaken ? null : plainHero(g.npc.hero(tile, now))) : null) : plainHero(g.npc.hero(tile, now));
       // Live (Informatics 7, one Scout): an NPC city compares against its level; a Historic City against its own.
       const scouts = a.troops.scouter || 0, level = npcCity ? (tile.historic ? tile.historic.level : g.npc.techLevel(tile)) : tile.level || 0;
       const d = this.wildInformatics(p, c) - level + (npcCity ? this.scoutBonus(scouts) : 0);
@@ -722,7 +722,7 @@ class ArmyLogic {
       // (a Historic City's ruling hero, rules.historic.rulers, under his own name and portrait)
       const ruler = g.hh.asRuler(tile.id, npcState.ruler) || hhDef;
       // The NPC city's own hero (live: "Aaron (Level 3)").
-      npcHero = !ruler && tile.type === world.T.NPC ? g.npc.hero(tile, now) : null;
+      npcHero = !ruler && tile.type === world.T.NPC && !npcState.heroTaken ? g.npc.hero(tile, now) : null;   // (none once taken: npc.state heroTaken)
       defender = { troops: npcState.troops, forts: npcState.forts, mods: tile.type === world.T.NPC ? g.npc.mods(tile, g.data.techs, ruler, npcState.troops) : {} };
       if (ruler) defHero = { name: ruler.name, level: ruler.level, face: ruler.face };
       else if (npcHero) defHero = npcHero;
@@ -838,7 +838,11 @@ class ArmyLogic {
           // starts afresh (1.22.0; Fox, Dec 24 2026: "Just hitting the city normally and getting the loyalty to 0
           // should capture the hero. This way people with max city slots don't have to drop a city, and don't have to
           // fight full troops to capture it"). Not a Historic City's ruler: he goes with the city.
-          if (!tile.historic && g.rules.npcConquest?.captureWhenFull !== false) conquest.freed = this.zeroNoCapture(p, c, tile, npcHero, now);
+          // The city then stays as the battle left it, loyalty 0, its troops and defenses as they are, recovering as after
+          // any attack (1.34.1; Fox, Dec 28 2026: "NPC cities that cannot be captured due to title/city limit should stay at
+          // 0 loyalty and not reset loyalty or troop count"), so a lord with room can take it; its hero, once captured, is
+          // gone until it recovers (npc.state heroTaken), so each later wave doesn't capture another.
+          if (!tile.historic && g.rules.npcConquest?.captureWhenFull !== false){ conquest.freed = this.zeroNoCapture(p, c, tile, npcHero, now); conquest.stay = true; }
         }
         else conquest.city = this.conquer(a, p, c, hero, tile, npcState, fortsAfter, npcHero, now);
       }
@@ -846,12 +850,16 @@ class ArmyLogic {
     if (dc){ dc.troops = cityLeft; dc.forts = fortsAfter; g.pushTroops(dc); g.pushResources(dc); g.push(dp.id, 'server.FortificationsUpdate', { castleId: dc.id, fortification: g.beans.forts(dc) }); }
     // (No Capture: troops and defenses full again for the next wave, its loyalty as the attack left it; at 0, those and
     // its loyalty afresh. Its goods as looted, growing back over rules.npcRecoverHours.)
-    else if ((refresh || conquest?.freed) && r.attackerWon && !conquest?.city){
+    else if ((refresh || (conquest?.freed && !conquest.stay)) && r.attackerWon && !conquest?.city){
       const f = g.npc.full(tile, now), kept = npcState.res || f.res;
       if (conquest?.freed) g.npc.save(this.db, tile, { troops: f.troops, forts: f.forts, res: kept, ruler: f.ruler, loyalty: g.npc.topLoyalty(tile) }, now);
       else g.npc.save(this.db, tile, { ...npcState, troops: f.troops, forts: f.forts, res: kept }, now);
     }
-    else if (!conquest?.city && !vg.length){ npcState.troops = r.defLeft; npcState.forts = fortsAfter; g.npc.save(this.db, tile, npcState, now); }   // (a valley's garrison didn't fight its lord's troops)
+    else if (!conquest?.city && !vg.length){
+      npcState.troops = r.defLeft; npcState.forts = fortsAfter;
+      if (conquest?.stay && (conquest.freed?.captive || conquest.freed?.hh)) npcState.heroTaken = true;   // (its hero, or a historic hero there, gone)
+      g.npc.save(this.db, tile, npcState, now);
+    }   // (a valley's garrison didn't fight its lord's troops)
     // A city a lord holds (Fox: his Historic City; since 1.7.0 any city, rules.npcConquest.lordsCities): won attacks
     // lower its loyalty, and at 0 it is taken; every hero still in it becomes the new lord's prisoner.
     const anyCity = (g.rules.npcConquest?.lordsCities ?? 'all') === 'all';

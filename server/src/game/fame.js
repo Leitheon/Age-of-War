@@ -110,8 +110,24 @@ class Fame {
     const stars = this.g.equipment.setStars(p, null);
     for (const n of STARS) if (stars >= n) add('star', String(n));
   }
-  checkAll(now = this.g.now()){ for (const p of Object.values(this.db.players)) this.check(p, now); }
-  list(kind, key){ return (this.hall()[kind][String(key)] || []).map((e, i) => ({ p: this.player(e.id), at: e.at, ranking: i + 1 })).filter(x => x.p); }
+  checkAll(now = this.g.now()){ this.prune(); for (const p of Object.values(this.db.players)) this.check(p, now); }
+  // Ranked among the lords still on the server (1.34.1; Fox, Dec 28 2026: "I have since deleted that account, but now
+  // the hall of fame rank numbers are skewed": a list was numbered before the missing lord was left out).
+  list(kind, key){ return (this.hall()[kind][String(key)] || []).filter(e => this.player(e.id)).map((e, i) => ({ p: this.player(e.id), at: e.at, ranking: i + 1 })); }
+  // A lord's entries leave every list when he is removed (an account deleted, a lord restarted: game.removeLord), and
+  // any left by one already gone (prune), so the places below close up and the list has room again.
+  forget(id){
+    let n = 0;
+    for (const kind of Object.values(this.hall())) for (const [key, list] of Object.entries(kind)){ const k = list.filter(e => e.id !== id); n += list.length - k.length; kind[key] = k; }
+    if (n) this.g.store.touch();
+    return n;
+  }
+  prune(){
+    let n = 0;
+    for (const kind of Object.values(this.hall())) for (const [key, list] of Object.entries(kind)){ const k = list.filter(e => this.db.players[e.id]); n += list.length - k.length; if (k.length !== list.length) kind[key] = k; }
+    if (n){ this.g.store.touch(); this.g.log.info(`Hall of Fame: ${n} entr${n === 1 ? 'y' : 'ies'} of lords no longer on the server removed`); }
+    return n;
+  }
 }
 
 module.exports = { Fame, GOVERNOR_BUFF, PRESTIGE_MARKS: PRESTIGE, HALL_TITLES: TITLES, HALL_STARS: STARS };

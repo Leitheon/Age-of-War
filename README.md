@@ -649,6 +649,18 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **An NPC city a lord can't take stays at loyalty 0; Hall of Fame ranks** (1.34.1, Dec 28 2026).
+  - Fox: "Players often try to help another play capture one, and if they accidently get the loyalty to 0, it would
+    reset and any loyalty waves would be killed since the npc reset. NPC cities that cannot be captured due to
+    title/city limit should stay at 0 loyalty and not reset loyalty or troop count." A lord with no room for another
+    city who brings an NPC city to loyalty 0 still captures its hero (1.22.0), but the city now stays as the battle
+    left it, loyalty 0, troops and defenses as they are, recovering as after any attack, so a lord with room can take
+    it. Its hero, once captured, is gone until the city recovers or the daily reset (`npc.state` `heroTaken`), so later
+    waves don't capture another. No Capture attacks still start the city afresh.
+  - Fox: "I have since deleted that account, but now the hall of fame rank numbers are skewed." A list was numbered
+    before lords no longer on the server were left out. It is now ranked among the lords still here; a lord removed
+    (Delete account, Restart lord) takes his places with him (`fame.forget`), and places left by lords already gone are
+    cleared (`fame.prune`), so the lists have room again.
 - **Troops in valleys, and PvP treasure by what each side destroys** (1.34.0, Dec 28 2026). Fox: "Let's open it up to
   valleys. So that the retail method of farming amulets would work. Putting 2mil pults and 2mil scouts into a valley and
   having someone else hit it with 40k cavs"; "if you kill 20million resources worth of troops, you qualify ... each

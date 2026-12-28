@@ -119,7 +119,7 @@ class NpcLogic {
       delete db.npc[tile.id];
       return { ...full, fresh: true };
     }
-    return { troops, forts, res, ruler: full.ruler, loyalty };
+    return { troops, forts, res, ruler: full.ruler, loyalty, ...(s.heroTaken ? { heroTaken: true } : {}) };   // (heroTaken: its hero captured at loyalty 0 by a lord who couldn't take it, armies.attack; back once it has recovered or after the daily reset)
   }
   // An NPC or Historic City's loyalty when untouched (its survey's), or null for a valley.
   topLoyalty(tile){ return tile.type === world.T.NPC ? this.survey(tile).support : null; }
@@ -212,7 +212,7 @@ class NpcLogic {
   }
   save(db, tile, state, now){
     db.npc = db.npc || {};
-    db.npc[tile.id] = { troops: state.troops, forts: state.forts, res: state.res, ruler: state.ruler, loyalty: state.loyalty, hitAt: now };
+    db.npc[tile.id] = { troops: state.troops, forts: state.forts, res: state.res, ruler: state.ruler, loyalty: state.loyalty, hitAt: now, ...(state.heroTaken ? { heroTaken: true } : {}) };
   }
 }
 

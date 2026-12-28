@@ -595,6 +595,7 @@ class Game {
     const carry = {};
     for (const f of ['adminMute', 'frozen']) if (this.security.live(p[f], now)) carry[f] = JSON.parse(JSON.stringify(p[f]));
     if (p.gifts?.length) carry.gifts = [...p.gifts];
+    this.fame.forget(p.id);   // (his Hall of Fame places, 1.34.1)
     delete this.db.players[p.id];
     this.online.delete(p.id);
     a.playerId = null;
