@@ -155,10 +155,17 @@ class GiftLinks {
   hoursOf(s){ return s.hours ?? this.rules.hours; }
 
   // A story as the client and the link page show it.
+  // A kind of story as Player Info's Gift Pop-ups lists it (GiftLinks.KIND_LABELS; the hero levels by rules.gifts.heroLevelStep).
+  kindLabel(kind){
+    const step = this.rules.heroLevelStep || 25, t = GiftLinks.KIND_LABELS[kind] || '';
+    return t.replace('{step}', step).replace('{step2}', step * 2).replace('{step3}', step * 3);
+  }
+  // Every kind a lord can turn off, and whether he has (gift.quietList).
+  quietList(p){ return GiftLinks.QUIET_KINDS.map(kind => ({ kind, label: this.kindLabel(kind), quiet: !!p?.giftQuiet?.[kind] })); }
   bean(s, now = this.g.now()){
     const it = this.g.data.items[s.item] || {}, poster = this.posterOf(s), n = s.count || 1, max = this.maxOf(s);
     const shared = s.shared !== false, R = this.rules;
-    return { id: s.id, kind: s.kind, headline: GiftLinks.noCoords(s.headline), text: GiftLinks.noCoords(s.text), item: s.item, count: n, itemName: this.giftName(s.item, n), contents: this.contents(s.item, n),
+    return { id: s.id, kind: s.kind, about: this.kindLabel(s.kind), headline: GiftLinks.noCoords(s.headline), text: GiftLinks.noCoords(s.text), item: s.item, count: n, itemName: this.giftName(s.item, n), contents: this.contents(s.item, n),
       icon: it.icon ? `/flash/${it.icon}` : '', url: shared ? this.link(s.id) : '', shared, from: s.from || poster?.name || '', until: s.until, expired: !(s.until > now),
       max, hours: this.hoursOf(s), collected: s.claims.length, left: Math.max(0, max - s.claims.length),
       ...(poster ? { sharesLeft: this.sharesLeft(poster, now), sharesPerDay: R.sharesPerDay, sharerGift: !!R.sharerGift } : {}) };
@@ -268,7 +275,15 @@ class GiftLinks {
 }
 
 // The kinds of story a lord can turn off (gift.quiet): the amulets' top prizes (Fox, Dec 13 2026: "when rolling amulets
-// add an option to ignore facebook popups").
-GiftLinks.QUIET_KINDS = ['wheel'];
+// add an option to ignore facebook popups"), and since 1.35.0 every kind (a player, Dec 28 2026: "Would be nice to be
+// able to disable certain types of popups. My heroes are leveling up a lot and I get spammed a lot with the level up
+// gift popup"; Fox: a "Stop these pop-ups" button on each pop-up, and Player Info's Gift Pop-ups to turn them back on).
+// A kind turned off makes no story, and so no gift. Their names as Player Info lists them (kindLabel).
+GiftLinks.KIND_LABELS = { title: 'A new title', rank: 'A new military rank', conquer: 'A city conquered', valley: 'A level 10 valley taken',
+  city: 'A new city founded', farm: 'A Farm reaching level 10', sawmill: 'A Sawmill reaching level 10', quarry: 'A Quarry reaching level 10',
+  ironmine: 'An Ironmine reaching level 10', market: 'A Marketplace reaching level 10', research: 'A research reaching level 10',
+  heroLevel: 'A hero reaching level {step}, {step2}, {step3} ...', heroJoined: 'A captive hero joining you', innHero: 'A strong hero hired at the Inn',
+  wheel: "An amulet's top prize" };
+GiftLinks.QUIET_KINDS = Object.keys(GiftLinks.KIND_LABELS);
 
 module.exports = { GiftLinks, TIERS, BONUS };

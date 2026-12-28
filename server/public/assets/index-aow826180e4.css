@@ -150,3 +150,12 @@
 
 /* aow: the amulet window's Open All (patch-amulet-openall.py) */.wheel-foot{gap:7px}
 .wheel-foot .wheel-btn{padding:0 10px}
+
+/* aow: Gift Pop-ups (patch-gift-popups.py) */.aow-gq{width:420px}
+.aow-gq-list{max-height:min(300px,calc(var(--win-vh, 100vh) - 220px));overflow:auto;display:flex;flex-direction:column;gap:2px;margin:8px 0 0;padding:4px 6px;background:#fff8;border:1px solid #9db8cf;border-radius:4px}
+.aow-gq-row{display:flex;align-items:center;gap:8px;min-height:24px;font-size:13px;color:#14324c;cursor:pointer}
+.aow-gq-row input{margin:0;cursor:pointer}
+.aow-gq-err{color:#9b1c1c}
+
+/* aow: the hero window's Auto-assign (patch-hero-autostat.py) */.hd-auto{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:400;white-space:nowrap}
+.hd-auto-sel{font-size:12px;padding:0 2px;height:20px}

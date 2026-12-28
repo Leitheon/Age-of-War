@@ -101,6 +101,7 @@ module.exports = (game, H) => {
   H['hero.getOfficials'] = (conn, d, cmd) => { const c = game.castleOr(conn, cmd, d.castleId); if (c) game.reply(conn, cmd, game.officialsBean(conn.player, c)); };
   H['hero.addPoint'] = heroAct((c, d) => heroes.addPoints(c, d.heroId, d.management, d.power, d.stratagem));
   H['hero.addPoint2'] = H['hero.addPoint'];
+  H['hero.setAutoStat'] = heroAct((c, d) => heroes.setAutoStat(c, d.heroId, d.stat));   // (1.35.0: '', 'pol', 'atk' or 'int')
   H['hero.levelUp'] = heroAct((c, d) => heroes.levelUp(c, d.heroId));
   H['hero.awardGold'] = heroAct((c, d) => heroes.award(c, d.heroId));
   H['hero.changeName'] = heroAct((c, d) => heroes.rename(c, d.heroId, d.newName));

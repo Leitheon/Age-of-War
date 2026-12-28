@@ -20,8 +20,9 @@ module.exports = (game, H) => {
     game.reply(conn, cmd, { story: G.bean(r) });
   };
   // A lord can turn off a kind of story, and so its pop-ups (Fox, Dec 13 2026: "when rolling amulets add an option to
-  // ignore facebook popups"): the amulets' top prizes ('wheel', the amulet window's checkbox). { kind, on }; without
-  // on, how it stands. { kind, quiet }.
+  // ignore facebook popups"): the amulets' top prizes ('wheel', the amulet window's checkbox), and since 1.35.0 any kind
+  // (GiftLinks.QUIET_KINDS: a pop-up's Stop these pop-ups, Player Info's Gift Pop-ups). { kind, on }; without on, how it
+  // stands. { kind, quiet }.
   H['gift.quiet'] = (conn, d, cmd) => {
     const p = conn.player; if (!p) return game.fail(conn, cmd, -1, 'Not signed in.');
     const kind = String(d?.kind || '');
@@ -34,6 +35,11 @@ module.exports = (game, H) => {
       game.store.touch();
     }
     game.reply(conn, cmd, { kind, quiet: !!p.giftQuiet?.[kind] });
+  };
+  // (1.35.0) Every kind of story, as Player Info's Gift Pop-ups lists them: { kinds: [{ kind, label, quiet }] }.
+  H['gift.quietList'] = (conn, d, cmd) => {
+    if (!conn.player) return game.fail(conn, cmd, -1, 'Not signed in.');
+    game.reply(conn, cmd, { kinds: G.quietList(conn.player) });
   };
   H['gift.claim'] = (conn, d, cmd) => {
     if (!conn.player) return game.fail(conn, cmd, -1, 'Sign in to Age of War to collect this gift.');

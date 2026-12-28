@@ -340,6 +340,26 @@ class HeroLogic {
     h.status = STATUS.FREE; delete h.post;
     return { changed: [h] };
   }
+  // (1.35.0) A hero's attribute points can go to one attribute by themselves (a player, Dec 28 2026: "Would also be
+  // nice to have heroes auto-assign attribute points to their focus, for example auto assign to Attack"; Fox: a choice
+  // for each hero in the hero window, Off to start). h.autoStat: 'pol', 'atk' or 'int'. Switched on, the points
+  // waiting go there at once; after that each level's new points (autoLevel), so points a Holy Water gives back wait
+  // to be placed by hand.
+  setAutoStat(c, id, stat){
+    const h = this.find(c, id); if (!h) return [-1, 'No such hero.'];
+    const k = String(stat || '');
+    if (k && !['pol', 'atk', 'int'].includes(k)) return [-1, 'Choose Politics, Attack or Intelligence.'];
+    if (!k){ delete h.autoStat; return { hero: h }; }
+    h.autoStat = k;
+    this.autoAssign(h, h.points);
+    return { hero: h };
+  }
+  autoAssign(h, n){
+    const k = h?.autoStat, m = Math.min(Math.max(0, Math.floor(n) || 0), h?.points || 0);
+    if (!k || !m || !h.added) return 0;
+    h.added[k] = (h.added[k] || 0) + m; h.points -= m;
+    return m;
+  }
   addPoints(c, id, pol, atk, int){
     const h = this.find(c, id); if (!h) return [-1, 'No such hero.'];
     const v = [pol, atk, int].map(x => Math.max(0, Math.floor(Number(x) || 0)));
@@ -371,8 +391,9 @@ class HeroLogic {
     if (h.level >= this.maxLevel(h)) return [-99, `${h.name} is already at the highest level, ${this.maxLevel(h)}.`];
     const need = this.expToNext(h.level);
     if (h.exp < need) return [-99, 'You have insufficient experience points to upgrade.'];
-    h.exp -= need; h.level += 1; h.points += this.pointsPerLevel(h);
+    const pts = this.pointsPerLevel(h); h.exp -= need; h.level += 1; h.points += pts;
     if (h.level >= this.maxLevel(h) && !h.ringHero && !h.historic) h.exp = 0;
+    this.autoAssign(h, pts);   // (1.35.0)
     this.onLevel?.(h, h.level - 1, h.level);
     return { hero: h };
   }
@@ -414,8 +435,10 @@ class HeroLogic {
   autoLevel(h){
     if (!this.rules.heroAutoLevel || !h) return 0;
     let n = 0;
-    while (h.level < this.maxLevel(h) && h.exp >= this.expToNext(h.level)){ h.exp -= this.expToNext(h.level); h.level += 1; h.points += this.pointsPerLevel(h); n++; }
+    let got = 0;
+    while (h.level < this.maxLevel(h) && h.exp >= this.expToNext(h.level)){ const pts = this.pointsPerLevel(h); h.exp -= this.expToNext(h.level); h.level += 1; h.points += pts; got += pts; n++; }
     if (n && h.level >= this.maxLevel(h) && !h.ringHero && !h.historic) h.exp = 0;
+    if (got) this.autoAssign(h, got);
     if (n) this.onLevel?.(h, h.level - n, h.level);
     return n;
   }
@@ -438,7 +461,7 @@ class HeroLogic {
       management: this.total(h, 'pol'), power: this.total(h, 'atk'), stratagem: this.total(h, 'int'), politics: r1(g.pol), attack: r1(g.atk), intelligence: r1(g.int),
       managementAdded: h.added.pol, powerAdded: h.added.atk, stratagemAdded: h.added.int,
       managementBuffAdded: shown('pol'), powerBuffAdded: shown('atk'), stratagemBuffAdded: shown('int'),
-      remainPoint: h.points, post: this.postOf(h) || '', logoUrl: portraitUrl(h.face), isHero: h.king ? 2 : h.historic ? 1 : h.ringHero ? 4 : 0, npc_id: h.historic || 0, sex: !!h.sex, speed: r1(g.speed), stamina: 100, maxStrength: 100, morale: 100,
+      remainPoint: h.points, autoStat: h.autoStat || '', post: this.postOf(h) || '', logoUrl: portraitUrl(h.face), isHero: h.king ? 2 : h.historic ? 1 : h.ringHero ? 4 : 0, npc_id: h.historic || 0, sex: !!h.sex, speed: r1(g.speed), stamina: 100, maxStrength: 100, morale: 100,
       leadership: this.leadership(h), leadershipAdded: this.leadership(h) * 10, ability: h.historic ? 1 : 0, defence: 0, fieldtype: 1, itemAmount: this.persuadeNeed(h)[1], itemId: this.persuadeNeed(h)[0], infro: h.infro || '', facebook_id: '', fbFriendName: '',
       buffs, equipmentbean: this.gearBeans ? this.gearBeans(h) : [] };
   }

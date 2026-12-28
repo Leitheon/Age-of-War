@@ -1862,6 +1862,22 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
     me.items['hero.reset.1'] = 3;
     const wash = await c.call('hero.resetPoint', { castleId: heldIn.id, heroId: ch.id });
     ok(wash.ok === 1 && ch.points === 30 && ch.added.pol + ch.added.atk + ch.added.int === 0 && me.items['hero.reset.1'] === 0, 'three Holy Water free Caesar\'s 30 points to place');
+    // 1.35.0 (a player, Dec 28 2026: "Would also be nice to have heroes auto-assign attribute points to their focus, for
+    // example auto assign to Attack"): Auto-assign, Off to start; chosen, the points waiting go there, then each level's.
+    { const H = srv.game.heroes, startOff = H.bean(ch).autoStat === '';
+      const bad = await c.call('hero.setAutoStat', { castleId: heldIn.id, heroId: ch.id, stat: 'luck' });
+      const on = await c.call('hero.setAutoStat', { castleId: heldIn.id, heroId: ch.id, stat: 'atk' });
+      const waitingWent = ch.points === 0 && ch.added.atk === 30 && H.bean(ch).autoStat === 'atk';
+      ch.points = 5;   // (as if Holy Water had given some back: they wait)
+      const lv = ch.level, ppl = H.pointsPerLevel(ch); ch.exp = H.expToNext(ch.level) + H.expToNext(ch.level + 1); const n = H.autoLevel(ch) || 0;
+      if (!n){ ch.exp = H.expToNext(ch.level); H.levelUp(heldIn, ch.id); }
+      const gained = (ch.level - lv) * ppl, levelled = ch.added.atk === 30 + gained && ch.points === 5 && gained > 0;
+      const off = await c.call('hero.setAutoStat', { castleId: heldIn.id, heroId: ch.id, stat: '' });
+      const atkOff = ch.added.atk; ch.exp = H.expToNext(ch.level); if (!H.autoLevel(ch)) H.levelUp(heldIn, ch.id);
+      const stays = ch.added.atk === atkOff && ch.points === 5 + ppl && ch.autoStat == null;
+      const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'assets', fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
+      ok(startOff && bad.ok < 0 && on.ok === 1 && waitingWent && levelled && off.ok === 1 && stays && js.includes('J("hero.setAutoStat",{stat:v}') && js.includes('"Auto-assign: "'),
+        `a hero's Auto-assign (Off to start): chosen, his waiting points go there, then each level's new points (${gained} over ${ch.level - lv - 1} levels), points given back wait; Off, they wait again`); }
     const ren = await c.call('hero.changeName', { castleId: heldIn.id, heroId: ch.id, newName: 'Bob' });
     ok(ren.ok < 0, 'a historic hero keeps his name');
     // (Caesar rules Rome, rules.historic.rulers, so dismissed he goes back there; any other goes to an NPC city.)
@@ -4556,15 +4572,29 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       const read0 = await c.call('gift.quiet', { kind: 'wheel' });
       const on = await c.call('gift.quiet', { kind: 'wheel', on: true });
       const madeQuiet = GL.wheelWon(me, '10,000,000 gold'), other = GL.story(me, 'title', 'bonus', `${me.name} is now a Knight!`, 'A new title.');
-      const bad = await c.call('gift.quiet', { kind: 'title', on: true });
+      const bad = await c.call('gift.quiet', { kind: 'nonsense', on: true });   // (since 1.35.0 every real kind can be turned off)
       const off = await c.call('gift.quiet', { kind: 'wheel', on: false }), madeAgain = GL.wheelWon(me, '1 Catapults Battalion');
       for (const s of mine()) if (!before.has(s.id)) delete GL.db[s.id];
       if (quietWas) me.giftQuiet = quietWas; else delete me.giftQuiet;
       const pub = path.join(__dirname, '..', 'public'), html = fs.readFileSync(path.join(pub, 'index.html'), 'utf8'), js = fs.readFileSync(path.join(pub, 'assets', html.match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
       ok(waiting && read0.ok === 1 && read0.quiet === false && on.ok === 1 && on.quiet === true && waiting.declined === true && madeQuiet === null && other && !other.declined
         && bad.ok < 0 && off.ok === 1 && off.quiet === false && madeAgain && madeAgain.kind === 'wheel'
-        && js.includes('H("gift.quiet",{kind:"wheel",on})') && js.includes('"No gift pop-ups"') && js.includes('children:"Stop amulet pop-ups"') && js.includes('window.addEventListener("aow-gift-quiet",quiet)'),
-        'a lord can turn off the gift-link pop-ups of amulet top prizes (the amulet window\'s checkbox, or Stop amulet pop-ups): none are made, the waiting ones are turned down, other stories still come');
+        && js.includes('H("gift.quiet",{kind:"wheel",on})') && js.includes('"No gift pop-ups"') && js.includes('children:"Stop these pop-ups"') && js.includes('window.addEventListener("aow-gift-quiet",quiet)'),
+        'a lord can turn off the gift-link pop-ups of amulet top prizes (the amulet window\'s checkbox, or Stop these pop-ups): none are made, the waiting ones are turned down, other stories still come');
+      // 1.35.0 (a player, Dec 28 2026: "Would be nice to be able to disable certain types of popups. My heroes are leveling
+      // up a lot and I get spammed a lot with the level up gift popup"): every kind can be turned off, from its pop-up or
+      // Player Info's Gift Pop-ups, and turned back on.
+      { const qWas = me.giftQuiet ? { ...me.giftQuiet } : null;
+        const list0 = await c.call('gift.quietList', {}), hl = await c.call('gift.quiet', { kind: 'heroLevel', on: true }), list1 = await c.call('gift.quietList', {});
+        const hero0 = G.heroes.list(city)[0], made = GL.heroLevel(hero0, 24, 25);
+        const back = await c.call('gift.quiet', { kind: 'heroLevel', on: false });
+        if (qWas) me.giftQuiet = qWas; else delete me.giftQuiet;
+        const kinds = (list0.kinds || []).map(k => k.kind), hlRow = (list1.kinds || []).find(k => k.kind === 'heroLevel');
+        const bean = GL.bean({ id: 'x', kind: 'heroLevel', item: 'player.box.fbgift.food.minor', headline: '', text: '', claims: [], at: 0, until: 0 });
+        ok(list0.ok === 1 && kinds.length === 15 && ['title', 'rank', 'conquer', 'heroLevel', 'wheel', 'market'].every(k => kinds.includes(k)) && hl.ok === 1 && hl.quiet === true
+          && hlRow?.quiet === true && /^A hero reaching level 25, 50, 75/.test(hlRow?.label || '') && made === null && back.ok === 1 && back.quiet === false && /^A hero reaching level/.test(bean.about)
+          && js.includes('aowQuietKind=()=>') && js.includes('function aowGiftQuiet(') && js.includes('aowRow("Gift Pop-ups:"') && js.includes('h==="gifts"&&t.jsx(aowGiftQuiet'),
+          `every kind of gift pop-up can be turned off (${kinds.length} kinds, hero levels too: none made then) and back on, from its pop-up's Stop these pop-ups or Player Info's Gift Pop-ups`); }
     }
     // Announced to everyone (Fox, Dec 12 2026: "System messages should also display when someone wins a jackpot from the
     // aries amulet. And it should show when a player city gets captured by another player"): the Aries Amulet's grand

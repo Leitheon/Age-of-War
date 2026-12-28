@@ -649,6 +649,17 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Gift pop-ups by kind; heroes' Auto-assign** (1.35.0, Dec 28 2026). From a player (Dec 28 2026): "Would be nice to be
+  able to disable certain types of popups. My heroes are leveling up a lot and I get spammed a lot with the level up
+  gift popup" and "Would also be nice to have heroes auto-assign attribute points to their focus, for example auto
+  assign to Attack"; Fox chose, for both, the first of the options offered.
+  - Every kind of gift story can be turned off (`GiftLinks.QUIET_KINDS`, 15 kinds; before, only the amulets' top
+    prizes): each pop-up has Stop these pop-ups, and Player Info has a Gift Pop-ups row whose Change lists every kind
+    with a tick for each that shows (`gift.quietList`, `gift.quiet`). A kind turned off makes no story, and so no gift
+    (`patch-gift-popups.py`).
+  - A hero's Auto-assign, beside Attribute Points in the hero window: Off (to start), Politics, Attack or Intelligence
+    (`hero.setAutoStat`, `h.autoStat`). Chosen, the points waiting go there at once, then each level's new points as
+    he levels; points a Holy Water gives back wait to be placed by hand (`patch-hero-autostat.py`).
 - **Only a historic hero is captured at loyalty 0 by a lord with no room** (1.34.2, Dec 28 2026). Fox: "the hero should
   only be captured if it is a historical hero". A lord with no free city slot who brings an NPC city to loyalty 0
   captures a historic hero waiting there as before (1.22.0), but no longer the city's own hero, who stays for whoever
