@@ -6700,7 +6700,15 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         const pub = path.join(__dirname, '..', 'public'), css = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.css/)[0]), 'utf8');
         ok(css.includes('.rank-bar{pointer-events:none}.rank-bar>*{pointer-events:auto}.rank-search{z-index:3}'), 'the Statistics window\'s bottom bar lets clicks through to the search box, which sits above it');
         // (and the Wheel of Fortune's buttons keep their labels on one line: Fox, Dec 4 2026: "Fix the text stacking on the button")
-        ok(css.includes('.wheel-btn{white-space:nowrap;flex-shrink:0}.wheel-fastctl{flex-shrink:0}'), 'the Wheel of Fortune\'s buttons (Fast Open) keep their labels on one line'); }
+        ok(css.includes('.wheel-btn{white-space:nowrap;flex-shrink:0}.wheel-fastctl{flex-shrink:0}'), 'the Wheel of Fortune\'s buttons (Fast Open) keep their labels on one line');
+        // 1.33.0 (Fox, Dec 27 2026: "The amulet menu should have an "open all" button. So players don't have to always
+        // input a number."): Open All, beside Fast Open, opens every one owned of the amulet chosen, counting as it goes.
+        const js = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
+        ok(js.includes('children:"Fast Open"}),t.jsx("div",{className:"wheel-btn aow-openall"+(O>0&&!U?"":" off"),title:`Skip the animation and open all ${O}`,onClick:()=>{O>0&&!U&&B(O)},children:"Open All"})]})')
+          && js.includes('B=u.useCallback(async aowN=>{') && js.includes('J=typeof aowN=="number"?Math.min(aowN,oe):parseInt(k,10)')
+          && js.includes('T++;aowSetFp([T,J]);') && js.includes('`Opening amulets… ${aowFp[0].toLocaleString("en-US")} of ${aowFp[1].toLocaleString("en-US")}`')
+          && /\.wheel-foot \.wheel-btn\{padding:0 10px\}/.test(css),
+          'the Wheel of Fortune has Open All beside Fast Open (every one owned, no number to type) and counts the amulets as they open'); }
       { // Fox (Nov 30 2026): "scout reports should generate a link the same as battle reports". A valley scouted with too
         // little Informatics: an empty scoutInfo and battleInfo, which the web client shows as a win that saw nothing.
         const { scoutXml } = require('../src/game/reports');

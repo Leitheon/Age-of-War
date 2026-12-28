@@ -649,6 +649,11 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Open All in the amulet window** (1.33.0, Dec 27 2026). Fox: "The amulet menu should have an "open all" button. So
+  players don't have to always input a number." Beside Fast Open, Open All opens every one owned of the amulet chosen
+  the same way (one at a time, no animation, then the prizes won), and while either runs the window counts them
+  ("Opening amulets… 37 of 105"). The footer's buttons take a little less padding so it fits. An amulet spun one at a
+  time (`amulets[id].watchSeconds`) has neither (`patch-amulet-openall.py`).
 - **Auto Farm Items' Enable all and Disable all can be seen** (1.32.1, Dec 27 2026). Fox: "I think the all enable and
   all disable buttons are not visible". That window places every control absolutely, and the two buttons 1.29.0 added
   had no place of their own, so they sat behind its title at the top left. They now sit in a row under the

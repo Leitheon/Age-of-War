@@ -147,3 +147,6 @@
 .auto-win .aow-af-all{position:absolute;top:566px;z-index:3;width:97px;height:30px;margin:0;padding:0;font-size:13px}
 .auto-win .aow-af-en{left:18px}
 .auto-win .aow-af-dis{left:121px}
+
+/* aow: the amulet window's Open All (patch-amulet-openall.py) */.wheel-foot{gap:7px}
+.wheel-foot .wheel-btn{padding:0 10px}
