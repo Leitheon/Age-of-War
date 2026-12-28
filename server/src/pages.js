@@ -91,13 +91,16 @@ module.exports = game => {
       return 0;
     };
     const kinds = [['valley', 'Valleys and flats', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 'Lv '], ['npc', 'Barbarian cities', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 'Lv '],
-      ['historic', 'Historic Cities', [12, 14, 16, 18], 'Lv '], ['pvp', "Lords' cities", [0], '']];
+      ['historic', 'Historic Cities', [12, 14, 16, 18], 'Lv '], ['pvp', 'Battles between lords', [0], '']];
+    // (1.34.0, Fox's words, Dec 28 2026: how battles between lords turn up treasure, without rules.battleDrops.pvpPer:
+    // "I don't want the specific values listed. Players would need to figure that part out by experimentation")
+    const PVP_TEXT = 'Any battle against another lord, at a city or at a valley a lord holds, can turn up these items for both sides, regardless of victor. Each side\'s chances come from the troops and wall defenses it destroys, valued at what they cost to train: the more you destroy, the more chances you get. One battle can turn up several of the same item.';
     const tables = cfg.enabled === false ? '<p class="sec-sub">Battles turn up no treasure on this server.</p>' : kinds.map(([k, title, levels, pre]) => {
       const rows = Object.entries(items).filter(([, t]) => t[k] != null).map(([id, t]) => [id, levels.map(L => chance(t[k], L))]).filter(([, cs]) => cs.some(c => c > 0));
       if (!rows.length) return '';
       const head = levels.map(L => `<th>${k === 'pvp' ? 'Chance' : pre + L}</th>`).join('');
       const body = rows.map(([id, cs]) => `<tr><td>${esc(game.items.name(id))}</td>${cs.map(c => `<td>${c ? c + '%' : '—'}</td>`).join('')}</tr>`).join('');
-      return `<div class="sec-head"><h2>${title}</h2><span class="bar"></span></div><div class="tblwrap"><table><thead><tr><th>Item</th>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+      return `<div class="sec-head"><h2>${title}</h2><span class="bar"></span></div>${k === 'pvp' ? `<p class="sec-sub">${esc(PVP_TEXT)}</p>` : ''}<div class="tblwrap"><table><thead><tr><th>Item</th>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
     }).join('');
     return { body: fill(template('droptable.html'), { MIN_KILL: `${Math.round((cfg.minKillShare ?? 0) * 100)}%`, TABLES: tables, NOTES: dropNotes(cfg), AMULETS: amuletTables() }), type: HTML };
   };
@@ -165,7 +168,10 @@ module.exports = game => {
       const first = row => Array.isArray(row) ? row.findIndex(x => x > 0) + 1 : 0;
       const kinds = { lake: 'lakes', grassland: 'grasslands', swamp: 'swamps', forest: 'forests', desert: 'deserts', hill: 'hills', flat: 'flats' };
       if (t.valley) out.push(`${Array.isArray(t.valleyTypes) ? t.valleyTypes.map(k => kinds[k] || k).join(' and ') : 'valleys'}${first(t.valley) > 1 ? ` of level ${first(t.valley)} and up` : ''}`); if (t.npc) out.push(`barbarian cities${first(t.npc) > 1 ? ` of level ${first(t.npc)} and up` : ''}`);
-      if (t.historic) out.push('Historic Cities'); if (t.pvp) out.push("lords' cities"); return out.length ? `Found in battles won at ${out.join(' and ')} (the tables above).` : ''; };
+      if (t.historic) out.push('Historic Cities');
+      const lords = t.pvp ? 'battles between lords' : '';   // (1.34.0: won or lost)
+      if (!out.length && !lords) return '';
+      return `Found in ${out.length ? `battles won at ${out.join(' and ')}${lords ? ` and in ${lords}` : ''}` : lords} (the tables above).`; };
     const blocks = Object.entries(A).filter(([id]) => items[id]).map(([id, a]) => {
       let body = '';
       if (a.res && Array.isArray(a.prizes)){

@@ -1110,6 +1110,10 @@ const DEFAULTS = {
   // Rolls above max, waiting or on Ring heroes already made, come down to it (heroes.ringStats).
   // leadership: his at level 1, plus 1 a level after it, as a historic hero's (81 + 119 = 200 at 120; before 1.32.0 his
   // level, as an ordinary hero's).
+  // Troops a lord stations in a valley he holds (1.34.0; Fox, Dec 28 2026: "Putting 2mil pults and 2mil scouts into a
+  // valley and having someone else hit it"): Reinforce to the valley, and they stay until called back, their city
+  // feeding them; an attack on the valley fights them (the valley's own garrison when none are there).
+  valleyGarrison: { enabled: true },
   ringHero: { level: 1, min: 50, max: 112, freeResets: 3, maxLevel: 120, pointsPerLevel: 2, leadership: 81 },
   // The Governor election (fame.js; Fox and the wiki): lords with minPrestige vote once a day; the poll closes at the
   // daily reset on closeDay (0 Sunday ... 6 Saturday; Monday, Fox).
@@ -1172,7 +1176,13 @@ const DEFAULTS = {
   // thousands of items from farming valleys and NPCs). Newer servers cut them drastically: on NA62, 6,617 valleys
   // won at levels 1-3 and 6 gave one item, a Thoroughbred, and no medals (Fox's recordings, Nov 2026). This server
   // keeps the original rates (Fox).
-  battleDrops: { enabled: true, minKillShare: 0.1, items: {
+  // Battles between lords (1.34.0; Fox, Dec 28 2026: "All that matters is value of troops killed"): each side, win
+  // or lose, at a lord's city or at a valley a lord's troops are stationed in, gets a roll at every item's pvp chance
+  // for each full pvpPer of what it destroyed, valued at what it cost to train (food, lumber, stone and iron; troops
+  // and wall defenses, the wounded counted with the dead). Before, a won attack on a lord's city that killed
+  // minKillShare of his troops rolled once. The drop table page doesn't show pvpPer (Fox: "Players would need to
+  // figure that part out by experimentation").
+  battleDrops: { enabled: true, minKillShare: 0.1, pvpPer: 20000000, items: {
     'hero.loyalty.1': { valley: [5, 10], npc: [10, 20] },                                                      // Cross Medal
     'hero.loyalty.2': { valley: [5, 10, 15], npc: [10, 20, 30] },                                              // Rose Medal
     'hero.loyalty.3': { valley: [0, 5, 10, 15], npc: [0, 10, 20, 30] },                                        // Lion Medal

@@ -2934,8 +2934,9 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         const lordCity = A.battleTreasure(me, { type: world.T.CASTLE }, { id: 1 }, { attackerWon: true, def: [{ typeId: 7, count: 100, lose: 10 }] }, Date.now());
         const lordEmpty = A.battleTreasure(me, { type: world.T.CASTLE }, { id: 1 }, { attackerWon: true, def: [{ typeId: 14, count: 50, lose: 50, fort: true }] }, Date.now());
         G.rules.battleDrops = dropsWas2;
-        ok(enough.length === 1 && tooFew.length === 0 && lost.length === 0 && lordCity.length === 1 && lordCity[0].id === 'player.box.gambling.3' && lordEmpty.length === 0,
-          `treasure only from a won battle killing a tenth of the full troops (${full10.toLocaleString('en-US')} at NPC 10; fortifications don't count), at a lord's city a tenth of the troops that fought`);
+        // (a lord's city: since 1.34.0 by what each side destroyed, armies.pvpTreasure, tested with the valleys' troops)
+        ok(enough.length === 1 && tooFew.length === 0 && lost.length === 0 && lordCity.length === 0 && lordEmpty.length === 0,
+          `treasure only from a won battle killing a tenth of the full troops (${full10.toLocaleString('en-US')} at NPC 10; fortifications don't count); a lord's city no longer by that rule`);
       }
       // More from the wiki's building pages.
       {
@@ -3734,6 +3735,59 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         const defRep = (foe.reports || []).find(r => /isAttack="false"/.test(r.content || '') && /injuredPer/.test(r.content || '') && /honor=/.test(r.content || ''));
         ok(/injuredPer="20"/.test(atkRep?.content || '') && /injuredPer="40"/.test(defRep?.content || '') && A.woundBase(false) === 0.1 && A.woundBase(true, 'attack') === 0.2 && A.woundBase(true, 'defence') === 0.4,
           `between lords the attacker's report shows 20% wounded and the defender's 40% (${(atkRep?.content.match(/injuredPer="\d+"/) || ['none'])[0]}, ${(defRep?.content.match(/injuredPer="\d+"/) || ['none'])[0]}); against NPCs 10%`);
+      }
+      { // 1.34.0 (Fox, Dec 28 2026): a lord's troops stationed in his valley defend it, and in a battle between lords each
+        // side, win or lose, rolls the PvP treasure once for each full rules.battleDrops.pvpPer (20 million) of troops
+        // and wall defenses it destroyed, at what they cost to train ("Putting 2mil pults and 2mil scouts into a valley
+        // and having someone else hit it with 40k cavs").
+        const Wd = require('../src/game/world'), { VALLEY_RES } = require('../src/game/armies'), t0 = Date.now();
+        const per = G.rules.battleDrops.pvpPer, rows = o => Object.entries(o).map(([t, l]) => ({ typeId: Number(t), lose: l, fort: Number(t) >= 14 }));
+        const sure = () => 0, roll = (pl, o) => Object.fromEntries(A.pvpTreasure(pl, rows(o), sure).map(f => [f.id, f.n]));
+        const dropsWas = G.rules.battleDrops; G.rules.battleDrops = { ...dropsWas, items: { 'player.box.gambling.3': { pvp: 100 }, 'player.box.present.money.300': { pvp: 100 }, 'hero.loyalty.1': { npc: [100] } } };
+        const cav4 = roll(me, { 9: 40000 }), short = roll(me, { 7: 21052 }), traps = roll(me, { 14: 28572 }), mixed = roll(me, { 9: 9524, 13: 1042, 14: 28572 });
+        // a valley by the foe's city, his
+        let vt = null; const { x: fx, y: fy } = Wd.xy(fc.fieldId);
+        for (let d = 2; d < 40 && !vt; d++) for (let dx = -d; dx <= d && !vt; dx++){ const t = Wd.tileAt(srv.store, Wd.idOf((fx + dx + 800) % 800, (fy + d) % 800)); if (VALLEY_RES[t.type] && !t.ownerCastle) vt = t; }
+        const capt = A.capture(fc, vt, t0), foodWas = fc.res.food, rsWas = fc.buildings[30]; fc.res.food = 1e13;
+        fc.buildings[30] = { typeId: 29, level: 10, status: 0, startTime: 0, endTime: 0 };   // (a Rally Spot)
+        fc.troops = { ...fc.troops, catapult: 200000, scouter: 200000, archer: 500000 };
+        const noRes = A.send(fc, foe, { missionType: 2, heroId: -1, targetPoint: vt.id, troops: { catapult: 10 }, resource: { food: 5 }, restTime: 0 }, t0);
+        const notMine = A.send(city, me, { missionType: 2, heroId: -1, targetPoint: vt.id, troops: { militia: 1 }, resource: {}, restTime: 0 }, t0);
+        const sent = A.send(fc, foe, { missionType: 2, heroId: -1, targetPoint: vt.id, troops: { catapult: 10, scouter: 10 }, resource: {}, restTime: 0 }, t0);
+        if (!sent.army) throw new Error(`sending troops to a valley: ${JSON.stringify(sent)}`);
+        const st = sent.army; st.reachTime = t0; A.arrive(st, t0);
+        const stationed = st.direction === 3 && st.stationedTile === vt.id && A.valleyGuests(vt.id).length === 1;
+        st.troops = { catapult: 200000, scouter: 200000 };   // (as if more marches had joined it)
+        const upkeep = A.guestUpkeep(fc) >= A.upkeepOf({ catapult: 200000, scouter: 200000 });
+        const bean = G.mapBean({ player: foe }, Wd.tileAt(srv.store, vt.id));
+        // 40,000 Cavalry (84 million) against it: they all die, the valley's troops lose nothing, and its lord rolls 4 times
+        const it = id => [me.items[id] || 0, foe.items[id] || 0], AR = 'player.box.gambling.3', ST = 'player.box.present.money.300';
+        const b1 = [it(AR), it(ST)], a1 = army(0, { lightCavalry: 40000 }, vt.id); A.arrive(a1, Date.now());
+        const d1 = [it(AR), it(ST)].map((x, i) => [x[0] - b1[i][0], x[1] - b1[i][1]]), held = Wd.tileAt(srv.store, vt.id).ownerCastle === fc.id && st.troops.catapult === 200000 && st.troops.scouter === 200000;
+        const vRep = (foe.reports || []).find(r => /isAttack="false"/.test(r.content || '') && /attacked your troops at|at /.test(r.title || ''));
+        delete db.armies[a1.id];
+        // archers instead: the attack is lost, but it killed 39,516 Archers (37.5 million), so the attacker rolls once too
+        A.recall(foe, st.id, Date.now()); delete db.armies[st.id];
+        const s2 = A.send(fc, foe, { missionType: 2, heroId: -1, targetPoint: vt.id, troops: { archer: 10 }, resource: {}, restTime: 0 }, Date.now()).army; s2.reachTime = Date.now(); A.arrive(s2, Date.now());
+        s2.troops = { archer: 500000 };
+        // (both lords at research 10, as the calculator's: the Cavalry reach the Archers)
+        const techsWas = [{ ...me.techs }, { ...foe.techs }], acWas = G.rules.academyPerCity; G.rules.academyPerCity = false;
+        for (const pl of [me, foe]){ pl.techs = pl.techs || {}; for (const id of [9, 10, 12, 13, 14, 16]) pl.techs[id] = 10; }
+        const b2 = [it(AR), it(ST)], a2 = army(0, { lightCavalry: 40000 }, vt.id); A.arrive(a2, Date.now());
+        me.techs = techsWas[0]; foe.techs = techsWas[1]; G.rules.academyPerCity = acWas;
+        const d2 = [it(AR), it(ST)].map((x, i) => [x[0] - b2[i][0], x[1] - b2[i][1]]), archersLost = 500000 - (s2.troops.archer || 0), cavLost = 40000 - (a2.troops.lightCavalry || 0);
+        const want2 = [Math.floor(archersLost * 950 / per), Math.floor(cavLost * 2100 / per)];
+        delete db.armies[a2.id];
+        // the valley given up: its troops go home
+        const gu = A.giveUp(fc, vt.id); A.checkGuests(Date.now()); const home = s2.direction === 2 && s2.stationedTile == null;
+        delete db.armies[s2.id];
+        G.rules.battleDrops = dropsWas; fc.res.food = foodWas; if (rsWas) fc.buildings[30] = rsWas; else delete fc.buildings[30];
+        const page = (await get('/droptable')).body.toString();
+        ok(cav4[AR] === 4 && cav4[ST] === 4 && !Object.keys(short).length && traps[AR] === 1 && mixed[AR] === 3 && per === 20000000
+          && capt && noRes[0] < 0 && /can't carry resources/.test(noRes[1]) && notMine[0] < 0 && stationed && upkeep && bean.canSend === true
+          && JSON.stringify(d1) === '[[0,4],[0,4]]' && held && !!vRep && JSON.stringify(d2) === JSON.stringify([want2, want2]) && want2[0] >= 1 && cavLost === 40000 && !Array.isArray(gu) && home
+          && page.includes("can turn up these items for both sides, regardless of victor") && page.includes('Battles between lords') && !/20,000,000|20 million|20000000/.test(page),
+          `each 20 million destroyed is a roll at the PvP treasure (40,000 Cavalry 4, 21,052 Archers none, 28,572 Traps 1, mixed 3); troops stationed in a lord's valley defend it: 40,000 Cavalry against 200,000 Catapults and Scouts gave its lord 4 of each item and its attacker none (${JSON.stringify(d1)}), 500,000 Archers beat them but lost ${archersLost.toLocaleString('en-US')}, so the beaten attacker rolled too (${JSON.stringify(d2)}, want ${JSON.stringify(want2)}); no resources to a valley, not to another's; given up, its troops go home; the drop table explains it without the amount`);
       }
       { // Fox (Nov 24 2026): "Honor/prestige should not be able to go negative".
         const was = [me.honor, foe.honor, me.prestige], rows = o => Object.entries(o).map(([t, l]) => ({ typeId: Number(t), lose: l }));
@@ -7079,9 +7133,14 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         const pubR = path.join(__dirname, '..', 'public'), htmlR = fs.readFileSync(path.join(pubR, 'index.html'), 'utf8');
         const jsR = fs.readFileSync(path.join(pubR, 'assets', htmlR.match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8'), cssR = fs.readFileSync(path.join(pubR, 'assets', htmlR.match(/index-aow[0-9a-f]+\.css/)[0]), 'utf8');
         ok(/function aowRA\(\{list:e,castleId:n,onRecalled:s\}\)/.test(jsR) && jsR.includes('H("army.callBackArmy",{castleId:n,armyId:Number(x.armyId)})') && jsR.includes('"Recall All Troops"')
-          && jsR.includes('aowRec.length>1&&t.jsx("div",{className:"aow-recall-all no-drag"') && jsR.includes('(y.filter(R=>R&&R.direction!==2))') && jsR.includes('querySelector(".btb-rows")')
+          && jsR.includes('aowRec.length>1&&t.jsx("div",{className:"aow-recall-all no-drag"') && jsR.includes('(y.filter(R=>R&&R.direction===1))') && jsR.includes('querySelector(".btb-rows")')
           && /\.aow-recall-all\{position:absolute;left:428px/.test(cssR) && /\.hud-lab \.aow-recall-all\{/.test(cssR),
           'the Troops tab has Recall all beside the marches when two or more can be recalled: as tall as the list, it asks first, then recalls each going out');
+        // 1.34.0: the tab lists armies stationed away (in a lord's valley, or an ally's city) as "Stationed", with Recall;
+        // Recall all leaves them be.
+        ok(jsR.includes('y=(a||[]).filter(R=>R&&(x==null||R.startFieldId===x))') && jsR.includes('aowSt=e.direction===3') && jsR.includes('children:aowSt?"Stationed":camping?"Camping":l.verb')
+          && jsR.includes('{pct:1,remain:0}') && jsR.includes('children:aowSt?"":An(o)'),
+          'the Troops tab lists stationed armies ("Stationed", with Recall), and Recall all calls back only the marches going out');
       }
       ask('troopgoal.setEnabled', { enabled: false });
       // Stacks no longer than the max stack time, spread over every Barracks; only the people the fields don't need,

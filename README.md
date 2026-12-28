@@ -649,6 +649,25 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Troops in valleys, and PvP treasure by what each side destroys** (1.34.0, Dec 28 2026). Fox: "Let's open it up to
+  valleys. So that the retail method of farming amulets would work. Putting 2mil pults and 2mil scouts into a valley and
+  having someone else hit it with 40k cavs"; "if you kill 20million resources worth of troops, you qualify ... each
+  20million get's 1 roll"; "Let's open it up to both winners and losers. All that matters is value of troops killed.
+  These same rules would also apply to the other items on the pvp loot table."
+  - A lord can Reinforce a valley he holds (not with resources). The troops stay until called back, several marches
+    stacking, their city feeding them (`armies.guestUpkeep`), and go home when the valley is no longer his
+    (`checkGuests`). An attack on the valley fights them, led by the best of their heroes with the lord's research, in
+    place of the valley's own garrison (which still defends it when none are there); the losses are shared among their
+    armies and the wounded wait in each army's city. Scouting the valley finds them. (`rules.valleyGarrison`)
+  - In a battle between lords, at a city or at a valley's stationed troops, each side, win or lose, rolls the PvP
+    treasure (Aries Amulet, Adv City Teleporter, War Teleporter, Stygandr's Tools of the Destroyer) once for every full
+    20 million it destroyed, valued at what it cost to train: food, lumber, stone and iron, troops and wall defenses,
+    the wounded counted with the dead (`rules.battleDrops.pvpPer`, `armies.pvpTreasure`). The defending side's goes to
+    the lord whose city or valley it is. One battle can turn up several of the same item. (Before, a won attack on a
+    lord's city that killed a tenth of its troops rolled once.)
+  - The drop table's section is "Battles between lords", in Fox's words, without the amount.
+  - The web client's Troops tab lists stationed armies ("Stationed", with Recall); Recall all calls back only the
+    marches going out (`patch-troops-stationed.py`). The map already offered Reinforce on your own valleys.
 - **Open All in the amulet window** (1.33.0, Dec 27 2026). Fox: "The amulet menu should have an "open all" button. So
   players don't have to always input a number." Beside Fast Open, Open All opens every one owned of the amulet chosen
   the same way (one at a time, no animation, then the prizes won), and while either runs the window counts them

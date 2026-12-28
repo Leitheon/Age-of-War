@@ -49,7 +49,8 @@ module.exports = (game, H) => {
       if (c && p){
         const mine = me && p.id === me.id;
         return base(t, { castleId: c.id, description: (c.powerLevel ?? 4) < 4 ? world.historicAt(t.id)?.intro || '' : '', name: c.name, userName: p.name, flag: p.flag, prestige: p.prestige || 0, relation: mine ? 1 : 6, ownerPlayerId: p.id,
-          canScout: !mine && !(me && [0, 1].includes(game.alliances.relation(me, p))), canLoot: false, canOccupy: !mine && (game.rules.war?.valleys === false || !!me && !game.war.cantAttack(me, c)) });
+          canScout: !mine && !(me && [0, 1].includes(game.alliances.relation(me, p))), canLoot: false, canOccupy: !mine && (game.rules.war?.valleys === false || !!me && !game.war.cantAttack(me, c)),
+          canSend: !!mine && game.rules.valleyGarrison?.enabled !== false });   // (1.34.0: Reinforce stations troops in your own valley)
       }
     }
     return base(t, { canLoot: false, canOccupy: t.type !== world.T.FLAT || !!game.rules.flatsConquerable });

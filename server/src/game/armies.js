@@ -160,8 +160,10 @@ class ArmyLogic {
         return [-13, `${hero.name} is bound to ${c.name}: he can lead attacks, scouting and transports from it, but can't be moved to another city.`];
     } else if (mission === MISSION.OCCUPY || mission === MISSION.COLONIZE) return [-13, `${mission === MISSION.COLONIZE ? 'Colonizing' : 'An attack'} needs a hero to lead it.`];
     const tile = world.tileAt(g.store, target);
-    if (mission === MISSION.TRANS || mission === MISSION.SEND){
-      if (tile.type !== world.T.CASTLE) return [-13, 'Transports and reinforcements can only go to a city.'];
+    // (1.34.0) Reinforce also goes to a valley the lord holds, where the troops stay to defend it (rules.valleyGarrison).
+    const toValley = mission === MISSION.SEND && tile.type !== world.T.CASTLE && this.holdsValley(p, tile);
+    if ((mission === MISSION.TRANS || mission === MISSION.SEND) && !toValley){
+      if (tile.type !== world.T.CASTLE) return [-13, mission === MISSION.SEND && this.g.rules.valleyGarrison?.enabled !== false ? 'Reinforcements can go to a city, or to a valley you hold.' : 'Transports and reinforcements can only go to a city.'];
       // Send to another lord's city only reinforces a colonization of it (the troops stay there with the
       // colonizing army until the Stabilization battle).
       const dest = this.db.castles[tile.castleId];
@@ -197,6 +199,7 @@ class ArmyLogic {
       for (const k of RES) if ((cost[k] || 0) > c.res[k]) return [-1, `Building a city takes ${this.costText(cost)}. This city is short of ${k === 'wood' ? 'lumber' : k}.`];
       for (const k of RES) if (cost[k]) carry[k] = cost[k];
     }
+    if (toValley && RES.some(k => Number(bean.resource?.[k]) > 0)) return [-13, "Reinforcements to a valley can't carry resources."];
     if (mission === MISSION.TRANS || mission === MISSION.SEND){
       let total = 0;
       for (const k of RES){ const v = Math.max(0, Math.floor(Number(bean.resource?.[k]) || 0)); if (v > c.res[k]) return [-1, `Not enough ${k === 'wood' ? 'lumber' : k} to send.`]; if (v){ carry[k] = v; total += v; } }
@@ -359,13 +362,44 @@ class ArmyLogic {
     g.pushFriends(host);
   }
   sendHome(a, now){
-    delete a.colonyId; delete a.stationedAt; delete a.commissionId;
+    delete a.colonyId; delete a.stationedAt; delete a.stationedTile; delete a.commissionId;
     Object.assign(a, { direction: DIR.BACK, startTime: now, reachTime: now + this.homeMs(a, a.oneWay) });
   }
-  // Allied troops in cities gone or changed hands, or between lords no longer allied.
+  // ---------- a lord's troops stationed in his valley (1.34.0, rules.valleyGarrison) ----------
+  // They stay until called back, their city feeding them (guestUpkeep), and defend the valley when it is attacked;
+  // they go home when the valley is no longer his (checkGuests).
+  holdsValley(p, tile){
+    if (!p || !tile || tile.type === world.T.CASTLE || !tile.ownerCastle || this.g.rules.valleyGarrison?.enabled === false) return false;
+    return this.db.castles[tile.ownerCastle]?.playerId === p.id;
+  }
+  valleyGuests(fieldId){ return Object.values(this.list()).filter(a => a.direction === DIR.STAY && a.stationedTile === fieldId); }
+  stationValley(a, p, c, tile, here, report, now){
+    Object.assign(a, { direction: DIR.STAY, stationedTile: tile.id, startTime: now, reachTime: now });
+    report(p, { type: REPORT_TYPE.OTHER, title: `Your troops are stationed at ${here}`,
+      content: `They will defend the valley until you call them back${c ? `; ${c.name} feeds them meanwhile` : ''}.` });
+  }
+  // The hero who leads a valley's stationed troops: the one with the highest total of politics, attack and
+  // intelligence among their heroes (as a city's allied heroes are weighed).
+  valleyDefender(guests, now = this.g.now()){
+    const H = this.g.heroes; let best = null, top = -Infinity;
+    for (const a of guests){ const gc = this.db.castles[a.castleId], h = gc && a.heroId ? H.find(gc, a.heroId) : null; if (!h) continue;
+      const t = H.effective(h, 'pol', now) + H.effective(h, 'atk', now) + H.effective(h, 'int', now); if (t > top){ top = t; best = h; } }
+    return best;
+  }
+  // Allied troops in cities gone or changed hands, or between lords no longer allied; and troops stationed in a valley
+  // their lord no longer holds.
   checkGuests(now){
     const g = this.g;
     for (const a of Object.values(this.list())){
+      if (a.direction === DIR.STAY && a.stationedTile != null){
+        const owner = this.db.players[a.playerId];
+        if (this.holdsValley(owner, world.tileAt(g.store, a.stationedTile))) continue;
+        const where = this.placeName(a.stationedTile);
+        this.sendHome(a, now);
+        if (owner){ g.reports.add(owner, { type: REPORT_TYPE.OTHER, title: `Your troops are leaving ${where}`, content: 'That valley is no longer yours. They are heading home.' }); g.pushArmies(owner); }
+        g.store.touch();
+        continue;
+      }
       if (a.direction !== DIR.STAY || !a.stationedAt) continue;
       const dc = this.db.castles[a.stationedAt], owner = this.db.players[a.playerId], host = dc ? this.db.players[dc.playerId] : null;
       if (dc && host && g.alliances.same(owner, host)) continue;
@@ -413,7 +447,12 @@ class ArmyLogic {
   // Troops a city feeds besides its own: allies stationed in it, and its own mercenaries camped for a commission quest
   // ("Troops cost normal upkeep of bidders").
   // (allies' troops count with the city's own of each type, CastleLogic.upkeep; the commission's camp on its own)
-  guestUpkeep(c){ return this.g.commission?.upkeep(c) || 0; }
+  // (1.34.0) and the city's own troops stationed in its lord's valleys.
+  guestUpkeep(c){
+    let f = this.g.commission?.upkeep(c) || 0;
+    for (const a of Object.values(this.list())) if (a.direction === DIR.STAY && a.stationedTile != null && a.castleId === c.id) f += this.upkeepOf(a.troops || {});
+    return f;
+  }
   guestTroops(c){ const o = {}; for (const a of this.guests(c)) for (const [k, n] of Object.entries(a.troops || {})) o[k] = (o[k] || 0) + (n || 0); return o; }
   // Other lords' armies on their way to lord p's cities as reinforcements, or stationed in them (FriendArmysUpdate).
   friends(p){
@@ -442,6 +481,13 @@ class ArmyLogic {
     };
     let stay = false;
     if (a.mission === MISSION.SCOUT) this.scout(a, p, c, hero, tile, report, now);
+    else if (a.mission === MISSION.SEND && tile.type !== world.T.CASTLE){
+      // (1.34.0) Reinforcements to a valley the lord holds stay there to defend it.
+      if (this.holdsValley(p, tile)){ this.stationValley(a, p, c, tile, here, report, now); return; }
+      report(p, { type: REPORT_TYPE.OTHER, title: `Reinforcements couldn't stay at ${here}`, content: 'That valley is no longer yours. Your troops are heading home.' });
+      Object.assign(a, { direction: DIR.BACK, startTime: now, reachTime: now + this.homeMs(a, a.oneWay) });
+      return;
+    }
     else if (a.mission === MISSION.TRANS || a.mission === MISSION.SEND){
       const dest = this.db.castles[tile.castleId];
       if (dest && a.mission === MISSION.SEND && dest.playerId !== p.id){
@@ -589,9 +635,11 @@ class ArmyLogic {
       const d = this.wildInformatics(p, c) - level + (npcCity ? this.scoutBonus(scouts) : 0);
       // Live, a troop type the place has lost entirely still shows, at 0 (a level 10 desert: "w:0 ... sw:0"),
       // and a valley's report has no defenses or stores.
-      const all = { ...Object.fromEntries(Object.keys(g.npc.full(tile, now).troops || {}).map(k => [k, 0])), ...st.troops };
+      // (1.34.0) A lord's troops stationed in his valley are what the Scouts find there, and their hero.
+      const vgs = npcCity ? [] : this.valleyGuests(tile.id), shown = vgs.length ? this.valleyDefender(vgs, now) : defender;
+      const all = vgs.length ? this.merged({}, vgs) : { ...Object.fromEntries(Object.keys(g.npc.full(tile, now).troops || {}).map(k => [k, 0])), ...st.troops };
       view = this.scoutView(d, { troops: this.byType(all, true), forts: npcCity ? this.fortsByType(st.forts) : null, res: npcCity ? st.res : null,
-        hero: defender ? { name: defender.name, level: defender.level, face: defender.face } : null,
+        hero: shown ? { name: shown.name, level: shown.level, face: shown.face } : null,
         survey: npcCity ? { ...g.npc.survey(tile), support: Math.floor(st.loyalty ?? g.npc.survey(tile).support) } : null, buildings: npcCity ? g.npc.buildings(tile) : null },
         this.scoutsEnough(scouts, level), npcCity ? cfg.cityReveal || cfg.reveal : cfg.reveal);
       // Live: isFound is true at NPC and Historic Cities, false at valleys.
@@ -682,9 +730,19 @@ class ArmyLogic {
       // Defeat").
       defName = tile.ownerCastle ? (this.db.players[this.db.castles[tile.ownerCastle]?.playerId]?.name || '') : '';
     }
+    // (1.34.0) A lord's troops stationed in his valley defend it, in place of the valley's own garrison
+    // (rules.valleyGarrison), led by the best of their heroes, with his research.
+    const vg = tile.type !== world.T.CASTLE && !colonize ? this.valleyGuests(tile.id) : [];
+    let vc = null, vp = null, vgBefore = null, vAll = null;
+    if (vg.length){
+      vc = this.db.castles[tile.ownerCastle]; vp = vc && this.db.players[vc.playerId];
+      vAll = this.merged({}, vg); vgBefore = vg.map(x => ({ ...x.troops }));
+      defHero = defHeroObj = this.valleyDefender(vg, now); npcHero = null; hhDef = null;
+      defender = { troops: vAll, forts: {}, mods: g.combat.mods(g.logic, vp, defHeroObj, vAll, { side: 'defence', city: vc, walls: 0, life: this.defenceLife(vp, defHeroObj) }) };
+    }
     const before = { ...a.troops };
     const r = g.combat.fight(attacker, defender);
-    g.effort.kills(p, r.def); if (dp) g.effort.kills(dp, r.att);   // (achievements)
+    g.effort.kills(p, r.def); if (dp) g.effort.kills(dp, r.att); if (vp) g.effort.kills(vp, r.att);   // (achievements)
     a.troops = r.attLeft;
     // Penicillin: 30% of the troops lost in battle survive.
     this.relive(p, before, a.troops, now);
@@ -698,6 +756,13 @@ class ArmyLogic {
     const lords = !!(p && dp), attBase = this.woundBase(lords, 'attack'), defBase = this.woundBase(lords, 'defence');
     const attHeal = c ? this.wound(c, p, lostOf(before, a.troops), now, attBase) : null;
     const defHeal = dc ? this.wound(dc, dp, lostOf(defBefore, cityLeft), now, defBase) : null;
+    // (a valley's stationed troops: the losses shared among their armies, Penicillin on the whole; the wounded, as
+    // between lords, wait in each army's own city)
+    let vLost = null;
+    if (vg.length){
+      const vLeft = { ...r.defLeft }; this.relive(vp, vAll, vLeft, now); this.shareLosses({}, vg, vLeft); vLost = lostOf(vAll, vLeft);
+      vg.forEach((x, i) => { const hc = this.db.castles[x.castleId]; if (hc) this.wound(hc, vp, lostOf(vgBefore[i], x.troops), now, this.woundBase(true, 'defence')); });
+    }
     const xp = r.expAttacker;
     if (hero) g.heroes.gainExp(hero, xp);
     if (defHeroObj && r.expDefender) g.heroes.gainExp(defHeroObj, r.expDefender);
@@ -740,7 +805,12 @@ class ArmyLogic {
     // Treasure (rules.battleDrops, Fox's drop table): medals, gear materials, gems and scripts from NPC cities,
     // Historic Cities and valleys, amulets and teleporters from lords' cities.
     // (Coordinated Attacks find less: rules.automation.dropShare of what a lord's own attack would)
-    const found = this.autoShare(a, this.battleTreasure(p, tile, dc, r, now));
+    // (1.34.0) In a battle between lords, at his city or at troops stationed in his valley, each side's by what it
+    // destroyed, win or lose (pvpTreasure); the defender's goes to the lord whose city or valley it is.
+    const lord2 = dp || vp;
+    const found = this.autoShare(a, lord2 ? this.pvpTreasure(p, r.def) : this.battleTreasure(p, tile, dc, r, now));
+    const defFound = lord2 ? this.pvpTreasure(lord2, r.att) : [];
+    if (defFound.length){ for (const f of defFound) g.items.add(lord2, f.id, f.n); g.pushItems(lord2, defFound.map(f => f.id)); }
     // The winter holiday event (winterEvent.js; Fox, Dec 17 2026: "every single attack hit to have a 0.1% chance to
     // drop the relic of krampus item"): a Relic of the Krampus, found with the treasure, won or lost. (Halved for a
     // Coordinated Attack, as every drop is.)
@@ -781,7 +851,7 @@ class ArmyLogic {
       if (conquest?.freed) g.npc.save(this.db, tile, { troops: f.troops, forts: f.forts, res: kept, ruler: f.ruler, loyalty: g.npc.topLoyalty(tile) }, now);
       else g.npc.save(this.db, tile, { ...npcState, troops: f.troops, forts: f.forts, res: kept }, now);
     }
-    else if (!conquest?.city){ npcState.troops = r.defLeft; npcState.forts = fortsAfter; g.npc.save(this.db, tile, npcState, now); }
+    else if (!conquest?.city && !vg.length){ npcState.troops = r.defLeft; npcState.forts = fortsAfter; g.npc.save(this.db, tile, npcState, now); }   // (a valley's garrison didn't fight its lord's troops)
     // A city a lord holds (Fox: his Historic City; since 1.7.0 any city, rules.npcConquest.lordsCities): won attacks
     // lower its loyalty, and at 0 it is taken; every hero still in it becomes the new lord's prisoner.
     const anyCity = (g.rules.npcConquest?.lordsCities ?? 'all') === 'all';
@@ -826,18 +896,20 @@ class ArmyLogic {
     // Honor, in battles between lords: each side's own (combat.honor; live reports carry it as honor="...").
     // (A colonization attack gives no honor either way: live's reports carry honor="0", won or lost (Fox's CC2
     // recordings, Nov 2026; the defender's side UNVERIFIED).)
-    const hon = p && dp ? (colonize ? { att: 0, def: 0 } : this.honor(p, dp, r.def, r.att, r.attackerWon)) : null;
+    const hon = p && lord2 ? (colonize ? { att: 0, def: 0 } : this.honor(p, lord2, r.def, r.att, r.attackerWon)) : null;
     // Prestige: a won attack on an NPC city, Historic City or valley earns it (live: prestige="106"); the loser of a
     // battle pays the prestige his lost troops earned when trained.
     // (Fox, Nov 24 2026: a lord's prestige went to 0 taking Washington D.C. Each lost wave charged every troop the
     // battle knocked down, also those Penicillin saved and the wounded who come back healed, and the same troops
     // were charged again at the next wave; and a city's lord paid for his allies' troops. Only the lord's own
     // troops that are gone for good count now.)
-    const prestige = p && r.attackerWon && !dp ? this.battlePrestige(p, r.att, r.def) : 0;
+    const prestige = p && r.attackerWon && !lord2 ? this.battlePrestige(p, r.att, r.def) : 0;
     const pLoss = r.attackerWon ? 0 : this.lostPrestige(p, this.dead(lostOf(before, a.troops), p, c, now, attBase));
     const dLoss = dp && r.attackerWon ? this.lostPrestige(dp, this.dead(lostOf(defBefore, cityLeft), dp, dc, now, defBase)) : 0;
     if (p && (prestige || pLoss)){ p.prestige = Math.max(0, (p.prestige || 0) + prestige - pLoss); g.pushPlayerInfo(p); }
     if (dp && dLoss){ dp.prestige = Math.max(0, (dp.prestige || 0) - dLoss); g.pushPlayerInfo(dp); }
+    { const vLoss = vp && r.attackerWon ? this.lostPrestige(vp, this.dead(vLost, vp, vc, now, this.woundBase(true, 'defence'))) : 0;
+      if (vLoss){ vp.prestige = Math.max(0, (vp.prestige || 0) - vLoss); g.pushPlayerInfo(vp); } }
     let note = '';
     const foundText = found.map(f => `${f.n > 1 ? f.n + ' ' : ''}${g.items.name(f.id)}`).join(', ');
     if (found.length) note += `; found ${foundText}`;
@@ -874,10 +946,20 @@ class ArmyLogic {
       g.pushArmies(gp);
     }
     if (guests.length) g.pushFriends(dp);
-    const defXml = dp ? battleXml({ ...body, injuredPer: defInjuredPer, autoHeal: this.healXml(defHeal, dc), isAttack: false, won: r.attackerWon, back: null, honor: hon?.def }) : null;
+    const defItems = defFound.length ? defFound.map(f => (f.n > 1 ? `${f.id}=${f.n}` : f.id)).join(',') : undefined;
+    const defXml = dp ? battleXml({ ...body, injuredPer: defInjuredPer, autoHeal: this.healXml(defHeal, dc), isAttack: false, won: r.attackerWon, back: null, honor: hon?.def, items: defItems }) : null;
+    // (the lord whose valley troops fought: his own report, and his armies go home if nobody is left in them)
+    const valXml = vp ? battleXml({ ...body, injuredPer: this.injuredPer(true, 'defence'), isAttack: false, won: r.attackerWon, back: null, honor: hon?.def, items: defItems }) : null;
+    if (vp){
+      report(vp, { type: REPORT_TYPE.ARMY, attack: false, title: out ? `${theirs} at ${at}` : `${p.name} attacked your troops at ${here}`, content: valXml });
+      for (const x of vg) if (!Object.values(x.troops).some(n => n > 0)){ if (x.heroId) this.sendHome(x, now); else delete this.list()[x.id]; }
+      g.pushArmies(vp);
+      g.journal?.add(vp, 'army', `${p.name} attacked your troops at ${here} and ${r.attackerWon ? 'won' : 'lost'}: they lost ${g.journal.troopsText(vLost) || 'no troops'}${defFound.length ? `; found ${defFound.map(f => `${f.n > 1 ? f.n + ' ' : ''}${g.items.name(f.id)}`).join(', ')}` : ''}.`, vc, now);
+    }
     if (dp) report(dp, { type: REPORT_TYPE.ARMY, attack: false, title: out ? `${theirs} at ${at}` : (won ? `${p.name} conquered ${dc.name}` : parked ? `${p.name} is colonizing ${dc.name}` : colony ? `${p.name} suppressed ${dc.name}'s uprising` : heroSeized ? `${p.name} attacked ${dc.name}; you captured ${hero.name}` : `${p.name} attacked ${dc.name}`), content: defXml });
     // The alliances' War Reports keep the battle, from each side (alliances.recordBattle).
-    if (p) g.alliances.recordBattle({ at: now, attacker: p, defender: dp, historic: !!tile.historic, startPos: c ? this.placeName(c.fieldId) : '', targetPos: here, time: stamp(now), attXml, defXml });
+    if (p) g.alliances.recordBattle({ at: now, attacker: p, defender: lord2, historic: !!tile.historic, startPos: c ? this.placeName(c.fieldId) : '', targetPos: here, time: stamp(now), attXml, defXml: defXml || valXml });
+    if (vp) this.logBattle('attack', p, c, vp, null, r, before, { at: here, valley: true, items: found.length || defFound.length ? { attacker: found, defender: defFound } : undefined }, now);
     if (dp) this.logBattle(a.mission === MISSION.COLONIZE ? 'colonize' : 'attack', p, c, dp, dc, r, before, { loot: loot || undefined, conquered: won ? true : undefined }, now);
     g.log.info(`${p.name} attacked ${here}: ${r.attackerWon ? 'won' : 'lost'} in ${r.round} round${r.round > 1 ? 's' : ''}${loot ? `, loot ${Object.values(loot).reduce((x, y) => x + y, 0)}` : ''}${captured ? ', valley taken' : ''}${conquest ? `, loyalty ${conquest.loyalty}` : ''}${found.length ? `, found ${foundText}` : ''}`);
     // Live (Fox): a lost attack doesn't march home; what is left of the army is home at once (arrive()).
@@ -1223,14 +1305,32 @@ class ArmyLogic {
     const troopRows = r.def.filter(u => !u.fort && u.typeId < 14);
     const killed = troopRows.reduce((a, u) => a + (u.lose || 0), 0);
     let kind, level, full;
-    if (dc){ kind = 'pvp'; level = 0; full = troopRows.reduce((a, u) => a + (u.count || 0), 0); }
-    else {
+    if (dc) return [];   // (1.34.0: a battle between lords turns up its treasure by what each side destroyed: pvpTreasure)
+    {
       kind = tile.type === world.T.NPC ? (tile.historic ? 'historic' : 'npc') : 'valley';
       level = tile.historic ? tile.historic.level : tile.level || 1;
       full = Object.values(g.npc.full(tile, now).troops || {}).reduce((a, n) => a + (n || 0), 0);
     }
     if (killed <= 0 || killed < (cfg.minKillShare ?? 0.1) * full) return [];
     return this.treasure(kind, level, Math.random, g.effort.bonus(p, 'drops'), kind === 'valley' ? VALLEY_KIND[tile.type] || null : null);
+  }
+  // (1.34.0) What a side destroyed in a battle (rows, with lose: troops and wall defenses), at what it cost to train:
+  // food, lumber, stone and iron. The wounded count with the dead (rows' lose is before Penicillin and wounds).
+  killedValue(rows){
+    const D = this.g.data; let v = 0;
+    for (const u of rows || []){ if (!(u.lose > 0)) continue; const t = u.typeId >= 14 ? D.forts?.[u.typeId] : D.troops?.[u.typeId]; if (t) v += u.lose * ((t.food || 0) + (t.wood || 0) + (t.stone || 0) + (t.iron || 0)); }
+    return v;
+  }
+  // The treasure lord pl's side turns up in a battle between lords: a roll at every item's pvp chance for each full
+  // rules.battleDrops.pvpPer of what it destroyed (killedValue of the other side's rows), win or lose (Fox, Dec 28
+  // 2026: "Let's open it up to both winners and losers. All that matters is value of troops killed").
+  pvpTreasure(pl, rows, rnd = Math.random){
+    const cfg = this.g.rules.battleDrops || {}, per = cfg.pvpPer || 0;
+    if (!pl || cfg.enabled === false || !(per > 0)) return [];
+    const rolls = Math.floor(this.killedValue(rows) / per); if (rolls < 1) return [];
+    const bonus = this.g.effort.bonus(pl, 'drops'), got = {};
+    for (let i = 0; i < rolls; i++) for (const f of this.treasure('pvp', 0, rnd, bonus)) got[f.id] = (got[f.id] || 0) + f.n;
+    return Object.entries(got).map(([id, n]) => ({ id, n }));
   }
   // Take up to `cap` resources, evenly, from what's available.
   take(store, cap, avail){
