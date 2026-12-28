@@ -649,6 +649,10 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Only a historic hero is captured at loyalty 0 by a lord with no room** (1.34.2, Dec 28 2026). Fox: "the hero should
+  only be captured if it is a historical hero". A lord with no free city slot who brings an NPC city to loyalty 0
+  captures a historic hero waiting there as before (1.22.0), but no longer the city's own hero, who stays for whoever
+  takes the city. 1.34.1's `heroTaken` mark is gone with it. No Capture attacks are as they were.
 - **An NPC city a lord can't take stays at loyalty 0; Hall of Fame ranks** (1.34.1, Dec 28 2026).
   - Fox: "Players often try to help another play capture one, and if they accidently get the loyalty to 0, it would
     reset and any loyalty waves would be killed since the npc reset. NPC cities that cannot be captured due to

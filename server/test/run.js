@@ -1734,11 +1734,11 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         && pris.length === pris0 + 1 && pris.some(h => h.name.startsWith(oh.name)) && (me.reports || []).some(x => x.title.startsWith(oh.name) && /captured/.test(x.title)),
         `No Capture at loyalty 0: the city isn't taken, its hero (${oh?.name}) is a prisoner in the attacking city's Feasting Hall, and the city starts afresh but for its goods (as looted)` + (e3 ? ': ' + e3 : ''));
       city.heroes = G.heroes.list(city).filter(h => !pris.includes(h) || pris.indexOf(h) < pris0); delete city.buildings[fhPlot]; if (fhWas) city.buildings[fhPlot] = fhWas;   // (as it was for the tests after)
-      { // A normal attack that brings an NPC city to 0, by a lord with no room for another city: its hero is captured as
-        // with No Capture (1.22.0; Fox, Dec 24 2026: "Just hitting the city normally and getting the loyalty to 0 should
-        // capture the hero. This way people with max city slots don't have to drop a city"). Since 1.34.1 the city stays as
-        // the battle left it, at loyalty 0 (Fox, Dec 28 2026: "NPC cities that cannot be captured due to title/city limit
-        // should stay at 0 loyalty and not reset loyalty or troop count"), and a second wave captures no other hero.
+      { // A normal attack that brings an NPC city to 0, by a lord with no room for another city: the city isn't taken
+        // and stays as the battle left it, at loyalty 0 (1.34.1; Fox, Dec 28 2026: "NPC cities that cannot be captured due
+        // to title/city limit should stay at 0 loyalty and not reset loyalty or troop count"), and its own hero stays
+        // there (1.34.2: "the hero should only be captured if it is a historical hero"; a historic hero waiting there is
+        // captured as with No Capture, 1.22.0), through a second wave too.
         let o2 = null;
         for (let d = 1; d < 40 && o2 == null; d++) for (let dy = -d; dy <= d && o2 == null; dy++) for (let dx = -d; dx <= d && o2 == null; dx++){
           const id = world.idOf(cx + dx, cy + dy), t = world.tileAt(srv.store, id);
@@ -1760,11 +1760,12 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         for (let i = 0; i < 200 && Object.values(db.armies).some(a => a.playerId === me.id); i++) await new Promise(res => setTimeout(res, 100));
         G.quests.maxCities = maxWas;
         const pn2 = G.heroes.list(city).filter(h => h.status === 4), s3 = db.npc[o2];
-        ok(rn.ok === 1 && rn2.ok === 1 && me.castles.length === n0 && t2.type === world.T.NPC && pn.length === p0 + 1 && pn.some(h => h.name.startsWith(h2.name))
-          && s2.loyalty === 0 && JSON.stringify(s2.troops) !== JSON.stringify(f2.troops) && s2.heroTaken === true && /you can rule|the most a lord can hold/.test(rpN?.content || '')
-          && (me.reports || []).some(x => x.title.startsWith(h2.name) && /captured/.test(x.title)) && pn2.length === pn.length && s3?.loyalty === 0 && s3?.heroTaken === true,
-          `a normal attack that brings an NPC city to loyalty 0, by a lord with no room for another city, captures its hero (${h2?.name}) as No Capture would; the city stays at loyalty 0 with the troops the battle left it (not afresh), a second wave captures no other hero, and the report says why it wasn't taken`
-          + ` (${JSON.stringify({ ok: [rn.ok, rn2.ok], cities: [me.castles.length, n0], pris: [p0, pn.length, pn2.length], loyalty: [s2.loyalty, s3?.loyalty], taken: [s2.heroTaken, s3?.heroTaken], troops: [s2.troops, f2.troops], why: /you can rule|the most a lord can hold/.test(rpN?.content || ''), rep: (me.reports || []).some(x => x.title.startsWith(h2.name) && /captured/.test(x.title)) })})`);
+        const capRep = (me.reports || []).some(x => x.title.startsWith(h2.name) && /captured/.test(x.title));
+        ok(rn.ok === 1 && rn2.ok === 1 && me.castles.length === n0 && t2.type === world.T.NPC && pn.length === p0 && !pn.some(h => h.name.startsWith(h2.name)) && !capRep
+          && s2.loyalty === 0 && JSON.stringify(s2.troops) !== JSON.stringify(f2.troops) && /you can rule|the most a lord can hold/.test(rpN?.content || '')
+          && pn2.length === p0 && s3?.loyalty === 0,
+          `a normal attack that brings an NPC city to loyalty 0, by a lord with no room for another city: not taken, it stays at loyalty 0 with the troops the battle left it (not afresh), its own hero (${h2?.name}) stays there through a second wave, and the report says why it wasn't taken`
+          + ` (${JSON.stringify({ ok: [rn.ok, rn2.ok], cities: [me.castles.length, n0], pris: [p0, pn.length, pn2.length], loyalty: [s2.loyalty, s3?.loyalty], troops: [s2.troops, f2.troops], why: /you can rule|the most a lord can hold/.test(rpN?.content || ''), capRep })})`);
         city.heroes = G.heroes.list(city).filter(h => !pn.includes(h) || pn.indexOf(h) < p0); delete city.buildings[fh2]; if (fh2Was) city.buildings[fh2] = fh2Was; }
     }
     // At 0, with Caesar's quest and portrait: the city is ours and Caesar is captured.
@@ -1891,10 +1892,10 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       db.npc[spots[2]] = { ...G.npc.state(db, world.tileAt(srv.store, spots[2]), Date.now()), loyalty: -1000, hitAt: Date.now() };
       const h5 = G.npc.hero(world.tileAt(srv.store, spots[2]), Date.now()), pr5 = G.heroes.list(city).filter(h => h.status === 4).length;
       const l0 = await leader(), e5 = await hit(spots[2], l0.id), r5 = await lastReport();
-      // (1.22.0: its hero is captured as with No Capture, Fox, Dec 24 2026; since 1.34.1 the city stays at loyalty 0)
+      // (1.34.1: the city stays at loyalty 0; 1.34.2: its own hero isn't captured, only a historic hero would be)
       ok(!e5 && !cityAt(spots[2]) && r5?.title === 'Attack Reports' && /isSeize="false" seizeProblem="As an? \w+ you can rule \d+ cit/.test(r5?.content || '')
-        && G.heroes.list(city).filter(h => h.status === 4).length === pr5 + 1 && G.heroes.list(city).some(h => h.status === 4 && h.name.startsWith(h5.name))
-        && db.npc[spots[2]]?.loyalty === 0 && db.npc[spots[2]]?.heroTaken === true, 'without a free city slot the city isn\'t taken: its hero is captured and the city stays at loyalty 0' + (e5 ? ': ' + e5 : r5 ? ': ' + r5.title : ''));
+        && G.heroes.list(city).filter(h => h.status === 4).length === pr5 && !G.heroes.list(city).some(h => h.status === 4 && h.name.startsWith(h5.name))
+        && db.npc[spots[2]]?.loyalty === 0, 'without a free city slot the city isn\'t taken: it stays at loyalty 0 and keeps its own hero' + (e5 ? ': ' + e5 : r5 ? ': ' + r5.title : ''));
       me.title = me.castles.length + 3;
       const npcH = G.npc.hero(world.tileAt(srv.store, spots[0]), Date.now());
       db.npc[spots[0]] = { ...G.npc.state(db, world.tileAt(srv.store, spots[0]), Date.now()), loyalty: -1000, hitAt: Date.now() };
