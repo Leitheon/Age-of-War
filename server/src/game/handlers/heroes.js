@@ -1,5 +1,6 @@
 'use strict';
 const { centsRate, fmt } = require('../nocents');
+const shop = require('../goldshop');
 // Inn and Feasting Hall.
 module.exports = (game, H) => {
   const { heroes } = game;
@@ -7,7 +8,8 @@ module.exports = (game, H) => {
   // Gold an Inn refresh costs without a Hero Hunting (0: coins, with cents on and no innRefreshGold).
   const innGold = game.innRefreshGold = () => {
     const flat = Math.round(Number(game.rules.innRefreshGold));
-    return flat > 0 ? flat : (game.data.items['consume.refreshtavern.1']?.price || 5) * centsRate(game.rules);
+    const it = game.data.items['consume.refreshtavern.1'];
+    return flat > 0 ? flat : !centsRate(game.rules) ? 0 : it ? shop.priceOf(game.rules, it) : 5 * centsRate(game.rules);   // (else the gold shop's price)
   };
   const listReply = (conn, cmd, c) => {
     const offers = heroes.innList(c, game.now(), pool());

@@ -735,6 +735,7 @@ const DEFAULTS = {
       'player.more.castle.1.a': 100,     // Adv City Teleporter (1,000,000; was 900,000)
       'player.more.castle.1.c': 200,     // War Teleporter (2,000,000; was 1,400,000)
       'player.heart.1.a': 200,           // Speech Text (2,000,000; was 1,000,000), once an hour a city (speechTextCooldownMinutes)
+      'consume.refreshtavern.1': 0.1,    // Hero Hunting: 1,000 gold, what an Inn refresh costs without one (innRefreshGold; Fox, Dec 29 2026; was 50,000)
       // (Not the Leather Helm of Robinhood, Chain Helm of Beowulf, Royal Guard or Gold Helms of King and Queen, the
       // King/Queen quests' reward: Fox, Nov 27 2026, "The king/queen helms should not be in the shop", "and the royal
       // guard should not be available".)

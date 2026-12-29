@@ -1213,8 +1213,10 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       pl.items[HH] = 1;
       const used = await c.call('hero.refreshHerosListFromTavern', { castleId: castle.id }), g2 = G.goldPool(pl);
       const win = {}; new Function('window', (await get('/welcome.js')).body.toString())(win);
-      ok(paid.ok === 1 && Math.abs(g0 - g1 - 1000) < 50 && used.ok === 1 && !pl.items[HH] && Math.abs(g1 - g2) < 50 && win.AOW_INN_GOLD === 1000,
-        `refreshing the Inn without a Hero Hunting costs 1,000 gold (${Math.round(g0 - g1)}); with one it uses the item; the dialog is told the price (${win.AOW_INN_GOLD})`);
+      // (1.35.4, Fox, Dec 29 2026: the shop's Hero Hunting costs the same 1,000 gold)
+      const cat = await c.call('shop.getCatalog', {}), hhShop = (cat.tabs || []).flatMap(t => t.items || []).find(x => x.id === HH)?.price;
+      ok(paid.ok === 1 && hhShop === 1000 && Math.abs(g0 - g1 - 1000) < 50 && used.ok === 1 && !pl.items[HH] && Math.abs(g1 - g2) < 50 && win.AOW_INN_GOLD === 1000,
+        `refreshing the Inn without a Hero Hunting costs 1,000 gold (${Math.round(g0 - g1)}), as one does in the shop (${hhShop}); with one it uses the item; the dialog is told the price (${win.AOW_INN_GOLD})`);
       // The Wheel of Fortune's amulet picker is told what each amulet gives, for its tooltips (Fox, Dec 3 2026: "Tooltips
       // should function in the wheel of fortune menu so players can know which amulets give which resources").
       const tips = win.AOW_AMULET_TIPS || {}, own = Object.keys(G.rules.amulets || {});

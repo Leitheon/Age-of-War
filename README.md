@@ -649,6 +649,9 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Hero Hunting at the Inn's price** (1.35.4, Dec 29 2026). The Inn's refresh cost 1,000 gold (`rules.innRefreshGold`)
+  and a Hero Hunting in the shop 50,000; Fox chose to lower the shop's to match ("3": `webShop.prices`, 0.1 coins). With
+  `innRefreshGold` at 0 a refresh now costs the shop's price (goldshop.js), not the item table's.
 - **Stratagems cost the shop's price everywhere** (1.35.3, Dec 29 2026). Gario: "The shop prices are way more than
   going thru the city screen". Fox: "Shop prices are correct. Any other price menu should be corrected." A city's
   Stratagem window listed and charged a 100th of the shop's price (the item table's, without
