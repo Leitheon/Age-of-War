@@ -649,6 +649,12 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Stratagems cost the shop's price everywhere** (1.35.3, Dec 29 2026). Gario: "The shop prices are way more than
+  going thru the city screen". Fox: "Shop prices are correct. Any other price menu should be corrected." A city's
+  Stratagem window listed and charged a 100th of the shop's price (the item table's, without
+  `rules.webShop.priceTimes`); it now uses the gold shop's (`Stratagems.price`, goldshop.js), as do Dynamite, Bernini's
+  Hammer and the admin item list. Speed-ups (the Guidelines) and Merchant Fleets already charged the shop's price; the
+  Inn's refresh is `rules.innRefreshGold`.
 - **A capture-city gift's pack, chosen** (1.35.2, Dec 28 2026). Fox: "Players are asking to be able to choose what
   level of reward to include in the link. People prefer Ballistas and so are staying at Furstin instead of promoting
   to Prinzessin, because prinzessin gives battering rams." Before sharing a city-conquered story, the pop-up offers

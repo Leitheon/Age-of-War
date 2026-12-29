@@ -2,6 +2,7 @@
 // Building menu, construction, demolition, speed-ups and taxes.
 const { TYPE, STATUS } = require('../castle');
 const { centsRate, fmt } = require('../nocents');
+const shop = require('../goldshop');
 
 module.exports = (game, H) => {
   const { logic } = game;
@@ -99,7 +100,7 @@ module.exports = (game, H) => {
     const DYN = 'player.destroy.1.a';
     let s;
     if (d.itemId === DYN){
-      const rate = centsRate(game.rules), gold = (game.data.items[DYN]?.price || 0) * rate;
+      const rate = centsRate(game.rules), dyn = game.data.items[DYN], gold = rate && dyn ? shop.priceOf(game.rules, dyn) : 0;   // (the gold shop's price)
       if (b.status !== STATUS.DESTRUCTING) s = { err: 'Dynamite only finishes a demolition.' };
       else if (game.items.has(p, DYN)) s = { reduce: () => 0, item: DYN, dynamite: true };
       else if (rate && gold > 0 && game.goldPool(p) >= gold) s = { reduce: () => 0, dynamite: true, gold };

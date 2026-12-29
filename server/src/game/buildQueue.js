@@ -1,5 +1,6 @@
 'use strict';
 const { centsRate, fmt } = require('./nocents');
+const shop = require('./goldshop');
 // Building queues (the client's Queue Upgrade button and its queue offers). Live, with Bernini's Hammer:
 //   "Allows the queuing of 1 or more buildings for construction per Title, up to a maximum of 10. For example,
 //   Barons may queue up to 4 buildings for construction. Each building added to the queue consumes 1 Bernini's
@@ -138,8 +139,8 @@ class BuildQueue {
     // use one?").
     const items = this.g.items, price = this.g.data.items[HAMMER]?.price || 5, hammer = this.rules.hammer === true;
     let bought = 0;
-    // (no cents: its worth in gold, nocents.js; the shop's price, rules.webShop.prices, when it names one)
-    const rate = centsRate(this.g.rules), gold = Math.round((this.g.rules.webShop?.prices?.[HAMMER] ?? price) * rate);
+    // (no cents: the gold shop's price, goldshop.js)
+    const rate = centsRate(this.g.rules), hi = this.g.data.items[HAMMER], gold = !rate ? 0 : hi ? shop.priceOf(this.g.rules, hi) : Math.round(price * rate);
     if (!hammer);
     else if (!items.has(p, HAMMER)){
       if (rate){

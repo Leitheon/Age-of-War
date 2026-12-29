@@ -4909,15 +4909,20 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         // cents one not held is bought for its worth in gold.
         const own = await c.call('stratagem.list', { fieldId: city.fieldId });
         const kc = own.list?.find(x => x.itemId === 'player.trick.kcj'), cm = own.list?.find(x => x.itemId === 'player.trick.cmjb');
-        const nc = G.rules.noCents, rate = G.rules.webShop.goldPerCoin, price = G.data.items['player.trick.cmjb'].price;
-        G.rules.noCents = true; me.items['player.trick.cmjb'] = 0;
+        // (1.35.3, Fox, Dec 29 2026: "Shop prices are correct. Any other price menu should be corrected": the window
+        // showed and charged a 100th of the shop's price, without rules.webShop.priceTimes)
+        const nc = G.rules.noCents, goldWas = city.res.gold;
+        G.rules.noCents = true; me.items['player.trick.cmjb'] = 0; city.res.gold = 2e7;
+        const cat = await c.call('shop.getCatalog', {}), inShop = id => (cat.tabs || []).flatMap(t => t.items || []).find(x => x.id === id)?.price;
+        const price = inShop('player.trick.cmjb'), before = await c.call('stratagem.list', { fieldId: city.fieldId });
         const gold0 = G.goldPool(me), viaGold = await use(city.fieldId, 0, 'player.trick.cmjb'), gold1 = G.goldPool(me);
         const listed = await c.call('stratagem.list', { fieldId: city.fieldId });
-        G.rules.noCents = nc;
+        const sameAsShop = before.list.every(x => x.price === inShop(x.itemId));
+        G.rules.noCents = nc; city.res.gold = goldWas;
         const none = await c.call('stratagem.list', { fieldId: city.fieldId + 1 });
-        ok(own.ok === 1 && own.own === true && own.list.length === 5 && kc && !kc.count && cm.activeUntil > Date.now() && viaGold.ok === 1 && Math.abs(gold0 - gold1 - price * rate) < 50
-          && listed.list.find(x => x.itemId === 'player.trick.cmjb').gold === true && none.ok < 0,
-          `the Stratagem window lists the five used on your own city, with how long each runs; without cents one not held costs its worth in gold (${Math.round(gold0 - gold1)})`);
+        ok(own.ok === 1 && own.own === true && own.list.length === 5 && kc && !kc.count && cm.activeUntil > Date.now() && viaGold.ok === 1 && price >= 5e6 && Math.abs(gold0 - gold1 - price) < 50
+          && sameAsShop && listed.list.find(x => x.itemId === 'player.trick.cmjb').gold === true && none.ok < 0,
+          `the Stratagem window lists the five used on your own city, with how long each runs; without cents one not held costs the gold shop's price, as listed (${Math.round(gold0 - gold1)} of ${price})`);
       }
       // Another lord's city.
       const vp = G.createPlayer({ name: 'Mark' }, { userName: 'Mark' }), vc = G.castlesOf(vp)[0];

@@ -12,9 +12,12 @@
 // The effects, limits and cooldowns are the item texts. Fox: stratagems never fail, and the lord they are used on
 // gets a report in Others ("Player StarKiller has applied Wage War without Declaration to you. You are at war with
 // him now. Wartime ends at ... You can apply Truce Agreement to counteract this stratagem.").
-// A stratagem you don't hold is bought for its price in cents, as the client's list (Price, Use) suggests.
+// A stratagem you don't hold is bought for its price in cents, as the client's list (Price, Use) suggests; without
+// cents, for the gold shop's price (goldshop.js, with rules.webShop.priceTimes; 1.35.3, Fox, Dec 29 2026: "Shop prices
+// are correct. Any other price menu should be corrected": the Stratagem window charged a 100th of it).
 const { REPORT_TYPE, scoutXml } = require('./reports');
 const { centsRate, centsText, fmt } = require('./nocents');
+const shop = require('./goldshop');
 const world = require('./world');
 const pad = n => String(n).padStart(2, '0');
 // Report times as live writes them ("Wartime ends at 2026-10-24 16:26:49").
@@ -28,6 +31,8 @@ const rnd = (a, b, r = Math.random) => a + r() * (b - a);
 
 class Stratagems {
   constructor(game){ this.g = game; }
+  // What one costs without the item: the gold shop's price without cents, else its price in cents.
+  price(it){ return centsRate(this.g.rules) ? shop.priceOf(this.g.rules, it) : it.price || 0; }
   get rules(){ return this.g.rules.stratagems || {}; }
   enabled(){ return this.rules.enabled !== false; }
   tricks(c){ return c.tricks || (c.tricks = {}); }
@@ -78,7 +83,7 @@ class Stratagems {
     // Pay: the item, or its price in cents (without cents, its worth in gold from the lord's cities: nocents.js).
     let bought = 0;
     if (!g.items.take(p, id)){
-      const price = it.price || 0, rate = centsRate(g.rules), gold = price * rate;
+      const rate = centsRate(g.rules), price = this.price(it), gold = rate ? price : 0;
       if (rate){
         if (!(price > 0) || !g.goldPool || g.goldPool(p) < gold){ r.undo?.(); return [-28, `You need ${it.name}, or ${fmt(gold)} gold to buy one.`]; }
         g.payGold(p, gold, null, it.name); bought = gold;
@@ -106,7 +111,7 @@ class Stratagems {
     const list = [...(own ? OWN_CITY : OTHER_CITY)].map(key => {
       const id = `player.trick.${key}`, it = g.data.items[id]; if (!it) return null;
       const desc = String(it.desc || '').replace(/\r/g, '').trim();
-      return { itemId: id, name: it.name, desc: rate ? centsText(desc, rate) : desc, count: p.items?.[id] || 0, price: (it.price || 0) * (rate || 1), gold: !!rate,
+      return { itemId: id, name: it.name, desc: rate ? centsText(desc, rate) : desc, count: p.items?.[id] || 0, price: this.price(it), gold: !!rate,
         activeUntil: own ? this.live(c, key, now)?.until || 0 : 0, coolUntil: own ? 0 : this.cooling(c, key, now) };
     }).filter(Boolean);
     return { own, cityName: c.name, lordName: q.name, serverTime: now, list };
