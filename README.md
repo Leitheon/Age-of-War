@@ -649,6 +649,12 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **The Movement tab's filters** (1.35.5, Dec 29 2026). Fox: "The filters need to also be on and work for the
+  "movement" tab". The Reports window's Movement tab has the filter bar too: All cities (marches from or to that city),
+  Player / enemy / place (start, target, the target's lord, the hero, coordinates), the mission and the status
+  (Marching, Returning, Stationed), with Clear; the reports' unread/flagged choice means nothing for marches and isn't
+  shown. The tab lists the lord's own marches from the client's store, so it filters them there; a march's bean names
+  its target's lord (`targetKing`, `ArmyLogic.lordAt`; `patch-movement-filters.py`).
 - **Hero Hunting at the Inn's price** (1.35.4, Dec 29 2026). The Inn's refresh cost 1,000 gold (`rules.innRefreshGold`)
   and a Hero Hunting in the shop 50,000; Fox chose to lower the shop's to match ("3": `webShop.prices`, 0.1 coins). With
   `innRefreshGold` at 0 a refresh now costs the shop's price (goldshop.js), not the item table's.

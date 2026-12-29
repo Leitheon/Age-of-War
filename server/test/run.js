@@ -1262,6 +1262,15 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
     const out = (await c.wait('server.SelfArmysUpdate', 3000, d => d.armys.length === 1)).data.armys[0];
     ok(out.direction === 1 && out.missionType === 5 && out.troop.militia === '70' && out.reachTime > out.startTime && out.hero === hero.name, 'the army shows on the march with its hero');
     {
+      // The Movement tab's filters (1.35.5, Fox, Dec 29 2026: "The filters need to also be on and work for the
+      // "movement" tab"): each march names the lord its target belongs to, for the search, and the client filters them.
+      const A = srv.game.armies, me = srv.store.db.players[srv.store.db.castles[castle.id].playerId];
+      const pub = path.join(__dirname, '..', 'public'), js = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
+      ok(typeof out.targetKing === 'string' && out.targetKing === A.lordAt(target) && A.lordAt(castle.fieldId) === me.name
+        && js.includes('De=p===0?a||[]:p===1?aowMvFilter(s||[],W,h):[]') && js.includes('ht==="armygrid"&&p===1&&t.jsxs("div",{className:"rep-filters aow-mv-filters"'),
+        `a march names the lord its target belongs to ("${out.targetKing}"; a city of ${me.name}'s: "${A.lordAt(castle.fieldId)}"), and the Reports window's Movement tab has the filter bar`);
+    }
+    {
       // The march window's estimate (NewArmyWin): seconds = distance x 60,000 / speed. The test server runs 600x.
       const a = Object.values(srv.store.db.armies)[0], tx = target % 800, ty = Math.floor(target / 800);
       const dist = Math.hypot(Math.min(Math.abs(tx - fx), 800 - Math.abs(tx - fx)), Math.min(Math.abs(ty - fy), 800 - Math.abs(ty - fy)));

@@ -55,6 +55,12 @@ class ArmyLogic {
     else n = `${VALLEY_NAME[t.type] || 'Valley'} Lv.${t.level}`;
     return coords ? `${n}(${x},${y})` : n;
   }
+  // The lord a place belongs to: a city's, or the one whose city holds the valley ('' for none). The Movement tab's
+  // search finds marches by it (1.35.5, patch-movement-filters.py).
+  lordAt(id){
+    const t = world.tileAt(this.g.store, id), c = this.db.castles[t.type === world.T.CASTLE ? t.castleId : t.ownerCastle];
+    return (c && this.db.players[c.playerId]?.name) || '';
+  }
   // A hero's mount gear adds its speed (in %) on top, as NewArmyWin does: speed x (1 + tech%) x (1 + hero speed%).
   speedOf(troops, p, hero = null, c = null){
     const L = this.g.logic, compass = L.techEffect(p, TECH.COMPASS, c), horse = L.techEffect(p, TECH.HORSE, c);
@@ -1573,7 +1579,7 @@ class ArmyLogic {
     const r = {}; for (const k of RES) r[k] = Math.floor((a.direction === DIR.BACK ? (a.loot?.[k] || 0) : 0) + (a.carry?.[k] || 0));
     return { armyId: a.id, missionType: a.mission, direction: a.direction, startTime: a.startTime, reachTime: a.reachTime, restTime: a.restTime || 0,
       startFieldId: a.from, targetFieldId: a.target, startPosName: this.placeName(a.from, false), targetPosName: this.placeName(a.target, false),
-      hero: hero ? hero.name : '', heroLevel: hero ? hero.level : 0, heroid: hero ? hero.id : 0, king: p ? p.name : '', alliance: g.alliances.of(p)?.name || '', troop, resource: r, selected: false };
+      targetKing: this.lordAt(a.target), hero: hero ? hero.name : '', heroLevel: hero ? hero.level : 0, heroid: hero ? hero.id : 0, king: p ? p.name : '', alliance: g.alliances.of(p)?.name || '', troop, resource: r, selected: false };
   }
   beans(p){ return this.of(p).map(a => this.bean(a)); }
 }
