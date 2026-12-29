@@ -97,12 +97,27 @@ class CastleLogic {
     return pct ? Math.floor(base * (1 + pct / 100)) : base;
   }
   // Live (Fox's captures, all 19 cities): 10,000 plus the fields' limits, which Stockpile raises 10% a level ("enhances
-  // the capacity of Warehouses and resource stockpiles"), so twice their limits at Stockpile 10.
-  capacity(c, p, res){
+  // the capacity of Warehouses and resource stockpiles"), so twice their limits at Stockpile 10. 1.36.0 adds to that %
+  // the resource's own research, the capital's Mayor and the lord's valleys (storageBonus). `bonus`: storageBonus's
+  // answer, when the caller has it already.
+  capacity(c, p, res, bonus = null){
     if (res === 'gold') return Infinity;
     let fields = 0;
     for (const b of Object.values(c.buildings)) if (FIELD_RES[b.typeId] === res && b.level > 0) fields += this.levelData(b.typeId, b.level).limit;
-    return this.rules.baseStorage + Math.round(fields * (1 + (p ? this.techEffect(p, TECH_STOCKPILE, c) : 0) / 100));
+    if (!fields) return this.rules.baseStorage;
+    return this.rules.baseStorage + Math.round(fields * (1 + ((bonus || this.storageBonus(c, p))[res] || 0) / 100));
+  }
+  // What raises each resource's storage, in % of its fields' limits, added together (rules.storageBonus; Fox, Dec 29
+  // 2026): Stockpile, the resource's research (Agriculture ...) researchPerLevel % a level (both held to the city's
+  // Academy, as their other effects are), the capital's Mayor 1% for every whole mayorPolitics points of politics, and
+  // the valleys the lord holds (rules.valleys.storage).
+  storageBonus(c, p){
+    const S = this.rules.storageBonus || {}, per = Number(S.researchPerLevel) || 0, step = Number(S.mayorPolitics) || 0;
+    const stock = p ? this.techEffect(p, TECH_STOCKPILE, c) : 0;
+    const mayor = step > 0 ? Math.floor(Math.floor(this.hooks.mayor?.(c, 'points:pol') || 0) / step) : 0;
+    const valleys = this.hooks.valleyStorage?.(c) || {}, out = {};
+    for (const k of ['food', 'wood', 'stone', 'iron']) out[k] = stock + (p && per ? this.techLevel(p, RES_TECH[k], c) * per : 0) + mayor + (Number(valleys[k]) || 0);
+    return out;
   }
   // The Warehouse window's Store Percent of each resource (they share its capacity; Fox: on live the capacity is
   // split by these percents). 25% each until changed.
@@ -179,10 +194,10 @@ class CastleLogic {
     this.capRes(c);
     const dt = (now - c.resAt) / 3600000;
     if (dt <= 0) return;
-    const r = this.rates(c, p, c.resAt);
+    const r = this.rates(c, p, c.resAt), sb = this.storageBonus(c, p);
     for (const k of ['food', 'wood', 'stone', 'iron']){
       if (r[k] > 0) this.hooks.produced?.(p, k, r[k] * dt * this.speed);   // (achievements count what is produced)
-      const gain = (r[k] - (k === 'food' ? r.foodUpkeep : 0)) * dt * this.speed, cap = this.capacity(c, p, k);
+      const gain = (r[k] - (k === 'food' ? r.foodUpkeep : 0)) * dt * this.speed, cap = this.capacity(c, p, k, sb);
       if (gain >= 0) c.res[k] = c.res[k] >= cap ? c.res[k] : Math.min(cap, c.res[k] + gain);
       else c.res[k] = Math.max(0, c.res[k] + gain);
     }

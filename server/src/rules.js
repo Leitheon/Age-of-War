@@ -91,6 +91,12 @@ const DEFAULTS = {
   // Economy
   baseProduction: 100,          // per resource per hour, before fields
   baseStorage: 10000,           // per resource, before fields add their "limit"
+  // What raises a city's storage of a resource beyond its fields' limits, in % of them, added to Stockpile's 10% a
+  // level (1.36.0, Fox, Dec 29 2026, "i like that, implement it"): the resource's own research (Agriculture, Lumbering,
+  // Masonry, Mining) researchPerLevel % a level, the capital's Mayor 1% for every whole mayorPolitics points of
+  // politics, and every valley the lord holds valleys.storage % a level. Added together, as production's bonuses are;
+  // the base above isn't raised. 0 turns one off.
+  storageBonus: { researchPerLevel: 10, mayorPolitics: 5 },
   // The population grows toward where the tax rate lets it settle by the limit (the Cottages) over
   // populationGrowthHours an hour (Fox, Dec 1 2026: "let's make population growth = max population/5 hours. So from 0
   // population it would only take 5 hours to restore max population"; then "have max population regrow over 2 hours
@@ -1019,7 +1025,10 @@ const DEFAULTS = {
   // releaseOverCap: a lord holding more than his cap when the server starts gives up the extras, the newest first,
   // and is sent a report naming them (Fox, Dec 3 2026, when the cap came down from 100 a title level to 10).
   valleys: { perTitle: 10, max: 100, releaseOverCap: true,
-    bonus: { forest: { wood: 2.5 }, hill: { iron: 2.5 }, desert: { stone: 2.5 }, lake: { food: 2.5 }, grassland: { food: 1.25, stone: 1.25 }, swamp: { wood: 1.25, iron: 1.25 } } },
+    bonus: { forest: { wood: 2.5 }, hill: { iron: 2.5 }, desert: { stone: 2.5 }, lake: { food: 2.5 }, grassland: { food: 1.25, stone: 1.25 }, swamp: { wood: 1.25, iron: 1.25 } },
+    // ...and to storage, in % a level, in all his cities (rules.storageBonus; 1.36.0, Fox: "each level of valley gives
+    // 1% storage bonus"): the two-resource valleys split theirs, as they do production.
+    storage: { forest: { wood: 1 }, hill: { iron: 1 }, desert: { stone: 1 }, lake: { food: 1 }, grassland: { food: 0.5, stone: 0.5 }, swamp: { wood: 0.5, iron: 0.5 } } },
   // Flats can be conquered like valleys (they hold no troops and produce nothing), as the City Expansion
   // quest "Conquering" asks. They don't count toward the valley cap (rules.valleys; Fox, Dec 3 2026): a lord holds as
   // many as he likes (before 1.8.0 each one used a valley slot).

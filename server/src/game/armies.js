@@ -1395,9 +1395,11 @@ class ArmyLogic {
     return { bean: this.fieldBean(t) };
   }
   fieldBean(t){ return { id: t.id, type: t.type, level: t.level, name: t.type === world.T.FLAT ? 'Flat' : VALLEY_NAME[t.type] || 'Valley', statu: 0, armys: [] }; }
-  // The production bonus of every valley the city's lord holds, in any of his cities: it goes to all of them.
-  valleyBonuses(c){
-    const b = { food: 0, wood: 0, stone: 0, iron: 0 }, p = this.db.players[c.playerId], table = this.g.rules.valleys?.bonus;
+  // The production bonus of every valley the city's lord holds, in any of his cities: it goes to all of them. `kind`
+  // 'storage': their storage bonus instead (rules.valleys.storage, 1.36.0).
+  valleyBonuses(c, kind = 'bonus'){
+    const b = { food: 0, wood: 0, stone: 0, iron: 0 }, p = this.db.players[c.playerId], table = this.g.rules.valleys?.[kind];
+    if (!table) return b;
     for (const x of p ? this.g.castlesOf(p) : [c]) for (const id of x.valleys || []){
       const t = world.tileAt(this.g.store, id);
       if (VALLEY_RES[t.type]) for (const [k, v] of Object.entries(valleyBonus(t, table))) if (k in b) b[k] += v;

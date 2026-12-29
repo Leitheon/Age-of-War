@@ -649,6 +649,15 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Storage from research, the Mayor and valleys** (1.36.0, Dec 29 2026). Fox, after comparing the numbers: "i like
+  that, implement it". A city's storage of a resource is still 10,000 plus its fields' limits raised by a %, and that
+  % now adds to Stockpile's 10% a level: the resource's own research (Agriculture, Lumbering, Masonry, Mining) 10% a
+  level, the capital's Mayor 1% for every 5 politics, and every valley the lord holds 1% a level for its resource
+  (Grassland and Swamp half each for their two) — `rules.storageBonus`, `rules.valleys.storage`,
+  `CastleLogic.storageBonus`. His example city (10 Farms, 20 Sawmills, 10 Iron Mines, research 10, a 1,000-politics
+  Mayor, 33 level 10 Lakes, Deserts and Forests) holds 45.66M food, 91.31M wood and 27.51M iron, about 41 hours of its
+  production. The Feasting Hall lists the Mayor's storage, the Academy names the four researches "production &
+  storage", and the map's valley pop-up has a Storage row (`window.AOW_VALLEY_STORAGE`; `patch-storage-labels.py`).
 - **The Movement tab's filters** (1.35.5, Dec 29 2026). Fox: "The filters need to also be on and work for the
   "movement" tab". The Reports window's Movement tab has the filter bar too: All cities (marches from or to that city),
   Player / enemy / place (start, target, the target's lord, the hero, coordinates), the mission and the status

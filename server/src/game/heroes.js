@@ -99,7 +99,8 @@ class HeroLogic {
     const R = this.rules, step = R.mayorStepPerPoint ?? 0.9986, pts = Math.floor(v), less = n => Math.round((1 - Math.pow(step, n)) * 1000) / 10;
     if (post === 'mayor'){
       const pop = Math.floor(pts / Math.max(1, Number(R.populationGrowthMayorStep) || 10)) * (Number(R.populationGrowthMayor) || 0);
-      return [`+${Math.floor(pts * (R.mayorProductionPerPolitics ?? 1))}% resource production`, `Buildings and wall defences take ${less(pts)}% less time`, ...(pop ? [`Population grows ${pop}% faster`] : [])];
+      const store = Number(R.storageBonus?.mayorPolitics) > 0 ? Math.floor(pts / Number(R.storageBonus.mayorPolitics)) : 0;   // (1.36.0)
+      return [`+${Math.floor(pts * (R.mayorProductionPerPolitics ?? 1))}% resource production`, ...(store ? [`+${store}% resource storage`] : []), `Buildings and wall defences take ${less(pts)}% less time`, ...(pop ? [`Population grows ${pop}% faster`] : [])];
     }
     if (post === 'general') return [`Troops take ${less(pts)}% less time to train`];
     if (post === 'scientist'){ const s = this.rules.scouting?.perIntelligence ?? 0.01; return [`Research takes ${less(pts)}% less time`, `Scouts at home ${Math.round(pts * s * 1000) / 10}% stronger against enemy scouts`]; }

@@ -109,6 +109,7 @@ class Game {
     this.logic.hooks = {
       mayor: (c, kind) => this.heroes.mayorBonus(c, kind),
       valleys: c => this.armies.valleyBonuses(c),
+      valleyStorage: c => this.armies.valleyBonuses(c, 'storage'),
       salary: c => this.heroes.salary(c),
       upkeepRate: (p, now) => this.items.upkeepRate(p, now),
       trainBonus: (p, now) => this.items.trainBonus(p, now),
@@ -1080,13 +1081,14 @@ class Game {
       + `window.AOW_WATCH_AMULETS=${JSON.stringify(Object.keys(this.rules.amulets || {}).filter(id => Number(this.rules.amulets[id]?.watchSeconds) > 0))};`
       + `window.AOW_HALL_SEATS=${JSON.stringify(Array.isArray(this.rules.feastingHallSeats) ? this.rules.feastingHallSeats : [])};`
       + `window.AOW_VALLEY_BONUS=${JSON.stringify(this.valleyBonusTable())};`
+      + `window.AOW_VALLEY_STORAGE=${JSON.stringify(this.valleyBonusTable('storage'))};`   // (1.36.0: the map pop-up's Storage row)
       + `window.AOW_AMULET_TIPS=${JSON.stringify(this.amuletTips()).replace(/</g, '\\u003c')};`
       + `window.AOW_INN_GOLD=${Number(this.innRefreshGold?.()) || 0};`
       + (this.turnstile?.clientJs() || 'window.aowTurnstile=null;');
   }
   // { tile type: [[resource name, % a level], ...] } for every kind of valley (rules.valleys.bonus).
-  valleyBonusTable(){
-    const { VALLEY_KIND, VALLEY_RES } = require('./armies'), NAME = { food: 'Food', wood: 'Lumber', stone: 'Stone', iron: 'Iron', gold: 'Gold' }, table = this.rules.valleys?.bonus || {}, out = {};
+  valleyBonusTable(kind = 'bonus'){
+    const { VALLEY_KIND, VALLEY_RES } = require('./armies'), NAME = { food: 'Food', wood: 'Lumber', stone: 'Stone', iron: 'Iron', gold: 'Gold' }, table = this.rules.valleys?.[kind] || {}, out = {};
     for (const type of Object.keys(VALLEY_RES)) out[type] = Object.entries(table[VALLEY_KIND[type]] || {}).filter(([, v]) => Number(v) > 0).map(([k, v]) => [NAME[k] || k, Number(v)]);
     return out;
   }

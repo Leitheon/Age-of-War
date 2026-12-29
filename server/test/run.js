@@ -5103,6 +5103,26 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       const f11 = L.condition(city, me, 7, 12), f10 = L.condition(city, me, 7, 10);
       ok(cap0 === 10000 + 2 * 1050000 && capS === 10000 + 4 * 1050000 && cap5 === 10000 + 3 * 1050000 && f10.items.some(i => i.id === 'consume.blueprint.1') && !f11.items.length,
         'a city stores 10,000 plus its fields\' limits, which Stockpile raises 10% a level (twice them at 10, as live), and Michelangelo\'s Script is for level 10 only (live: not for 11-14)');
+      {
+        // 1.36.0 (Fox, Dec 29 2026, "i like that, implement it"): the resource's research 10% a level, the capital's
+        // Mayor 1% every 5 politics and each valley level 1% add to Stockpile's %, on the fields' limits. His example:
+        // 10 Farms, 20 Sawmills and 10 Iron Mines at level 10, all research at 10, a 1,000-politics Mayor, 33 level 10
+        // Lakes, Deserts and Forests: 45.66M food, 91.31M wood, 27.51M iron (and 10,000 stone, with no Quarries).
+        const bs = { 30: { typeId: 25, level: 10, status: 0 } }; let k = 1001;
+        for (const [t, n] of [[7, 10], [4, 20], [6, 10]]) for (let i = 0; i < n; i++) bs[k++] = { typeId: t, level: 10, status: 0 };
+        const mx = { id: 'aow-store-test', buildings: bs, valleys: [], heroes: [{ id: 990001, name: 'Testmayor', level: 1, base: { pol: 1000, atk: 1, int: 1 }, added: { pol: 0, atk: 0, int: 0 }, status: 1, post: 'mayor', loyalty: 100 }] };
+        const lordT = { techs: { 1: 10, 2: 10, 3: 10, 4: 10, 15: 10 } }, saved = {}, fids = [];
+        for (const [type, n] of [[6, 33], [2, 33], [1, 33]]) for (let i = 0; i < n; i++){ const f = 700 + fids.length; fids.push(f); saved[f] = G.store.db.tiles[f]; G.store.db.tiles[f] = { type, level: 10, ownerCastle: mx.id }; mx.valleys.push(f); }
+        const sb = L.storageBonus(mx, lordT), cp = r => L.capacity(mx, lordT, r), got = { food: cp('food'), wood: cp('wood'), stone: cp('stone'), iron: cp('iron') };
+        const noMayor = (() => { const h = mx.heroes; mx.heroes = []; const v = L.capacity(mx, lordT, 'food'); mx.heroes = h; return v; })();
+        for (const f of fids){ if (saved[f]) G.store.db.tiles[f] = saved[f]; else delete G.store.db.tiles[f]; }
+        const hall = G.heroes.postEffects('mayor', 1000), page = G.valleyBonusTable('storage');
+        const pub = path.join(__dirname, '..', 'public'), js = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
+        ok(sb.food === 730 && sb.iron === 400 && got.food === 45660000 && got.wood === 91310000 && got.stone === 10000 && got.iron === 27510000 && noMayor === 45660000 - 200 * 55000
+          && hall.includes('+200% resource storage') && JSON.stringify(page[6]) === '[["Food",1]]' && JSON.stringify(page[5]) === '[["Food",0.5],["Stone",0.5]]'
+          && js.includes('E1={1:"Food production & storage"') && js.includes('r.push(["Storage",aowS])'),
+          `storage adds the resource's research, the capital's Mayor and the lord's valleys to Stockpile (Fox's city: ${got.food} food, ${got.wood} wood, ${got.stone} stone, ${got.iron} iron), shown in the Feasting Hall, the Academy and the valley pop-up`);
+      }
       const npcBean = G.mapBean({ player: me }, { id: 5, type: world.T.NPC, level: 5 });
       ok(npcBean.name === "Barbarian's city" && !npcBean.flag, 'an NPC city is "Barbarian\'s city" on the map, with no flag (live)');
       // Building time, as live (Fox's capture: an Academy going 8 to 9 with Construction 10).
@@ -6803,12 +6823,12 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         // 1.25% to each of two), so the tooltip says what the valley really gives.
         const pub = path.join(__dirname, '..', 'public'), js = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
         const win = {}; new Function('window', (await get('/welcome.js')).body.toString())(win);
-        const vbFn = /(aowVBonus=\(e,L\)=>\{.*?\.join\(", "\)\}),/.exec(js)?.[1];
+        const vbFn = /(aowVBonus=\(e,L,W\)=>\{.*?\.join\(", "\)\}),/.exec(js)?.[1];   // (1.36.0: W, another table: the Storage row's)
         const tip = vbFn ? (() => { const window = win; return Function('window', `let aowVBonus; ${vbFn}; return aowVBonus;`)(window); })() : null;
-        const lines = tip ? { forest10: tip(1, 10), lake10: tip(6, 10), grass3: tip(5, 3), swamp10: tip(4, 10), flat: tip(10, 4) } : {};
+        const lines = tip ? { forest10: tip(1, 10), lake10: tip(6, 10), grass3: tip(5, 3), swamp10: tip(4, 10), flat: tip(10, 4), lakeStore: tip(6, 10, win.AOW_VALLEY_STORAGE), grassStore: tip(5, 10, win.AOW_VALLEY_STORAGE) } : {};
         ok(lines.forest10 === '+25% Lumber' && lines.lake10 === '+25% Food' && lines.grass3 === '+3.75% Food, +3.75% Stone' && lines.swamp10 === '+12.5% Lumber, +12.5% Iron' && lines.flat === ''
-          && js.includes('aowB&&r.push(["Production",aowB])') && js.includes('?aowMi(n,s,e.rx,e.ry):null') && js.includes('(${Math.round(x*100)/100}%)'),
-          `the map's valley tooltip shows the production bonus the server gives (a level 10 Forest "${lines.forest10}", a level 3 Grassland "${lines.grass3}"), its coordinates and the distance to a tenth of a mile; the Town Hall shows bonuses to two decimals`); }
+          && lines.lakeStore === '+10% Food' && lines.grassStore === '+5% Food, +5% Stone' && js.includes('aowB&&r.push(["Production",aowB])') && js.includes('?aowMi(n,s,e.rx,e.ry):null') && js.includes('(${Math.round(x*100)/100}%)'),
+          `the map's valley tooltip shows the production bonus the server gives (a level 10 Forest "${lines.forest10}", a level 3 Grassland "${lines.grass3}"; storage: a level 10 Lake "${lines.lakeStore}"), its coordinates and the distance to a tenth of a mile; the Town Hall shows bonuses to two decimals`); }
       { // Phones reach Automation from the dock (a player, via Fox, Dec 3 2026: "they can't open the automation tab on a
         // mobile browser"): its button in the City panel is covered on small phones and off screen in landscape.
         const pub = path.join(__dirname, '..', 'public'), js = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');

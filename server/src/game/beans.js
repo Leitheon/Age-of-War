@@ -26,14 +26,14 @@ class Beans {
   }
   // increaseRate is the gross output: the client takes troopCostFood (and adds colony and supply food) itself, both
   // for the numbers it shows and for counting the food up between updates (Context.timerHandler).
-  resourceInfo(c, p, k, r){
+  resourceInfo(c, p, k, r, sb = null){
     const prod = r[k];
-    return { amount: Math.floor(c.res[k]), increaseRate: Math.round(prod * this.logic.speed), max: this.logic.capacity(c, p, k), storeRercent: 100, workPeople: 0 };
+    return { amount: Math.floor(c.res[k]), increaseRate: Math.round(prod * this.logic.speed), max: this.logic.capacity(c, p, k, sb), storeRercent: 100, workPeople: 0 };
   }
   resource(c, p){
-    const r = this.logic.rates(c, p);
+    const r = this.logic.rates(c, p), sb = this.logic.storageBonus(c, p);
     return {
-      food: this.resourceInfo(c, p, 'food', r), wood: this.resourceInfo(c, p, 'wood', r), stone: this.resourceInfo(c, p, 'stone', r), iron: this.resourceInfo(c, p, 'iron', r),
+      food: this.resourceInfo(c, p, 'food', r, sb), wood: this.resourceInfo(c, p, 'wood', r, sb), stone: this.resourceInfo(c, p, 'stone', r, sb), iron: this.resourceInfo(c, p, 'iron', r, sb),
       gold: Math.floor(c.res.gold), curPopulation: Math.floor(c.pop), maxPopulation: this.logic.popMax(c), populationDirection: this.popDirection(c), populationGrowth: Math.round(this.logic.popGrowth(c)),
       texRate: c.taxRate, taxIncome: Math.floor((r.gold + r.salary - (r.tribute?.gold || 0)) * this.logic.speed), support: Math.round(c.loyalty ?? (100 - c.taxRate)), complaint: Math.round(Math.min(100, c.complaint || 0)),
       workPeople: Math.min(Math.floor(c.pop), r.workNeeded), buildPeople: 0, herosSalary: Math.round(r.salary * this.logic.speed), troopCostFood: Math.round(r.foodUpkeep * this.logic.speed), supplyFood: 0,
