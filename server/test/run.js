@@ -8069,6 +8069,22 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         && /Gift not found/.test(overPage.body) && !GL.claim(taker.p, more[5].id, {}).ok,
         `stories are offered without a link, as many as happen (${pend0?.stories?.length} waiting); shared, one gets its link (${sh?.story?.url}), 5 a day ("${sixth?.errorMsg}"); turned down it's gone; one not shared has no page and can't be collected`);
 
+      // 1.35.2 (Fox, Dec 28 2026: "Players are asking to be able to choose what level of reward to include in the link"):
+      // a capture-city story offers each title's Reinforcement pack up to the lord's own, and the one picked goes in the link.
+      { const titleWas = giver.p.title, sharesWas = giver.p.giftShares; giver.p.title = 8; giver.p.giftShares = null;
+        const st = GL.conquered(giver.p, 'Leptis', "Barbarian's city(9,7)"), b0 = GL.bean(st);
+        const gsend2 = gconn.send; gconn.send = (cmd, data) => replies.push({ cmd, data });
+        const tooHigh = ask(gconn, 'gift.share', { id: st.id, item: 'player.box.fbgift.troop.royal' });
+        const picked = ask(gconn, 'gift.share', { id: st.id, item: 'player.box.fbgift.troop.super' });
+        gconn.send = gsend2;
+        const hb = GL.bean(GL.heroJoined(giver.p, { name: 'Nochoice', level: 9 }));
+        giver.p.title = titleWas; giver.p.giftShares = sharesWas;
+        const pub = path.join(__dirname, '..', 'public'), js = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
+        ok(b0.item === 'player.box.fbgift.troop.grand' && b0.choices?.length === 9 && b0.choices[0].item === 'player.box.fbgift.troop.minor' && b0.choices[8].item === 'player.box.fbgift.troop.grand' && /Ballista/.test(b0.choices[8].contents)
+          && tooHigh?.ok < 0 && picked?.ok === 1 && st.item === 'player.box.fbgift.troop.super' && /Duke Reinf/.test(picked.story.itemName) && !picked.story.choices && !hb.choices
+          && js.includes('className:"gfs-pick"') && js.includes('H("gift.share",aowItem?{id:s.id,item:aowItem}:{id:s.id})'),
+          `a capture-city story offers each title's Reinforcement pack up to the lord's own (${b0.choices?.length} for a Fürstin), the one picked goes in the link (${picked?.story?.itemName}), none above his title ("${tooHigh?.errorMsg}"); other stories offer no choice`); }
+
       // The link's page: Discord's card, and what each visitor can do.
       const tGiver = signIn('Giver'), tTaker = signIn('Taker'), tThird = signIn('Thirdy');
       const anon = await req('GET', `/gift?id=${story.id}`), own = await req('GET', `/gift?id=${story.id}`, { cookie: `aow_session=${tGiver}` }), mine = await req('GET', `/gift?id=${story.id}`, { cookie: `aow_session=${tTaker}` });
@@ -8222,7 +8238,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       // The web client: the pop-up, and collecting after signing in from a link.
       const pub = path.join(__dirname, '..', 'public'), idx = fs.readFileSync(path.join(pub, 'index.html'), 'utf8');
       const js = fs.readFileSync(path.join(pub, 'assets', idx.match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8'), css = fs.readFileSync(path.join(pub, 'assets', idx.match(/index-aow[0-9a-f]+\.css/)[0]), 'utf8');
-      ok(js.includes('function aowGiftPop(') && js.includes('children:[t.jsx(aowGiftPop,{}),Jf,Jf,') && js.includes('c==="server.GiftStory"') && js.includes('H("gift.pending",{})') && js.includes('H("gift.dismiss",{id:s.id})') && js.includes('H("gift.share",{id:s.id})') && js.includes('"Share with your friends?"') && js.includes('children:"No thanks"')
+      ok(js.includes('function aowGiftPop(') && js.includes('children:[t.jsx(aowGiftPop,{}),Jf,Jf,') && js.includes('c==="server.GiftStory"') && js.includes('H("gift.pending",{})') && js.includes('H("gift.dismiss",{id:s.id})') && js.includes('H("gift.share",aowItem?{id:s.id,item:aowItem}:{id:s.id})') && js.includes('"Share with your friends?"') && js.includes('children:"No thanks"')
         && js.includes('get("gift")') && js.includes('H("gift.claim",{id:gid})') && js.includes('"Share with your friends"') && js.includes('"Copy link"') && css.includes('/* aow: gift link dialogs */'),
         'the web client pops up a story with its link to copy, and collects a gift after signing in from /?gift=');
       G.online.delete(giver.p.id); G.online.delete(third.p.id);

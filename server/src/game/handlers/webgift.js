@@ -15,7 +15,7 @@ module.exports = (game, H) => {
   // Sharing a story offered: { story } with its link, or why not (5 a day).
   H['gift.share'] = (conn, d, cmd) => {
     if (!conn.player) return game.fail(conn, cmd, -1, 'Not signed in.');
-    const r = G.share(conn.player, d?.id);
+    const r = G.share(conn.player, d?.id, undefined, { item: d?.item ? String(d.item) : null });   // (item: a choice of pack, 1.35.2)
     if (Array.isArray(r)) return game.fail(conn, cmd, r[0], r[1]);
     game.reply(conn, cmd, { story: G.bean(r) });
   };

@@ -159,3 +159,5 @@
 
 /* aow: the hero window's Auto-assign (patch-hero-autostat.py) */.hd-auto{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:400;white-space:nowrap}
 .hd-auto-sel{font-size:12px;padding:0 2px;height:20px}
+
+/* aow: a capture-city gift's pack, chosen (patch-gift-choose-pack.py) */.gfs-pick{font:inherit;font-weight:700;padding:1px 4px;margin:0 2px;max-width:100%}

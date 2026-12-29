@@ -649,6 +649,12 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **A capture-city gift's pack, chosen** (1.35.2, Dec 28 2026). Fox: "Players are asking to be able to choose what
+  level of reward to include in the link. People prefer Ballistas and so are staying at Furstin instead of promoting
+  to Prinzessin, because prinzessin gives battering rams." Before sharing a city-conquered story, the pop-up offers
+  each title's Reinforcement pack up to the lord's own (every one a different troop), his own chosen to start; the
+  one picked goes in the link (`GiftLinks.choices`, `gift.share` item; `patch-gift-choose-pack.py`). Other stories'
+  packs are the same thing in smaller tiers, so they offer no choice.
 - **Abandoning the city you're in; the map's Send Mail** (1.35.1, Dec 28 2026).
   - Gotcha: "when a city is capped and abandoned, the automation and other stuff is outta order, and a restart is
     required to get the game back in order" (the amulets' Spin said "That city is not yours."; Walls, Barracks and the

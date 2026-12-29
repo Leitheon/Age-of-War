@@ -72,6 +72,17 @@ class GiftLinks {
     if (fam === 'bonus'){ const b = this.rules.bonusPacks; return (Array.isArray(b) && b.length === 10 ? b : BONUS)[t]; }
     return TIERED.has(fam) ? `player.box.fbgift.${fam}.${TIERS[t]}` : `player.box.fbgift.${fam}`;
   }
+  // (1.35.2) The Reinforcement packs a lord may put in a story's link instead of his title's (Fox, Dec 28 2026: "Players
+  // are asking to be able to choose what level of reward to include in the link. People prefer Ballistas and so are
+  // staying at Furstin instead of promoting to Prinzessin, because prinzessin gives battering rams"): each title's pack
+  // up to his own, every one a different troop. Only for a story not shared yet, and only troop packs (the others'
+  // tiers are the same thing, smaller). [] when there's no choice.
+  choices(s, p = this.posterOf(s)){
+    if (!s || s.shared !== false || !String(s.item).startsWith('player.box.fbgift.troop.')) return [];
+    const top = Math.max(0, Math.min(9, p?.title || 0)), out = [];
+    for (let t = 0; t <= top; t++){ const item = `player.box.fbgift.troop.${TIERS[t]}`; if (this.g.data.items[item]) out.push({ item, name: this.giftName(item, 1), contents: this.contents(item, 1) }); }
+    return out.length > 1 ? out : [];
+  }
   // How many of the pack a story of family fam gives (Bonus Reward packs: rules.gifts.bonusCounts by title).
   countOf(p, fam){
     if (fam !== 'bonus') return 1;
@@ -115,11 +126,16 @@ class GiftLinks {
   sharesLeft(p, now = this.g.now()){ const day = this.g.quests.today(now); return Math.max(0, this.rules.sharesPerDay - (p?.giftShares?.day === day ? p.giftShares.n : 0)); }
   // Lord p shares his story id: it gets its link, working for its hours from now. free: not one of his day's (the
   // admin page's "make his link again"). The story, or [code, message].
-  share(p, id, now = this.g.now(), { free = false } = {}){
+  // item: one of its choices to put in the link instead (1.35.2).
+  share(p, id, now = this.g.now(), { free = false, item = null } = {}){
     const s = this.find(id), R = this.rules;
     if (!s || s.playerId !== p?.id || s.declined) return [-1, 'That story is gone.'];
     if (s.shared !== false) return s;
     if (!(s.until > now)) return [-1, 'That story has expired.'];
+    if (item && item !== s.item){
+      if (!this.choices(s, p).some(c => c.item === item)) return [-1, "You can't put that pack in this link."];
+      s.item = item;
+    }
     const day = this.g.quests.today(now);
     if (!free){
       if (!this.sharesLeft(p, now)) return [-1, `You've shared ${R.sharesPerDay} gift links today, the most a day. You can share more after the daily reset.`];
@@ -168,7 +184,8 @@ class GiftLinks {
     return { id: s.id, kind: s.kind, about: this.kindLabel(s.kind), headline: GiftLinks.noCoords(s.headline), text: GiftLinks.noCoords(s.text), item: s.item, count: n, itemName: this.giftName(s.item, n), contents: this.contents(s.item, n),
       icon: it.icon ? `/flash/${it.icon}` : '', url: shared ? this.link(s.id) : '', shared, from: s.from || poster?.name || '', until: s.until, expired: !(s.until > now),
       max, hours: this.hoursOf(s), collected: s.claims.length, left: Math.max(0, max - s.claims.length),
-      ...(poster ? { sharesLeft: this.sharesLeft(poster, now), sharesPerDay: R.sharesPerDay, sharerGift: !!R.sharerGift } : {}) };
+      ...(poster ? { sharesLeft: this.sharesLeft(poster, now), sharesPerDay: R.sharesPerDay, sharerGift: !!R.sharerGift } : {}),
+      ...(!shared && poster ? (c => c.length ? { choices: c } : {})(this.choices(s, poster)) : {}) };
   }
   // The stories lord p hasn't dismissed yet, still open (the client asks when it starts: gift.pending).
   pending(p, now = this.g.now()){ return Object.values(this.db).filter(s => s.playerId === p.id && !s.seen && s.until > now).sort((a, b) => a.at - b.at).map(s => this.bean(s, now)); }
