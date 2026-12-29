@@ -7192,6 +7192,13 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         ok(jsR.includes('y=(a||[]).filter(R=>R&&(x==null||R.startFieldId===x))') && jsR.includes('aowSt=e.direction===3') && jsR.includes('children:aowSt?"Stationed":camping?"Camping":l.verb')
           && jsR.includes('{pct:1,remain:0}') && jsR.includes('children:aowSt?"":An(o)'),
           'the Troops tab lists stationed armies ("Stationed", with Recall), and Recall all calls back only the marches going out');
+        // 1.35.1: a city the lord was in that's gone moves him to the one shown (Gotcha, Dec 28 2026: "when a city is capped
+        // and abandoned, the automation and other stuff is outta order, and a restart is required"), and Give Up City
+        // closes its building window; the map's Send Mail writes to the city's lord (Micron: "should probably open the
+        // Write page and autofill the player's name").
+        ok(jsR.includes('aowCurFix=u.useEffect(()=>{c.length&&h!=null&&!c.some(Q=>Q&&Q.id===h)&&c[0]&&m(c[0].id)},[c,h])')
+          && jsR.includes('G(h)?(l(),s==="city.giveupCastle"&&aowCU&&aowCU())') && jsR.includes('Z=()=>c(t.jsx(xo,{initialTo:(N==null?void 0:N.userName)||""}),"mail")'),
+          'a gone current city moves the client to the one shown (and Give Up City closes its window); the map\'s Send Mail opens Write to the city\'s lord');
       }
       ask('troopgoal.setEnabled', { enabled: false });
       // Stacks no longer than the max stack time, spread over every Barracks; only the people the fields don't need,

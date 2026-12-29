@@ -649,6 +649,16 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Abandoning the city you're in; the map's Send Mail** (1.35.1, Dec 28 2026).
+  - Gotcha: "when a city is capped and abandoned, the automation and other stuff is outta order, and a restart is
+    required to get the game back in order" (the amulets' Spin said "That city is not yours."; Walls, Barracks and the
+    Town Hall's Production stayed on "Loading..."). The web client kept the gone city as its current one while it
+    showed the first city, so whatever asked by that id failed until a refresh. Now it moves to the city shown as soon
+    as its list no longer has the current one, and a confirmed Give Up City closes the gone city's building window
+    (`patch-city-gone.py`).
+  - Micron: "Clicking 'Send Mail' doesn't open up the right menu to send mail (it just opens your inbox, but should
+    probably open the Write page and autofill the player's name)." It now opens Write addressed to the city's lord
+    (`patch-sendmail-to.py`).
 - **Gift pop-ups by kind; heroes' Auto-assign** (1.35.0, Dec 28 2026). From a player (Dec 28 2026): "Would be nice to be
   able to disable certain types of popups. My heroes are leveling up a lot and I get spammed a lot with the level up
   gift popup" and "Would also be nice to have heroes auto-assign attribute points to their focus, for example auto
