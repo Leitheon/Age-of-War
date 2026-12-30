@@ -649,6 +649,14 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Twenty new historic heroes** (1.37.0, Dec 30 2026). Fox picked them from the proposals of heroes with attack 85
+  to 100 or high leadership, with the pictures for their portraits: Manduhai Khatun (933), Bui Thi Xuan (934),
+  Seh-Dong-Hong-Beh (935), Queen Gudit (936), Liang Hongyu (937), Joanna of Flanders (938), Rani Avantibai Lodhi (939),
+  Queen Ahhotep I (940), Queen Teuta of Illyria (941), Thao Suranari (942), Trung Nhi (943), Zhang Fei (944), Sanada
+  Yukimura (945), Michel Ney (946), Gonzalo de Cordoba (947), Marshal Davout (948), Marshal Turenne (949), Eulji
+  Mundeok (950), Mikhail Kutuzov (951) and Sima Yi (952), with their stats and biographies. 737 heroes in all (592 wait
+  in NPC cities), in `server/src/data/historic-heroes.csv`; a running world places the new ones at its next start. Each
+  needs its portrait at `art/heroes/<ID>.png` (the 100x100 fire-background icons sent with this version).
 - **Training on a Barracks that's gone is called off** (1.36.2, Dec 30 2026). Gario: "It seems that the queue from
   my destroyed barrack is still appearing". Demolishing a Barracks left its training queue on the empty plot: it went
   on training, Troop Goals counted it as queued, and Cancel All Barracks Queues (over the Barracks there are) found
