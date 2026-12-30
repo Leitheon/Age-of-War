@@ -649,6 +649,11 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Training on a Barracks that's gone is called off** (1.36.2, Dec 30 2026). Gario: "It seems that the queue from
+  my destroyed barrack is still appearing". Demolishing a Barracks left its training queue on the empty plot: it went
+  on training, Troop Goals counted it as queued, and Cancel All Barracks Queues (over the Barracks there are) found
+  none. Each tick now calls such training off as Cancel would: the troops already trained stay, the rest is paid back,
+  and the lord's journal says so (`TroopLogic.orphans`); queues already left that way go at the next tick.
 - **Server time is US Central; the daily reset at its midnight** (1.36.1, Dec 29 2026). Fox: "change when daily
   reset/hero move time is, to 00:00 server time" and "The game currently shows US Eastern time, but it should show US
   Central time, since that is where I am hosting the server." `rules.serverTimeZone` (America/Chicago) is the client's

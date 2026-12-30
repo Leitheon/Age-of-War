@@ -519,6 +519,25 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
     const trained = (await c.wait('server.TroopUpdate', 5000, d => d.troop.militia === 10)).data;
     ok(trained.troop.militia === 10, 'Warriors finish training and the city is told');
     {
+      // 1.36.2 (Gario, Dec 30 2026: "It seems that the queue from my destroyed barrack is still appearing"): training on
+      // a plot whose Barracks is gone is called off as Cancel would, paid back, the troops already trained kept.
+      const T = srv.game.troops, now = 1e12;
+      const batch = (id, num, total, secs, start) => ({ queueId: id, type: 3, num, total, costTime: secs, startTime: start ?? 0, endTime: start != null ? start + secs * 1000 : 0,
+        cost: { food: 80 * total, wood: 100 * total, stone: 0, iron: 50 * total, gold: 0, population: total } });
+      const k = { trainQ: { 5: [batch(1, 10, 10, 100, now)], 6: [batch(2, 40, 100, 1000, now - 600000), batch(3, 50, 50, 500)] }, troops: { militia: 60 }, res: { food: 0, wood: 0, stone: 0, iron: 0, gold: 0 }, pop: 0,
+        buildings: { 5: { typeId: 2, level: 5 } } };
+      const gone = T.orphans(k, now), beans = T.queueBeans(k);
+      // the real tick: a queue left on a plot with no Barracks in the test lord's city
+      const rc = srv.store.db.castles[castle.id], lord = srv.store.db.players[rc.playerId], f0 = rc.res.food, pop0 = rc.pop;
+      T.queues(rc)[1999] = [batch(9, 30, 30, 300, srv.game.now())];
+      srv.game.completeDue(rc, false);
+      const left = T.queues(rc)[1999], noted = srv.game.journal.list(lord.id, { kinds: ['troops'] }).some(l => /on a Barracks that's gone was called off and paid back: 30 Warrior/.test(l.s));
+      ok(JSON.stringify(gone) === '[{"type":3,"num":40},{"type":3,"num":50}]' && !k.trainQ[6] && k.trainQ[5].length === 1 && k.troops.militia === 60
+        && k.res.food === 80 * 40 + 80 * 50 && k.res.iron === 50 * 90 && k.pop === 90 && beans.length === 1
+        && left === undefined && rc.res.food >= f0 + 80 * 30 && rc.pop >= pop0 + 30 && noted,
+        `training on a Barracks that's gone is called off and paid back (${k.res.food.toLocaleString('en-US')} food for 90 Warriors still to come), the troops already trained kept, and the lord's journal says so`);
+    }
+    {
       // m3.103 (Fox): troops arrive one at a time. 1,000 Warriors over 3,000 seconds: one every 3 seconds.
       const T = srv.game.troops, T0 = 1e12, s = 1000;
       const batch = (id, num, secs, start) => ({ queueId: id, type: 3, num, total: num, costTime: secs, startTime: start ?? 0, endTime: start != null ? start + secs * s : 0,

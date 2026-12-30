@@ -144,6 +144,19 @@ class TroopLogic {
     item.endTime = Math.max(now, reduce(item.endTime - now) + now);
     return null;
   }
+  // Training left on a plot with no Barracks any more (demolished, Dynamite, ...) is called off as Cancel would: the
+  // troops already trained stay, what is still to come is paid back (1.36.2; Gario, Dec 30 2026: "It seems that the
+  // queue from my destroyed barrack is still appearing": Troop Goals counted it, the Barracks went on training it, and
+  // Cancel All, which goes over the Barracks there are, found none). Returns [{ type, num }] called off.
+  orphans(c, now){
+    const Q = this.queues(c), have = new Set(this.barracks(c).map(b => b.pos)), gone = [];
+    for (const pos of Object.keys(Q)){
+      if (have.has(Number(pos))) continue;
+      for (const it of [...(Q[pos] || [])]){ if (!this.cancel(c, pos, it.queueId, now)) gone.push({ type: it.type, num: it.num }); }
+      delete Q[pos];
+    }
+    return gone;
+  }
   // Hand over every troop that is due; returns true if troops changed.
   completeDue(c, now){
     let changed = false;

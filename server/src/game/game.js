@@ -886,8 +886,15 @@ class Game {
       changed.push(...more);
       if (!more.length) break;
     }
+    const called = this.troops.orphans(c, now);   // (training on a Barracks that's gone: paid back, troops.orphans)
+    if (called.length){
+      const what = called.map(x => `${x.num.toLocaleString('en-US')} ${this.data.troops[x.type]?.name || x.type}`).join(', ');
+      this.log.info(`${c.name}: training on a Barracks that's gone called off (${what})`);
+      if (p) this.journal?.add(p, 'troops', `Training in ${c.name} on a Barracks that's gone was called off and paid back: ${what}.`, c, now);
+      this.store.touch(); if (notify) this.pushResources(c);
+    }
     const trained = this.troops.completeDue(c, now);
-    if (trained && notify) this.pushTroops(c);
+    if ((trained || called.length) && notify) this.pushTroops(c);
     if (this.forts.completeDue(c, now)){ this.store.touch(); if (notify) this.push(c.playerId, 'server.FortificationsUpdate', { castleId: c.id, fortification: this.beans.forts(c) }); }
     const gr = this.equipment.completeDue(p, now);
     if (gr){
