@@ -35,12 +35,13 @@ function terrain(seed, id){
 // Valley levels cycle (the wiki's Valley page): every day at the daily reset each valley and flat goes up a level,
 // from 10 back to 1. A valley someone holds keeps the level it was taken at (it's stored in db.tiles) and joins the
 // cycle again when it's given up. Set at startup from the rules.
-let cycle = { enabled: false, resetHourUTC: 0 };
+let cycle = { enabled: false, resetHourUTC: 0, shift: null };   // (shift: ms => how far past midnight UTC the reset is, daily.js)
 function setValleyCycle(o){ cycle = { ...cycle, ...o }; }
 const DAY = 86400000;
-function cycleDay(now = Date.now()){ return Math.floor((now - (cycle.resetHourUTC || 0) * 3600000) / DAY); }
+const shiftAt = ms => (cycle.shift ? cycle.shift(ms) : (cycle.resetHourUTC || 0) * 3600000);
+function cycleDay(now = Date.now()){ return Math.floor((now - shiftAt(now)) / DAY); }
 // The moment day d (a cycleDay) begins: its daily reset.
-function dayStart(d){ return d * DAY + (cycle.resetHourUTC || 0) * 3600000; }
+function dayStart(d){ return d * DAY + shiftAt(d * DAY + shiftAt(d * DAY)); }
 function cycledLevel(base, now){ return cycle.enabled ? ((base - 1 + cycleDay(now)) % 10 + 10) % 10 + 1 : base; }
 
 // Historic Cities (see historic.js), set once at startup: fieldId -> { name, level, powerLevel, ... }

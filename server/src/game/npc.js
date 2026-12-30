@@ -43,7 +43,7 @@ class NpcLogic {
     return o;
   }
   // Which day it is for the daily reset (either/or Historic City troops change then).
-  day(now){ return Math.floor((now - (this.rules.dailyResetHourUTC || 0) * 3600000) / 86400000); }
+  day(now){ return require('./daily').day(this.rules, now); }
   pickOf(n, id, day, salt){
     let h = Math.imul(id ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(day + 0x632be5ab, 0xc2b2ae35) ^ Math.imul(salt + 1, 0x27d4eb2f);
     h = Math.imul(h ^ (h >>> 16), 0x7feb352d); h = Math.imul(h ^ (h >>> 15), 0x846ca68b); h ^= h >>> 16;

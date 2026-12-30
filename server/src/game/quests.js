@@ -366,15 +366,14 @@ class QuestLogic {
   }
   // The day (as its date) and the week (a count of weeks) the daily and weekly quests are in: the day turns at the daily
   // reset, the week at the daily reset on rules.quests.weekStart (0 Sunday ... 6 Saturday; Monday unless set).
-  resetMs(){ return (this.rules.dailyResetHourUTC || 0) * 3600000; }
-  today(now = Date.now()){ return new Date(now - this.resetMs()).toISOString().slice(0, 10); }
-  week(now = Date.now()){ const day = Math.floor((now - this.resetMs()) / 86400000), off = (((this.rules.quests?.weekStart ?? 1) - 4) % 7 + 7) % 7; return Math.floor((day - off) / 7); }
+  today(now = Date.now()){ return require('./daily').key(this.rules, now); }
+  week(now = Date.now()){ const day = require('./daily').day(this.rules, now), off = (((this.rules.quests?.weekStart ?? 1) - 4) % 7 + 7) % 7; return Math.floor((day - off) / 7); }
   // Has lord p had today's Amulet, from the Daily Amulet quest or from live's daily event (common.setEventDone)?
   dailyTaken(p, now = Date.now()){ const s = this.state(p), ev = p.eventTimes?.[1]; return s.daily === this.today(now) || (!!ev && this.today(ev) === this.today(now)); }
   weeklyTaken(p, now = Date.now()){ return this.state(p).weekly === this.week(now); }
-  // When the next one comes: "at 00:00 UTC" (the daily reset), "on Monday at 00:00 UTC".
+  // When the next one comes: "at 00:00 server time" (the daily reset), "on Monday at 00:00 server time".
   nextText(weekly){
-    const h = `${String(this.rules.dailyResetHourUTC || 0).padStart(2, '0')}:00 UTC`;
+    const h = require('./daily').text(this.rules);
     return weekly ? `on ${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][this.rules.quests?.weekStart ?? 1]} at ${h}` : `at ${h}`;
   }
   flag(p, key){ const s = this.state(p); if (s.flags[key]) return false; s.flags[key] = true; return true; }

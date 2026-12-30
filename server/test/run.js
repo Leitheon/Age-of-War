@@ -1341,7 +1341,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         if (!ten && t.level === 10) ten = id;
       }
       const lv = (id, t) => world.tileAt(srv.store, id, t).level;
-      const reset = (world.cycleDay(t0) + 1) * DAY + (srv.game.rules.dailyResetHourUTC || 0) * 3600000;   // the next daily reset
+      const reset = world.dayStart(world.cycleDay(t0) + 1);   // the next daily reset (00:00 server time: daily.js)
       ok(free != null && lv(free, t0 + DAY) === lv(free, t0) + 1 && lv(free, t0 + 5 * DAY) === (lv(free, t0) + 4) % 10 + 1 && lv(free, reset - 1) === lv(free, t0) && lv(free, reset) === lv(free, t0) + 1,
         'an unheld valley goes up a level at each daily reset');
       ok(ten != null && lv(ten, t0 + DAY) === 1, 'a level 10 valley goes back to level 1 the next day');
@@ -2855,11 +2855,11 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         const wk = q => after.find(x => x.questId === q);
         ok(cat?.name === 'Daily & Weekly' && list.map(x => x.questId).join() === '1001,1002' && list.every(x => x.isFinish && /Aries Amulet 1/.test(x.award))
           && d1.ok === 1 && a1 === a0 + 1 && d2.ok < 0 && ev.ok === 1 && a2 === a1 && me.eventTimes[1] > 0
-          && !wk(1001).isFinish && /Claimed for today\. The next Amulet comes at 00:00 UTC\./.test(wk(1001).targets[0].name) && wk(1002).isFinish
+          && !wk(1001).isFinish && /Claimed for today\. The next Amulet comes at 00:00 server time\./.test(wk(1001).targets[0].name) && wk(1002).isFinish
           && w1.ok === 1 && a3 === a2 + 1 && w2.ok < 0 && a4 === a3 && d3.ok === 1 && a5 === a4 + 1 && w3.ok < 0 && w4.ok === 1 && a6 === a5 + 1
           && ev2.ok === 1 && a7 === a6 + 1 && d4.ok < 0 && a8 === a7,
           `the Daily & Weekly quests each give an Aries Amulet, again the next day and the next week; with live's daily event one a day either way (${[a0, a1, a2, a3, a4, a5, a6, a7, a8].join(' ')})`);
-        ok(G.quests.week(Date.UTC(2026, 10, 30, 0, 0)) === G.quests.week(Date.UTC(2026, 11, 6, 23, 59)) && G.quests.week(Date.UTC(2026, 10, 29, 23, 59)) === G.quests.week(Date.UTC(2026, 10, 30)) - 1,
+        ok(G.quests.week(Date.UTC(2026, 10, 30, 6, 0)) === G.quests.week(Date.UTC(2026, 11, 7, 5, 59)) && G.quests.week(Date.UTC(2026, 10, 30, 5, 59)) === G.quests.week(Date.UTC(2026, 10, 30, 6)) - 1,   // (Monday 00:00 Central: 06:00 UTC)
           'the weekly quest renews on Monday at the daily reset');
         qs.daily = ''; delete me.eventTimes;
       }
@@ -2991,7 +2991,7 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         const sp = G.npc.speed; G.npc.speed = 1;
         const t5 = { id: 987655, type: world.T.NPC, level: 5 }, f5 = G.npc.full(t5, now), empty = { food: 0, wood: 0, stone: 0, iron: 0, gold: 0 };
         const at = (hitAt, when) => { db.npc[t5.id] = { troops: { militia: 1 }, forts: {}, res: { ...empty }, hitAt }; return G.npc.state(db, t5, when); };
-        const rst = (G.npc.day(now) + 1) * 86400000 + (G.rules.dailyResetHourUTC || 0) * 3600000;   // (the next daily reset)
+        const rst = require('../src/game/daily').start(G.rules, G.npc.day(now) + 1);   // (the next daily reset)
         const half = at(rst - 7200000, rst - 7200000 + 1800000), whole = at(rst - 7200000, rst - 7200000 + 3600000);
         const overReset = at(rst - 600000, rst + 600000), afterReset = at(rst - 600000, rst - 600000 + 3600000);
         G.npc.speed = sp; delete db.npc[t5.id];
@@ -5123,6 +5123,20 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           && js.includes('E1={1:"Food production & storage"') && js.includes('r.push(["Storage",aowS])'),
           `storage adds the resource's research, the capital's Mayor and the lord's valleys to Stockpile (Fox's city: ${got.food} food, ${got.wood} wood, ${got.stone} stone, ${got.iron} iron), shown in the Feasting Hall, the Academy and the valley pop-up`);
       }
+      {
+        // 1.36.1 (Fox, Dec 29 2026: "change when daily reset/hero move time is, to 00:00 server time" and "it should show
+        // US Central time"): the daily reset is midnight on the server's clock, America/Chicago, through daylight saving.
+        const D = require('../src/game/daily'), R = G.rules, at = (y, m, d, h) => Date.UTC(y, m - 1, d, h), iso = ms => new Date(ms).toISOString().slice(0, 16);
+        const winter = D.start(R, D.day(R, at(2027, 1, 15, 12))), summer = D.start(R, D.day(R, at(2027, 7, 15, 12)));
+        const dst = D.start(R, D.day(R, at(2027, 3, 14, 12))), after = D.start(R, D.day(R, at(2027, 3, 15, 12)));
+        const late = D.key(R, at(2027, 1, 16, 3)), next = D.next(R, at(2027, 1, 16, 3)), welcome = G.welcomeJs();
+        const pub = path.join(__dirname, '..', 'public'), js = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
+        ok(R.serverTimeZone === 'America/Chicago' && iso(winter) === '2027-01-15T06:00' && iso(summer) === '2027-07-15T05:00' && iso(dst) === '2027-03-14T06:00' && iso(after) === '2027-03-15T05:00'
+          && late === '2027-01-15' && iso(next) === '2027-01-16T06:00' && D.day(R, winter) === D.day(R, winter + 1) && D.day(R, winter - 1) === D.day(R, winter) - 1
+          && G.quests.nextText(false) === 'at 00:00 server time' && G.armies.serverTime(winter) === '00:00:00' && welcome.includes('window.AOW_TZ="America/Chicago"')
+          && !js.includes('America/New_York') && js.includes('content:"Server time ("+(window.AOW_TZ||"America/Chicago")+")"'),
+          `the daily reset is 00:00 server time, US Central (winter ${iso(winter)} UTC, summer ${iso(summer)}, around the clocks going forward ${iso(dst)} / ${iso(after)}); 9 pm Central is still that day (${late}); the client's clock shows Central`);
+      }
       const npcBean = G.mapBean({ player: me }, { id: 5, type: world.T.NPC, level: 5 });
       ok(npcBean.name === "Barbarian's city" && !npcBean.flag, 'an NPC city is "Barbarian\'s city" on the map, with no flag (live)');
       // Building time, as live (Fox's capture: an Academy going 8 to 9 with Construction 10).
@@ -7098,6 +7112,24 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       ok(mine.length === 3 && Q.list(city).length === 3 && kinds.every((t, i) => !i || t !== kinds[i - 1]) && full.queuedAuto === 3 && full.rows.some(r => /queue full/.test(r.status.text)),
         `Building Goals: no more than the Queue Limit of its own entries, the rows taking turns [${kinds}]`);
       ask('buildauto.setEnabled', { enabled: false });
+      {
+        // 1.36.1 (Gario: "I have 2 builders ... it gets stuck doing just 1 builder demolishing"): with two builders
+        // it demolishes two of the extra Farms at once, each farm's later levels queued behind it, and they finish.
+        const keepB = JSON.parse(JSON.stringify(city.buildings)), keepQ = Q.list(city).splice(0);
+        for (const pos of Object.keys(city.buildings)) if (Number(pos) >= 0) delete city.buildings[pos];
+        for (let i = 0; i < 12; i++) city.buildings[1001 + i] = { typeId: 7, level: 10, status: 0, startTime: 0, endTime: 0 };
+        const two = G.items.buildSlots(pb);
+        ask('buildauto.saveConfig', { rows: [{ type: 7, count: 8, level: 10, removeExtra: true }], queueLimit: 6 });
+        ask('buildauto.setEnabled', { enabled: true });
+        const working = Object.entries(city.buildings).filter(([, b]) => b.status).map(([pos]) => Number(pos));
+        const qn = Q.list(city).length, queuedOn = new Set(Q.list(city).map(q => q.pos)), farms = Object.values(city.buildings).filter(b => b.typeId === 7).length;
+        run();
+        ok(two === 2 && farms === 12 && working.length === 2 && qn === 6 && queuedOn.size >= 2 && same(levels(7), Array(8).fill(10)),
+          `Building Goals keeps both builders demolishing: two extra Farms at once (${working.length} working, its queue on ${queuedOn.size} of them; slots ${two}, farms ${farms}, queued ${qn}), till 8 are left [${levels(7)}]`);
+        ask('buildauto.setEnabled', { enabled: false });
+        for (const pos of Object.keys(city.buildings)) delete city.buildings[pos];
+        Object.assign(city.buildings, keepB); Q.list(city).splice(0, Infinity, ...keepQ);
+      }
       for (const q of [...Q.list(city)]) Q.cancel(city, q.id);
       for (const [pos, b] of Object.entries(city.buildings)) if (b.status) L.cancel(city, Number(pos));
       for (const k of ['food', 'wood', 'stone', 'iron']) city.res[k] = 0;
@@ -7366,8 +7398,8 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         { ask('automation.saveConfig', { valley: vp, checked: ck, valleyWaves: 1, noReport: false });
           ask('automation.setEnabled', { enabled: true }); G.webTick(G.now() + (tk += 60000)); ask('automation.setEnabled', { enabled: false });
           const sent = Object.values(G.armies.list()).filter(x => x.castleId === city.id && x.auto), w = sent.find(x => x.target === near.t.id);
-          const DAY = 86400000, R0 = (G.rules.dailyResetHourUTC || 0) * 3600000, from = Math.max(G.now(), w?.startTime || 0), hd0 = G.db.valleyHoldDay;
-          const next = Math.floor((from - R0) / DAY + 1) * DAY + R0 + 1000, lv0 = world.tileAt(G.store, near.t.id, from).level;
+          const DAY = 86400000, from = Math.max(G.now(), w?.startTime || 0), hd0 = G.db.valleyHoldDay;
+          const next = require('../src/game/daily').next(G.rules, from) + 1000, lv0 = world.tileAt(G.store, near.t.id, from).level;
           const natural1 = world.naturalTile(G.db.seed, near.t.id, next).level, garrison0 = JSON.stringify(G.npc.full(world.tileAt(G.store, near.t.id, from), from).troops);
           const troops0 = JSON.stringify(w?.troops), res0 = { ...city.res }, resAt0 = city.resAt, pop0 = city.pop;
           w.reachTime = next; G.moveArmies(next);

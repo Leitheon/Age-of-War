@@ -87,6 +87,6 @@ function scan(g, o, now = g.now()){
   return { total, results: out.slice(0, limit), radius, days };
 }
 // When day d (0: today) of the valley cycle starts: today's reset, then one a day.
-function dayStart(g, now, d){ const h = (g.rules.dailyResetHourUTC || 0) * 3600000; return (world.cycleDay(now) + d) * DAY + h; }
+function dayStart(g, now, d){ return require('./daily').start(g.rules, world.cycleDay(now) + d); }
 
 module.exports = { scan, KINDS, KIND_NAMES, distance };

@@ -144,7 +144,7 @@ class Game {
     // rules.historic.renames (Fox, Dec 2 2026: Constantinople, Kyoto and Delhi for Canberra, Ottawa and Islamabad).
     this.historicRenames = historic.rename(hist, rules.historic?.renames, Object.fromEntries(Object.entries(data.historicIntros || {}).map(([k, v]) => [k, tidy(v)])));
     world.setHistoric(hist, { flatRing: rules.historic?.flatRing ?? 1 });
-    world.setValleyCycle({ enabled: rules.valleyCycle !== false, resetHourUTC: rules.dailyResetHourUTC || 0 });
+    world.setValleyCycle({ enabled: rules.valleyCycle !== false, resetHourUTC: rules.dailyResetHourUTC || 0, shift: ms => require('./daily').shift(this.rules, ms) });
     this.historicCount = hist.size;
     this.online = new Map();          // playerId -> Connection
     this.unhandledFile = path.join(logDir, 'unhandled.log');
@@ -1081,6 +1081,7 @@ class Game {
       + `window.AOW_WATCH_AMULETS=${JSON.stringify(Object.keys(this.rules.amulets || {}).filter(id => Number(this.rules.amulets[id]?.watchSeconds) > 0))};`
       + `window.AOW_HALL_SEATS=${JSON.stringify(Array.isArray(this.rules.feastingHallSeats) ? this.rules.feastingHallSeats : [])};`
       + `window.AOW_VALLEY_BONUS=${JSON.stringify(this.valleyBonusTable())};`
+      + `window.AOW_TZ=${JSON.stringify(String(this.rules.serverTimeZone || 'America/Chicago'))};`   // (the client's Server time: patch-server-timezone.py)
       + `window.AOW_VALLEY_STORAGE=${JSON.stringify(this.valleyBonusTable('storage'))};`   // (1.36.0: the map pop-up's Storage row)
       + `window.AOW_AMULET_TIPS=${JSON.stringify(this.amuletTips()).replace(/</g, '\\u003c')};`
       + `window.AOW_INN_GOLD=${Number(this.innRefreshGold?.()) || 0};`

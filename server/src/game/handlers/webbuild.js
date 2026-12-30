@@ -84,6 +84,15 @@ module.exports = (game, H) => {
     const item = (cond.items || []).find(i => !i.successFlag); if (item) return `Level ${s.level} needs ${item.num} ${item.name || item.id}.`;
     return null;
   };
+  // A plot nobody is working on, with nothing queued for it: a step there can start on a free builder now, and its
+  // queue entries don't wait behind another building's.
+  const idlePlot = (c, pos) => !c.buildings[pos]?.status && !Q.list(c).some(q => q.pos === pos);
+  // Of the buildings a step could go to (best first), the first idle one, else the best (1.36.1; Gario, Dec 29 2026:
+  // "I have 2 builders. The auto build I have it to destroy farms and then build other stuff. But it gets stuck doing
+  // just 1 builder demolishing"; Fox: "The auto build feature is not utilizing double build slots when demolishing
+  // extra buildings." The building being demolished stays the lowest, so every step went to its plot and queued
+  // behind it while the second builder stood idle).
+  const pick = (c, list) => list.find(x => idlePlot(c, x.pos)) || list[0];
   // Row r's next step: { kind, pos, typeId, level } (level: what the plot will be after it), or { done } or { wait }.
   const stepOf = (c, p, at, r) => {
     const t = r.type, want = Math.min(r.count, capOf(t)), lvl = Math.min(r.level, topLevel(c, t)), cut = r.removeExtra && !isFixed(t);
@@ -91,14 +100,14 @@ module.exports = (game, H) => {
       .sort((a, b) => b.level - a.level || a.pos - b.pos);
     const keep = mine.slice(0, want), extra = mine.slice(want);
     let s = null;
-    if (cut && extra.length){ const x = extra[extra.length - 1]; s = { kind: QUEUE.DEMOLISH, pos: x.pos, typeId: t, level: x.level - 1 }; }
+    if (cut && extra.length){ const x = pick(c, [...extra].reverse()); s = { kind: QUEUE.DEMOLISH, pos: x.pos, typeId: t, level: x.level - 1 }; }
     else if (keep.length < want){
       const pos = freePlot(c, at, t);
       if (pos == null) return { wait: outside(t) ? 'No free plot outside the walls.' : 'No free plot in the city.' };
       s = { kind: QUEUE.UPGRADE, pos, typeId: t, level: 1 };
     } else {
-      const low = keep.filter(x => x.level < lvl).sort((a, b) => a.level - b.level || a.pos - b.pos)[0];
-      const high = cut && keep.filter(x => x.level > lvl).sort((a, b) => b.level - a.level || a.pos - b.pos)[0];
+      const low = pick(c, keep.filter(x => x.level < lvl).sort((a, b) => a.level - b.level || a.pos - b.pos));
+      const high = cut && pick(c, keep.filter(x => x.level > lvl).sort((a, b) => b.level - a.level || a.pos - b.pos));
       if (low) s = { kind: QUEUE.UPGRADE, pos: low.pos, typeId: t, level: low.level + 1 };
       else if (high) s = { kind: QUEUE.DEMOLISH, pos: high.pos, typeId: t, level: high.level - 1 };
       else return { done: true };

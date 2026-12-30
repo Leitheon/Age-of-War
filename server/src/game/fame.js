@@ -24,9 +24,8 @@ class Fame {
   state(){ return this.db.votes || (this.db.votes = { term: null, tally: {}, voted: {}, history: [], last: null }); }
   // Polls close at the daily reset on rules.votes.closeDay (0 Sunday ... 6 Saturday).
   offset(){ return (((this.rules.closeDay ?? 1) - 4) % 7 + 7) % 7; }     // 1970-01-01 was a Thursday
-  resetMs(){ return (this.g.rules.dailyResetHourUTC || 0) * 3600000; }
-  termOf(now){ return Math.floor((Math.floor((now - this.resetMs()) / DAY) - this.offset()) / 7); }
-  termStart(t){ return (t * 7 + this.offset()) * DAY + this.resetMs(); }
+  termOf(now){ return Math.floor((require('./daily').day(this.g.rules, now) - this.offset()) / 7); }   // (days turn at the daily reset, daily.js)
+  termStart(t){ return require('./daily').start(this.g.rules, t * 7 + this.offset()); }
   termEnd(t){ return this.termStart(t + 1); }
   label(t){ return `${ymd(this.termStart(t))} ~ ${ymd(this.termEnd(t) - DAY)}`; }
   // Close the polls that have ended: the top lord (more prestige breaks a tie) is Governor for the next week.

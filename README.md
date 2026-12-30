@@ -649,6 +649,18 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Server time is US Central; the daily reset at its midnight** (1.36.1, Dec 29 2026). Fox: "change when daily
+  reset/hero move time is, to 00:00 server time" and "The game currently shows US Eastern time, but it should show US
+  Central time, since that is where I am hosting the server." `rules.serverTimeZone` (America/Chicago) is the client's
+  Server time (`window.AOW_TZ`, `patch-server-timezone.py`) and the server's, and the daily reset is at
+  `rules.dailyResetHour` (0) on it, daylight saving and all: 06:00 UTC in winter, 05:00 in summer (`daily.js`; before,
+  00:00 UTC). Valleys' levels, NPC and Historic City refills, wild heroes moving, the daily and weekly quests, the Hall
+  of Fame's weeks, the map scan and the Amulet spin ranking all turn there.
+- **Building Goals uses both builders when demolishing** (1.36.1, Dec 29 2026). Gario: "I have 2 builders. The auto
+  build I have it to destroy farms and then build other stuff. But it gets stuck doing just 1 builder demolishing".
+  The building being demolished stays the lowest, so each step went to its plot and queued behind it while the second
+  builder stood idle. Of the buildings a step could go to, it now takes the first one nobody is working on and nothing
+  is queued for, else the usual one (`pick`, webbuild.js), for demolishing and raising alike.
 - **Storage from research, the Mayor and valleys** (1.36.0, Dec 29 2026). Fox, after comparing the numbers: "i like
   that, implement it". A city's storage of a resource is still 10,000 plus its fields' limits raised by a %, and that
   % now adds to Stockpile's 10% a level: the resource's own research (Agriculture, Lumbering, Masonry, Mining) 10% a

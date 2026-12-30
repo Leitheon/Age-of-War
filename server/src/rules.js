@@ -683,6 +683,13 @@ const DEFAULTS = {
   // Fox's NPC 8 reports; Historic Cities: Fox, about 10%), and whether a Historic City rebuilds right after a battle.
   npcFortRegen: { perHour: 1, historicPerHour: 0.1, historicRepair: false },
   repairRate: { arrowTower: 0.33 / 1024, trap: 0.55 / 1024, abatis: 0.66 / 1024, rollingLogs: 0.77 / 1024, rockfall: 0.88 / 1024 },
+  // The server's clock: the client's "Server time" and the times the server writes (Fox, Dec 29 2026: "The game
+  // currently shows US Eastern time, but it should show US Central time, since that is where I am hosting the
+  // server"; it was America/New_York), an IANA time zone.
+  serverTimeZone: 'America/Chicago',
+  // The daily reset at dailyResetHour on the server's clock (Fox, Dec 29 2026: "change when daily reset/hero move time
+  // is, to 00:00 server time"; daily.js). With serverTimeZone '' it's at dailyResetHourUTC, as before.
+  dailyResetHour: 0,
   dailyResetHourUTC: 0,            // the daily reset: either/or Historic City troops change, NPC cities refill, valleys level up
   // Valleys and flats go up a level at every daily reset, from 10 back to 1 (the wiki's Valley page); a held valley
   // keeps the level it was taken at. false keeps every valley at one level.

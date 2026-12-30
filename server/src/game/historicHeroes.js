@@ -378,7 +378,7 @@ class HistoricHeroLogic {
   // portraits they hold stay. The first look after a start only notes the day. Returns how many moved.
   dailyMove(now = Date.now()){
     if (!this.rules.moveDaily) return 0;
-    const day = Math.floor((now - (this.g.rules.dailyResetHourUTC || 0) * 3600000) / 86400000);
+    const day = require('./daily').day(this.g.rules, now);
     if (this.db.hhMovedDay == null){ this.db.hhMovedDay = day; this.g.store.touch(); return 0; }
     if (day <= this.db.hhMovedDay) return 0;
     this.db.hhMovedDay = day;

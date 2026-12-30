@@ -117,7 +117,7 @@ module.exports = (game, H) => {
   // Wheel of Fortune billboard: spins per lord today / yesterday.
   const board = day => Object.values(game.db.players).map(p => ({ p, n: p.spins?.[day] || 0 })).filter(x => x.n > 0).sort((a, b) => b.n - a.n).slice(0, 20)
     .map((x, i) => ({ rank: i + 1, playerName: x.p.name, count: x.n, isReward: 0, itemsBeans: [] }));
-  const day = off => new Date(game.now() - off * 86400000).toISOString().slice(0, 10);
+  const day = off => require('../daily').key(game.rules, game.now(), off);   // (the server's day: daily.js)
   H['gamblingranking.getGamblingRankingToday'] = (conn, d, cmd) => game.reply(conn, cmd, { gamblingRankingBeans: board(day(0)), pageNo: 1, totalPage: 1 });
   H['gamblingranking.getGamblingRankingYesterday'] = (conn, d, cmd) => game.reply(conn, cmd, { gamblingRankingBeans: board(day(1)), pageNo: 1, totalPage: 1 });
   H['gamblingranking.getGamblingRankingReward'] = (conn, d, cmd) => game.fail(conn, cmd, -1, 'There are no billboard rewards on this server.');

@@ -78,7 +78,7 @@ class ArmyLogic {
   }
   // Times in the march window's words: a span as H:MM:SS, and a moment in the server time it shows (New York).
   clock(sec){ sec = Math.max(0, Math.round(sec)); return `${Math.floor(sec / 3600)}:${String(Math.floor(sec / 60) % 60).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`; }
-  serverTime(ms){ return new Date(ms).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
+  serverTime(ms){ return new Date(ms).toLocaleTimeString('en-US', { timeZone: this.g.rules.serverTimeZone || 'America/Chicago', hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
   foodFor(troops, ms){ let f = 0; for (const t of Object.values(this.g.data.troops)) f += (troops[t.field] || 0) * t.upkeep * 2; return Math.ceil(f * (this.g.rules.troopUpkeep ?? 1) * ms / 3600000); }
   load(troops, p, c = null){ let l = 0; for (const t of Object.values(this.g.data.troops)) l += (troops[t.field] || 0) * t.load; return Math.floor(l * (1 + this.g.logic.techEffect(p, TECH.LOGISTICS, c) / 100)); }
   rallyLevel(c){ return this.g.logic.level(c, 29); }

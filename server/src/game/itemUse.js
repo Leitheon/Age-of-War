@@ -390,7 +390,7 @@ class ItemUse {
       out.text.push(`${fmt(won.count)} ${res ? RES_NAME[res] : won.id === WHEEL_CENTS ? 'cents' : this.name(won.id)}`);
       // (the top prize: a gift link story; with a jackpot, only it: rules.amulets jackpot)
       if (jackpot ?? won.kind === 1){ this.g.giftLinks?.wheelWon(p, out.text[out.text.length - 1]); if (jackpot) out.jackpot = true; this.announceJackpot(p, itemId, won, res); }
-      p.spins = p.spins || {}; const day = new Date(now).toISOString().slice(0, 10); p.spins[day] = (p.spins[day] || 0) + 1;
+      p.spins = p.spins || {}; const day = require('./daily').key(this.g?.rules || this.rules, now); p.spins[day] = (p.spins[day] || 0) + 1;
       return out;
     }
     // Speech Text and Civil Code: the web client uses them from My Items, on the city it's in.
