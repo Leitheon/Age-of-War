@@ -649,6 +649,20 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Phone fixes: every city in the city list, the city you're in, corners, the X** (1.39.1, Dec 31 2026). A player on
+  an iPhone: "the city switching bar would be nice if it just showed all the 10 cities", "would be nice if it highlight
+  yellow the icon of the city you're currently, like capital?", "in my iphone the bottom left (all corners) as a bit
+  taken with the circular screen this has so the chat is actually only a tiny corner", "none of my X ever align, I gotta
+  just tap the side of the screen" (patch-phone-fixes.py):
+  - The page's viewport takes `viewport-fit=cover`, so iOS reports its safe area and the phone layout's Chat tab, menu,
+    Queue and banner stay clear of the rounded corners and the home bar (they were 8px from the corners, the insets all
+    0). A home-screen web app keeps the Chat tab and menu at least 24px up whatever iOS reports. The Chat tab keeps at
+    least 85% of its size.
+  - A window's X sits on the frame's tab, as on a computer, with a bigger button. The phone rule's own placement kept
+    the tab rule's shift, so every X sat 20px up and right of the frame's corner.
+  - The city list shows every city: one column in portrait (up to the coordinates box), two in a landscape phone
+    (between the coordinates box and the menu); slots shrink before it scrolls, and its arrows go when nothing scrolls.
+  - The city you're in has a bright yellow frame, fill and name; the capital keeps its gold frame and crown.
 - **Alt protection: "I'm not an alt", device fingerprints, VPN sign-ups** (1.39.0, Dec 31 2026). Fox: a player made 15
   alts through a VPN, 2-3 to an address, and sent his main the Christmas gold. "If an account is less than 24 hours
   old, they should get a popup when sending gold saying this activity is associated with alts and could result in
