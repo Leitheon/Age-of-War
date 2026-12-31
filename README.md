@@ -649,6 +649,29 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Alt protection: "I'm not an alt", device fingerprints, VPN sign-ups** (1.39.0, Dec 31 2026). Fox: a player made 15
+  alts through a VPN, 2-3 to an address, and sent his main the Christmas gold. "If an account is less than 24 hours
+  old, they should get a popup when sending gold saying this activity is associated with alts and could result in
+  banning or account reset. Then they have to check a box to say "i'm not an alt""; "Browser fingerprint, Flag VPN
+  sign-ups"; and "Players in alliances are giving each other gold for free to help with building, and this is fine.
+  Its just not ok to use alts for it."
+  - An account under a day old (`rules.security.altCheck.hours`, 24; 0 turns it off) that sends gold to another lord
+    (a transport or reinforcement carrying gold, or gold paid on either market) gets a "New account" box with that
+    warning and an "I'm not an alt" tick; Send (or Trade) goes only once it's ticked, Cancel sends nothing. Each yes
+    is in the activity log ("Not an alt" ticks) and on the admin page (a "not an alt?" badge with the gold, and a
+    list on the Player page). Older accounts aren't asked. The server answers -77 without the tick
+    (`security.altCheck`); the client's request function asks and sends again with `notAlt` (patch-alt-check.py).
+  - The web client sends a device fingerprint with each sign-up, sign-in and reload: a hash of what the browser draws
+    and reports (canvas, graphics card, fonts, processors, memory, platform, languages, time zone), the same in a
+    private window or through a VPN, with a short description. The admin page links accounts on one device ("same
+    device", beside "same browser" and "same address") and lists each account's devices. A flag, not a block: two
+    phones of one model can look alike.
+  - Sign-ups from a VPN or hosting network are flagged ("VPN sign-up" / "hosting sign-up" badge, an Overview count,
+    Accounts' `show=vpn`), and addresses are tagged where they're listed. `rules.security.vpnSignups`: 'flag', 'block'
+    (refuses them), false. The networks are X4BNet's lists (`src/vpn.js`, MIT licence), fetched daily into
+    `data/vpn-ranges.txt` (not in git or the zips). They miss some VPNs and include some ordinary routes (iCloud
+    Private Relay), so a badge is a reason to look, not proof.
+  - A device's network card (MAC) address can't be seen: browsers never give it out and the server only gets the IP.
 - **Alliances of up to 10** (1.38.1, Dec 31 2026). Fox: "increase alliance member cap to 10" (`rules.alliances.memberCap`,
   5 before). A server whose data/rules.json sets memberCap keeps its own number.
 - **Lords' valleys can be attacked without a war** (1.38.0, Dec 31 2026). Fox: "Enemy player valleys should be

@@ -161,3 +161,15 @@
 .hd-auto-sel{font-size:12px;padding:0 2px;height:20px}
 
 /* aow: a capture-city gift's pack, chosen (patch-gift-choose-pack.py) */.gfs-pick{font:inherit;font-weight:700;padding:1px 4px;margin:0 2px;max-width:100%}
+
+/* aow: "I'm not an alt" (patch-alt-check.py) */
+.aow-alt-ov{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;background:#000a1480}
+.aow-alt-box{width:380px;max-width:calc(100vw - 24px);padding:16px 18px;background:linear-gradient(180deg,#f4faff,#e2eef8);border:1px solid #9db8cf;border-radius:6px;box-shadow:0 4px 16px #0006}
+.aow-alt-title{font-family:TrajanPro,serif;font-weight:700;font-size:15px;color:#5a1600;text-align:center;margin-bottom:10px}
+.aow-alt-msg{margin:0;font-size:13px;line-height:1.45;color:#14324c}
+.aow-alt-tick{display:flex;align-items:center;gap:8px;margin:12px 0 0;padding:6px 8px;background:#fff8;border:1px solid #9db8cf;border-radius:4px;font-size:13px;font-weight:700;color:#14324c;cursor:pointer}
+.aow-alt-tick input{margin:0;cursor:pointer}
+.aow-alt-btns{margin-top:14px;display:flex;gap:8px;justify-content:center}
+.aow-alt-btns .bi-mini{background:none;font-family:inherit;min-width:64px}
+.aow-alt-btns .bi-mini[aria-disabled=true]{opacity:.45;cursor:default}
+.aow-alt-btns .bi-mini:focus-visible,.aow-alt-tick input:focus-visible{outline:2px solid #1d5d91;outline-offset:2px}

@@ -92,8 +92,9 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
   // fields and plenty of resources. The live start is checked on its own further down. (Age of War's level 1 Walls in
   // every city, startWalls, and its gold in place of cents, noCents, are off for the live checks and tested on their own;
   // so are troops eating a tenth of live's upkeep, troopUpkeep, and prestige never lost, battlePrestige.losses and
-  // alliances.quitPrestigeRate.)
-  fs.writeFileSync(path.join(dataDir, 'rules.json'), JSON.stringify({ startWalls: 0, noCents: false, troopUpkeep: 1, battlePrestige: { losses: true }, alliances: { quitPrestigeRate: 0.1, memberCap: 0 }, heroAutoLevel: false, innRestock: false, prisonersNeedNoSeat: false, reports: { heroCapture: true, itemOpened: true, reinforcements: true, outcomeInTitle: false }, historicHeroes: { questFree: false, moveDaily: false }, draft: { undraftable: true }, war: { required: true }, policies: { targetHours: 0 }, npcConquest: { layout: { keepCottages: null } }, dynamiteFullDemolish: false, mayorExp: 0, start: { resources: { food: 200000, wood: 200000, stone: 200000, iron: 200000, gold: 50000 },
+  // alliances.quitPrestigeRate. The "I'm not an alt" question for accounts under a day old, security.altCheck, is off
+  // too: the test accounts are minutes old; it's tested on its own.)
+  fs.writeFileSync(path.join(dataDir, 'rules.json'), JSON.stringify({ startWalls: 0, noCents: false, troopUpkeep: 1, battlePrestige: { losses: true }, alliances: { quitPrestigeRate: 0.1, memberCap: 0 }, heroAutoLevel: false, innRestock: false, prisonersNeedNoSeat: false, reports: { heroCapture: true, itemOpened: true, reinforcements: true, outcomeInTitle: false }, historicHeroes: { questFree: false, moveDaily: false }, draft: { undraftable: true }, war: { required: true }, policies: { targetHours: 0 }, security: { altCheck: { hours: 0 } }, npcConquest: { layout: { keepCottages: null } }, dynamiteFullDemolish: false, mayorExp: 0, start: { resources: { food: 200000, wood: 200000, stone: 200000, iron: 200000, gold: 50000 },
     population: 100, taxRate: 20, productionRate: 100, buildings: { '0': [1, 1], '1001': [7, 1], '1002': [4, 1], '1003': [5, 1], '1004': [6, 1] } } }));
   const srv = main({ ...PORTS, dataDir, cacheDir: path.join(dataDir, 'cache'), speed: 600, logLevel: 'warn', embedded: true, assetCdn: '', flashClient: true, legacyLogin: true, adminPassword: ADMIN.pw });
   ADMIN.token = srv.game.adminToken;
@@ -6095,6 +6096,66 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         ok(T.size === 2 && T.has('192.0.2.60') && T.has('::ffff:192.0.2.60') && !T.has('192.0.2.61')
           && all.every(r => /through Tor/.test(r.errorMsg)) && /through Tor/.test(signupOnly[0].errorMsg) && signupOnly[1].ok === 1 && off.ok === 1 && !G.db.accounts.toruser,
           `Tor (its exit list, kept in a file, or Cloudflare's T1): no sign-up and no sign-in ("${all[1].errorMsg}"); with blockTor 'signup' it may sign in but not sign up; with false it's let in`);
+        // 1.39.0 (Fox, Dec 31 2026: 15 alts made through a VPN, 2-3 to an address, sent their main the Christmas gold):
+        // sign-ups from VPN and hosting networks are flagged (refused with vpnSignups 'block'); the web client's device
+        // fingerprint links accounts as a shared browser does; and an account under a day old is asked "I'm not an alt"
+        // before gold goes to another lord, by transport or on the market.
+        {
+          const { VpnRanges } = require('../src/vpn.js'), vpnPath = path.join(dataDir, 'vpn-test.txt');
+          fs.writeFileSync(vpnPath, '# vpn x\n198.18.0.0/24\n198.18.0.128/25\n2001:db8:aa::/48\n# hosting y\n198.18.4.0/22\n198.18.5.0/24\nnonsense\n');
+          const V = new VpnRanges(vpnPath, { info(){}, warn(){} }), keepVpn = G.vpn;
+          const kinds = ['198.18.0.200', '::ffff:198.18.0.1', '2001:db8:aa:1::5', '198.18.7.255', '198.18.8.0', '2001:db8:ab::1', 'junk'].map(ip => V.kind(ip));
+          G.vpn = V;
+          const FP1 = 'f1'.repeat(16), FP2 = 'e2'.repeat(16);
+          const regFp = (ip, d, name, fp, extra = {}) => call(fake(ip, dev(d)), 'auth.register', { username: name, email: name.toLowerCase() + '@example.test', password: 'secret12', fp, ...extra });
+          const v1 = regFp('198.18.0.9', 31, 'VpnUser', FP1, { fpInfo: 'Win32 \u00b7 Test GPU <b>' }), v2 = regFp('198.18.4.9', 32, 'HostUser', FP1), v3 = regFp('192.0.2.90', 33, 'HomeUser', FP2);
+          const back = call(fake('192.0.2.91', dev(35)), 'auth.login', { username: 'HomeUser', password: 'secret12', fp: FP2 });
+          R.security = { ...keep.sec, vpnSignups: 'block' };
+          const v4 = regFp('198.18.0.10', 34, 'VpnBlocked', FP2);
+          R.security = { ...keep.sec };
+          const accV = G.db.accounts.vpnuser, accH = G.db.accounts.hostuser, accN = G.db.accounts.homeuser;
+          const linkVH = S.links(accV).find(l => l.account === accH), grp = S.groups().find(gr => gr.names.includes('vpnuser'));
+          const pageV = String((await get('/admin?view=player&name=VpnUser')).body), altsPage = String((await get('/admin?view=alts')).body), vpnList = String((await get('/admin?view=accounts&show=vpn')).body);
+          ok(kinds.join() === 'vpn,vpn,vpn,hosting,,,' && V.counts.vpn === 3 && V.counts.hosting === 2 && v1.ok === 1 && v2.ok === 1 && v3.ok === 1 && back.ok === 1
+            && accV.vpn?.kind === 'vpn' && accH.vpn?.kind === 'hosting' && !accN.vpn && accV.seen.ips['198.18.0.9'].vpn === 'vpn' && accV.seen.fps[FP1]?.info === 'Win32 \u00b7 Test GPU b'
+            && accN.seen.fps[FP2]?.n === 2 && linkVH?.devices.length === 1 && !linkVH.browsers.length && grp?.devices && !grp.names.includes('homeuser')
+            && v4.ok < 0 && /VPN or proxy/.test(v4.errorMsg) && !G.db.accounts.vpnblocked && S.events({ types: ['refused'] }).some(e => e.account === 'VpnBlocked' && e.why === 'VPN')
+            && S.events({ types: ['signup'] }).some(e => e.account === 'VpnUser' && e.vpn === 'vpn' && e.fp === FP1)
+            && /VPN sign-up/.test(pageV) && /<h3>Devices<\/h3>/.test(pageV) && /Test GPU b/.test(pageV) && /same device/.test(altsPage) && /VpnUser/.test(vpnList) && /HostUser/.test(vpnList) && !/HomeUser/.test(vpnList),
+            `sign-ups from VPN (${kinds.slice(0, 3).join(', ')}) and hosting networks are flagged on the admin page, or refused with vpnSignups 'block' ("${v4.errorMsg}"); accounts on one device (its fingerprint) are linked as "same device"`);
+          G.vpn = keepVpn;
+          // the "I'm not an alt" check (on here, as the game has it): VpnUser is minutes old, HomeUser made two days ago
+          R.security = { ...keep.sec, altCheck: { hours: 24 } };
+          accN.createdAt = now() - 2 * 86400e3;
+          const lordOf = ac => { const lp = G.createPlayer(ac), lc = G.castlesOf(lp)[0];
+            lc.buildings[-2] = { typeId: 29, level: 5, status: 0, startTime: 0, endTime: 0 }; lc.buildings[-3] = { typeId: 23, level: 3, status: 0, startTime: 0, endTime: 0 };
+            Object.assign(lc.res, { food: 100000, wood: 5000, stone: 5000, iron: 5000, gold: 100000 }); lc.troops.carriage = 200;
+            const out = [], cn = { id: 'alt-' + ac.name, player: lp, ip: '192.0.2.99', device: dev(36), closed: false, send: (cmd, data) => out.push({ cmd, data }), close(){} };
+            return { p: lp, c: lc, cn, ask: (cmd, data = {}) => { out.length = 0; G.handle(cn, cmd, { ...data, castleId: lc.id, packageId: 1 }); return out.find(r => r.cmd === cmd)?.data || {}; } }; };
+          const Y = lordOf(accV), O = lordOf(accN);
+          const bean = to => ({ missionType: 1, heroId: 0, targetPoint: to.c.fieldId, troops: { carriage: 20 }, resource: { gold: 5000 }, restTime: 0 });
+          const marching = () => Object.values(G.armies.list()).filter(x => x.playerId === Y.p.id).length, before = marching(), asked = Y.ask('army.newArmy', { newArmyBean: bean(O) }), goldKept = marching() === before;
+          const foodOnly = G.armies.send(Y.c, Y.p, { ...bean(O), resource: { food: 1000 } }, now());
+          const ticked = Y.ask('army.newArmy', { newArmyBean: bean(O), notAlt: true });
+          const older = G.armies.send(O.c, O.p, bean(Y), now());
+          const offerAsk = Y.ask('market.postOffer', { giveResource: 'gold', giveAmount: 600, wantResource: 'food', wantAmount: 6000 });
+          const offerFood = Y.ask('market.postOffer', { giveResource: 'food', giveAmount: 100, wantResource: 'wood', wantAmount: 100 });
+          const forGold = O.ask('market.postOffer', { giveResource: 'iron', giveAmount: 1000, wantResource: 'gold', wantAmount: 900 });
+          const takeAsk = Y.ask('market.acceptOffer', { offerId: forGold.offer?.id, payAmount: 90 }), takeTicked = Y.ask('market.acceptOffer', { offerId: forGold.offer?.id, payAmount: 90, notAlt: true });
+          const bid = G.market.post(Y.c, Y.p, 0, 0, 100, '2'), bidTicked = G.market.post(Y.c, Y.p, 0, 0, 100, '2', now(), { notAlt: true });
+          const ticks = S.events({ types: ['not-alt'] }).filter(e => e.account === 'VpnUser');
+          const pageY = String((await get('/admin?view=player&name=VpnUser')).body), notAltLog = String((await get('/admin?view=activity&type=not-alt')).body);
+          ok(asked.ok === -77 && /less than a day old/.test(asked.errorMsg) && /I'm not an alt/.test(asked.errorMsg) && goldKept && !Array.isArray(foodOnly) && ticked.ok === 1 && !Array.isArray(older)
+            && offerAsk.ok === -77 && /on the market/.test(offerAsk.errorMsg) && offerFood.ok === 1 && forGold.ok === 1 && takeAsk.ok === -77 && takeTicked.ok === 1 && takeTicked.pay === 90
+            && Array.isArray(bid) && bid[0] === -77 && !Array.isArray(bidTicked)
+            && accV.notAlt?.length === 3 && accV.notAlt[0].what === 'transport' && accV.notAlt[0].to === O.p.name && accV.notAlt[0].gold === 5000 && accV.notAlt[1].to === O.p.name && accV.notAlt[1].gold === 90 && accV.notAlt[2].to === ''
+            && !accN.notAlt && ticks.length === 3 && /Ticked "I'm not an alt"/.test(pageY) && /not an alt\? 5,290 gold/.test(pageY) && /ticked <b>"I'm not an alt"<\/b> to send 5,000 gold/.test(notAltLog),
+            `an account under a day old is asked before gold goes to another lord ("${asked.errorMsg}"), by transport or on either market; with the tick it goes, and each yes is on the admin page; older accounts and other resources aren't asked`);
+          // (the offers and the bid are taken off again, for the market tests further on)
+          Y.ask('market.cancelOffer', { offerId: offerFood.offer?.id }); O.ask('market.cancelOffer', { offerId: forGold.offer?.id });
+          if (!Array.isArray(bidTicked)) delete G.db.market.orders[bidTicked.order.id];
+          R.security = { ...keep.sec };
+        }
         const botsAt = [1, 2, 3].map(n => { const c0 = fake('192.0.2.7' + n, dev(20 + n)); reg(c0, 'DomBot' + n, `dombot${n}@botmail.example`); return c0.device; });
         const post = fields => new Promise((resolve, reject) => {
           const body = new URLSearchParams(fields).toString();

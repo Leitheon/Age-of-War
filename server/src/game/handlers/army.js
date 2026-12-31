@@ -5,7 +5,7 @@ module.exports = (game, H) => {
   H['army.newArmy'] = (conn, d, cmd) => {
     const c = game.castleOr(conn, cmd, d.castleId); if (!c) return;
     const p = conn.player, now = game.now();
-    const r = armies.send(c, p, d.newArmyBean || {}, now);
+    const r = armies.send(c, p, d.newArmyBean || {}, now, { notAlt: d.notAlt === true || d.newArmyBean?.notAlt === true, conn });
     if (Array.isArray(r)) return game.fail(conn, cmd, r[0], r[1]);
     game.store.touch();
     // The hero's new status and the troops that left go out before the answer: the march window rebuilds its list

@@ -5,7 +5,7 @@ module.exports = (game, H) => {
   const M = game.market;
   const inCity = fn => (conn, d, cmd) => { const c = game.castleOr(conn, cmd, d.castleId); if (c) fn(c, conn.player, d, cmd, conn); };
   H['trade.newTrade'] = inCity((c, p, d, cmd, conn) => {
-    const r = M.post(c, p, d.resType, d.tradeType, d.amount, d.price);
+    const r = M.post(c, p, d.resType, d.tradeType, d.amount, d.price, game.now(), { notAlt: d.notAlt === true, conn });
     if (Array.isArray(r)) return game.fail(conn, cmd, r[0], r[1]);
     game.reply(conn, cmd, {});
     game.pushResources(c);

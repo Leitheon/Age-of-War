@@ -1294,7 +1294,17 @@ const DEFAULTS = {
       'throwawaymail.com', 'mintemail.com', 'tempr.email', 'discard.email', 'mail.tm', 'mail.gw', 'emltmp.com',
       'inboxkitten.com', '1secmail.com', '1secmail.net', '1secmail.org', 'burnermail.io', 'mytemp.email', 'tempinbox.com',
       'moakt.com', 'mailnesia.com', 'mailcatch.com', 'harakirimail.com', 'mailpoof.com', 'spamgourmet.com'],
-    moreBlockedEmailDomains: [] },
+    moreBlockedEmailDomains: [],
+    // VPN sign-ups (1.39.0, vpn.js; Fox, Dec 31 2026: 15 alts made through a VPN, "Flag VPN sign-ups"): 'flag' marks an
+    // account made from a VPN or hosting network on the admin page, 'block' also refuses the sign-up, false is off.
+    vpnSignups: 'flag',
+    // The "I'm not an alt" check (1.39.0, security.altCheck; Fox, Dec 31 2026: "If an account is less than 24 hours old,
+    // they should get a popup when sending gold saying this activity is associated with alts and could result in
+    // banning or account reset. Then they have to check a box to say "i'm not an alt""): an account under `hours` old
+    // that sends gold to another lord (a transport or a market trade paid in gold) is asked first; each yes is in the
+    // activity log. Gold between older lords isn't asked about (Fox: "Players in alliances are giving each other gold
+    // for free to help with building, and this is fine. Its just not ok to use alts for it.").
+    altCheck: { hours: 24 } },
   // Automatic backups (backups.js; Fox, Nov 28 2026: "backup every 3 hours, and save 3 days of backups"): a copy of
   // the world in data/backups every everyHours, those older than keepDays deleted. everyHours 0 turns them off.
   backups: { everyHours: 3, keepDays: 3 },

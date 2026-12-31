@@ -115,7 +115,10 @@ module.exports = (game, H) => {
     if (open().filter(o => o.castleId === c.id).length >= limitOf(c)) return game.fail(conn, cmd, -1, `This Marketplace allows ${limitOf(c)} open offers. Upgrade it for more.`);
     game.logic.settle(c, p, now);
     if ((c.res[give] || 0) < gAmt) return game.fail(conn, cmd, -1, `You don't have ${gAmt.toLocaleString('en-US')} ${give}.`);
+    // (gold offered goes to whoever takes it: an account under a day old is asked first, security.altCheck)
+    if (give === 'gold'){ const no = game.security.altCheck(p, null, gAmt, d.notAlt === true, now, 'market'); if (no) return game.fail(conn, cmd, ...no); }
     c.res[give] -= gAmt;   // held by the market
+    if (give === 'gold') game.security.saidNotAlt(p, null, 'market', gAmt, conn, now);
     // Buy from offers at this price or better: they give what this one wants, for at most gAmt/wAmt of it each.
     let left = gAmt, got = 0, spent = 0, fills = 0; const touched = [p.id];
     for (const o of open().filter(o => o.playerId !== p.id && o.giveResource === want && o.wantResource === give && o.wantAmount * wAmt <= gAmt * o.giveAmount).sort(cheaper)){
@@ -150,7 +153,10 @@ module.exports = (game, H) => {
     const f = fill(o, d.payAmount);
     if (!f.take || !f.pay) return game.fail(conn, cmd, -1, 'Enter how much to pay.');
     if ((c.res[o.wantResource] || 0) < f.pay) return game.fail(conn, cmd, -1, `You don't have ${f.pay.toLocaleString('en-US')} ${o.wantResource}.`);
+    const maker = game.db.players[o.playerId];
+    if (o.wantResource === 'gold'){ const no = game.security.altCheck(p, maker, f.pay, d.notAlt === true, now, 'market'); if (no) return game.fail(conn, cmd, ...no); }
     c.res[o.wantResource] -= f.pay;
+    if (o.wantResource === 'gold') game.security.saidNotAlt(p, maker, 'market', f.pay, conn, now);
     trade(o, c, p, f.pay, now);
     M().offers = M().offers.filter(x => x.filledGive < x.giveAmount && x.filledWant < x.wantAmount);
     game.log.info(`${p.name} bought ${f.take} ${o.giveResource} from ${o.playerName} for ${f.pay} ${o.wantResource}`);

@@ -71,8 +71,14 @@ module.exports = (game, H) => {
 
   // Sign-ups (security.js): none from a banned address or browser, rules.security.signupsPerDay an address a day, one
   // e-mail box an account however it's written (name+tag@, Gmail's dots), and one account a browser.
+  // The device fingerprint the web client sends with a sign-up, sign-in or reload (security.js, 1.39.0).
+  const takeFp = (conn, d) => {
+    if (typeof d?.fp === 'string' && d.fp) conn.fp = d.fp.slice(0, 64);
+    if (typeof d?.fpInfo === 'string' && d.fpInfo) conn.fpInfo = d.fpInfo.replace(/[\u0000-\u001f<>]/g, '').slice(0, 200);
+  };
   H['auth.register'] = (conn, d, cmd) => {
     const S = game.security, R = game.rules.security || {}, now = game.now();
+    takeFp(conn, d);
     const name = String(d.username || '').trim(), email = String(d.email || '').trim().toLowerCase();
     if (!NAME.test(name)) return game.fail(conn, cmd, -11, 'User names are 3 to 16 letters, digits, spaces, dots, dashes or underscores.');
     if (!EMAIL.test(email) || email.length > 120) return game.fail(conn, cmd, -11, 'Enter a valid e-mail address.');
@@ -81,6 +87,12 @@ module.exports = (game, H) => {
     const no = S.refusal(conn, null, now, true);
     if (no){ if (S.isTor(conn)) S.activity({ type: 'refused', why: 'Tor', account: name, ip: conn.ip, device: conn.device || undefined }, now); return game.fail(conn, cmd, -2, no); }
     // (throwaway e-mail: security.emailBlocked)
+    // (a VPN or hosting network, when rules.security.vpnSignups is 'block'; 'flag' only marks the account: security.seen)
+    const net = R.vpnSignups === 'block' && !conn.local ? S.vpnKind(conn.ip) : null;
+    if (net){
+      S.activity({ type: 'refused', why: net === 'vpn' ? 'VPN' : 'hosting network', account: name, ip: conn.ip, device: conn.device || undefined }, now);
+      return game.fail(conn, cmd, -11, "New accounts can't be made through a VPN or proxy. Turn it off to sign up; you can use it afterwards.");
+    }
     const thrown = S.emailBlocked(email);
     if (thrown){
       S.activity({ type: 'refused', why: `throwaway e-mail (${thrown})`, account: name, ip: conn.ip, device: conn.device || undefined }, now);
@@ -138,6 +150,7 @@ module.exports = (game, H) => {
   // at all, and one guessing names that have no account is banned (security.guessed).
   H['auth.login'] = (conn, d, cmd) => {
     const S = game.security, now = game.now(), limit = game.rules.security?.failsPer15Min ?? 10;
+    takeFp(conn, d);
     const typed = String(d.username || '').trim().toLowerCase();
     const a = findByName(typed) || (typed.includes('@') ? Object.values(accounts()).find(x => x.email === typed) : null);
     const barred = S.refusal(conn, null, now);
@@ -162,6 +175,7 @@ module.exports = (game, H) => {
   };
 
   H['auth.resume'] = (conn, d, cmd) => {
+    takeFp(conn, d);
     const s = sessions()[sha(d.sessionToken)], a = s && findByName(s.account);
     if (!a || !((s.at || 0) > game.now() - SESSION_DAYS * DAY)) return game.fail(conn, cmd, -1, 'Please sign in again.');
     s.at = game.now(); conn.sessionKey = sha(d.sessionToken);

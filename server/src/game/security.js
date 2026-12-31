@@ -18,11 +18,18 @@
 //   - The activity log (data/activity/YYYY-MM.jsonl; in memory when there's no data folder): sign-ups, sign-ins and
 //     wrong passwords, transfers between lords (transports, reinforcements, market trades, policies) and battles
 //     between lords.
+//   - (1.39.0; Fox, Dec 31 2026: 15 alts made through a VPN, 2-3 to an address, sent their main the Christmas gold)
+//     The web client sends a fingerprint of the device with each sign-in (fp: a hash of what its browser draws and
+//     reports, the same in a private window and through a VPN), linked like a shared browser but weaker (two phones
+//     of one model can look alike). Accounts made from a VPN or hosting network are flagged (vpn.js,
+//     rules.security.vpnSignups), and an account under rules.security.altCheck.hours old is asked before it sends gold
+//     to another lord (altCheck).
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 
 const MIN = 60e3, DAY = 86400e3;
 const KEEP = 40;                                     // addresses and browsers kept on an account (the most recent)
 const DEVICE = /^[0-9a-f]{32}$/;
+const FP = /^[0-9a-f]{16,64}$/;                       // a device fingerprint (the web client's aowFp)
 const when = t => new Date(t).toISOString().slice(0, 16).replace('T', ' ');
 
 // The address a request really came from. Through the Cloudflare Tunnel every connection arrives from cloudflared
@@ -82,7 +89,7 @@ class Security {
   get rules(){ return this.g.rules.security || {}; }
   get db(){
     const s = (this.g.db.security ??= {});
-    s.devices ??= {}; s.bans ??= {}; s.bans.ip ??= {}; s.bans.device ??= {}; s.allow ??= {}; s.audit ??= []; s.notes ??= {};
+    s.devices ??= {}; s.fps ??= {}; s.bans ??= {}; s.bans.ip ??= {}; s.bans.device ??= {}; s.allow ??= {}; s.audit ??= []; s.notes ??= {};
     return s;
   }
   touch(){ this.g.store.touch(); }
@@ -101,13 +108,29 @@ class Security {
       const keys = Object.keys(map);
       if (keys.length > KEEP) delete map[keys.reduce((x, y) => (map[x].last <= map[y].last ? x : y))];
     };
-    if (!conn?.local) add(s.ips, conn?.ip);
+    const net = conn?.local ? null : this.vpnKind(conn?.ip);
+    if (!conn?.local){ add(s.ips, conn?.ip); if (conn?.ip && s.ips[conn.ip]){ if (net) s.ips[conn.ip].vpn = net; else delete s.ips[conn.ip].vpn; } }
     add(s.devices, conn?.device);
+    const fp = this.fpOf(conn);
+    if (fp){ add(s.fps ??= {}, fp); if (s.fps[fp] && conn.fpInfo) s.fps[fp].info = conn.fpInfo; }
     if (conn?.ua) s.ua = conn.ua;
     if (conn?.device) (this.db.devices[conn.device] ??= { first: now, accounts: {} }).accounts[a.name.toLowerCase()] = now;
+    if (fp){ const d = (this.db.fps[fp] ??= { first: now, accounts: {} }); d.accounts[a.name.toLowerCase()] = now; if (conn.fpInfo) d.info = conn.fpInfo; }
+    // (made from a VPN or hosting network: flagged for good, rules.security.vpnSignups)
+    if (how === 'signup' && net && this.rules.vpnSignups) a.vpn = { kind: net, at: now, ip: conn.ip };
     this.touch();
     const p = this.playerOf(a);
-    this.activity({ type: how, account: a.name, ids: p ? [p.id] : [], lord: p?.name, ip: conn?.ip, local: conn?.local || undefined, device: conn?.device || undefined, ua: conn?.ua || undefined }, now);
+    this.activity({ type: how, account: a.name, ids: p ? [p.id] : [], lord: p?.name, ip: conn?.ip, local: conn?.local || undefined, device: conn?.device || undefined, ua: conn?.ua || undefined,
+      fp: fp || undefined, vpn: net || undefined }, now);
+  }
+  // The device fingerprint the web client sent with this sign-in (auth.js sets conn.fp), if it's one.
+  fpOf(conn){ const f = String(conn?.fp || '').toLowerCase(); return FP.test(f) ? f : null; }
+  // 'vpn' or 'hosting' when address ip is in one of the networks vpn.js knows, else null.
+  vpnKind(ip){ try { return ip ? this.g.vpn?.kind(ip) || null : null; } catch (e){ return null; } }
+  // The other accounts signed into on a device with fingerprint fp.
+  othersOnFp(fp, name = ''){
+    const d = this.db.fps[fp], me = String(name).toLowerCase();
+    return d ? Object.keys(d.accounts).filter(n => n !== me && this.g.db.accounts?.[n]) : [];
   }
   // The other accounts that have been signed into on browser `device`.
   othersOn(device, name = ''){
@@ -317,15 +340,16 @@ class Security {
   // used, both within rules.security.linkDays (addresses). Allowed pairs are marked, not dropped.
   links(a, now = this.g.now()){
     const me = a.name.toLowerCase(), out = new Map(), since = now - (this.rules.linkDays ?? 30) * DAY;
-    const entry = n => { const b = this.g.db.accounts[n]; if (!out.has(n)) out.set(n, { account: b, browsers: [], addresses: [], allowed: this.allowed(me, n) }); return out.get(n); };
+    const entry = n => { const b = this.g.db.accounts[n]; if (!out.has(n)) out.set(n, { account: b, browsers: [], devices: [], addresses: [], allowed: this.allowed(me, n) }); return out.get(n); };
     for (const dev of Object.keys(a.seen?.devices || {})) for (const n of this.othersOn(dev, me)) entry(n).browsers.push(dev);
+    for (const fp of Object.keys(a.seen?.fps || {})) for (const n of this.othersOnFp(fp, me)) entry(n).devices.push(fp);
     const mine = Object.entries(a.seen?.ips || {}).filter(([, e]) => e.last >= since).map(([ip]) => ip);
     if (mine.length) for (const [n, b] of Object.entries(this.g.db.accounts || {})){
       if (n === me) continue;
       for (const ip of mine){ const e = b.seen?.ips?.[ip]; if (e && e.last >= since) entry(n).addresses.push(ip); }
     }
-    return [...out.values()].filter(l => l.browsers.length || l.addresses.length)
-      .sort((x, y) => y.browsers.length - x.browsers.length || y.addresses.length - x.addresses.length);
+    return [...out.values()].filter(l => l.browsers.length || l.devices.length || l.addresses.length)
+      .sort((x, y) => y.browsers.length - x.browsers.length || y.devices.length - x.devices.length || y.addresses.length - x.addresses.length);
   }
   // Groups of accounts linked by browsers or addresses (allowed pairs left out), most suspicious first.
   groups(now = this.g.now()){
@@ -335,13 +359,38 @@ class Security {
     for (const n of names) for (const l of this.links(this.g.db.accounts[n], now)){
       const m = l.account.name.toLowerCase();
       if (m <= n || l.allowed) continue;
-      edges.push({ a: n, b: m, browsers: l.browsers.length, addresses: l.addresses.length });
+      edges.push({ a: n, b: m, browsers: l.browsers.length, devices: l.devices.length, addresses: l.addresses.length });
       parent.set(find(n), find(m));
     }
     const groups = new Map();
     for (const e of edges){ const r = find(e.a); if (!groups.has(r)) groups.set(r, { names: new Set(), edges: [] }); const gr = groups.get(r); gr.names.add(e.a); gr.names.add(e.b); gr.edges.push(e); }
-    return [...groups.values()].map(gr => ({ names: [...gr.names], edges: gr.edges, browsers: gr.edges.some(e => e.browsers) }))
-      .sort((x, y) => Number(y.browsers) - Number(x.browsers) || y.names.length - x.names.length);
+    return [...groups.values()].map(gr => ({ names: [...gr.names], edges: gr.edges, browsers: gr.edges.some(e => e.browsers), devices: gr.edges.some(e => e.devices) }))
+      .sort((x, y) => Number(y.browsers) - Number(x.browsers) || Number(y.devices) - Number(x.devices) || y.names.length - x.names.length);
+  }
+
+  // ---------- the "I'm not an alt" check (1.39.0) ----------
+  // The account of lord p if it's under rules.security.altCheck.hours old (lords without an account, the server's
+  // own, never are).
+  young(p, now = this.g.now()){
+    const R = this.rules.altCheck; if (!R || !(R.hours > 0) || !p) return null;
+    const a = this.accountOf(p);
+    return a && a.createdAt > now - R.hours * 3600e3 ? a : null;
+  }
+  // Lord p sending `gold` gold to lord `to` (null: whoever trades with him on the market): null when it can go ahead,
+  // else the refusal [-77, warning] the web client answers with its "I'm not an alt" box, sending it again with notAlt.
+  altCheck(p, to, gold, notAlt, now = this.g.now(), what = 'transport'){
+    if (!(gold > 0) || (to && to.id === p?.id) || notAlt === true || !this.young(p, now)) return null;
+    const h = this.rules.altCheck.hours, age = h === 24 ? 'a day' : `${h} hours`;
+    return [-77, `Your account is less than ${age} old. ${what === 'market' ? 'Paying gold to other lords on the market' : 'Sending gold to another lord'} from a new `
+      + "account is associated with alts, and could result in a ban or an account reset. Tick \"I'm not an alt\" to go ahead."];
+  }
+  // ...and once it's gone: the yes goes in the activity log and on the account (the admin page's Player).
+  saidNotAlt(p, to, what, gold, conn, now = this.g.now()){
+    const a = this.young(p, now); if (!a || (to && to.id === p.id) || !(gold > 0)) return;
+    const e = { at: now, what, to: to?.name || '', gold: Math.floor(gold) };
+    (a.notAlt ??= []).push(e); if (a.notAlt.length > 50) a.notAlt.splice(0, a.notAlt.length - 50);
+    this.touch();
+    this.activity({ type: 'not-alt', ids: to ? [p.id, to.id] : [p.id], account: a.name, from: p.name, to: to?.name || undefined, what, gold: e.gold, ip: conn?.ip, device: conn?.device || undefined }, now);
   }
 
   // ---------- the logs ----------

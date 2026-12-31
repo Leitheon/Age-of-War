@@ -33,7 +33,7 @@ const HOLIDAY_ITEMS = ['player.box.present.money.113', 'player.box.present.money
   'player.box.present.christmas.a', 'player.box.present.christmas.b', 'player.box.present.christmas.c', 'player.box.present.money.22',
   'player.box.present.money.23', 'player.box.present.money.36', 'player.santa.stoptoopsupkeep', 'player.snowball.pile'];
 const TYPES = [['', 'Everything'], ['signin,resume', 'Sign-ins'], ['signin-fail', 'Wrong passwords'], ['signup', 'Sign-ups'], ['signup-blocked,refused', 'Refused sign-ups'],
-  ['autoban,probe', 'Automatic bans'], ['transport', 'Transports'], ['reinforce', 'Reinforcements'], ['market', 'Market trades'], ['policy', 'Policies'], ['battle', 'Battles']];
+  ['autoban,probe', 'Automatic bans'], ['not-alt', '"Not an alt" ticks'], ['transport', 'Transports'], ['reinforce', 'Reinforcements'], ['market', 'Market trades'], ['policy', 'Policies'], ['battle', 'Battles']];
 const esc = s => String(s ?? '').replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
 const when = t => t ? new Date(t).toISOString().slice(0, 16).replace('T', ' ') : '';
 const num = n => Math.floor(Number(n) || 0).toLocaleString('en-US');
@@ -73,6 +73,9 @@ class AdminPage {
     const ban = S.banOf(a, now); if (ban) out.push(`<span class="b bad" title="${esc(ban.reason)}">banned ${ban.until == null ? 'for good' : 'to ' + when(ban.until)}</span>`);
     const m = p && S.muteOf(p, now); if (m) out.push(`<span class="b warn" title="${esc(m.reason)}">muted ${m.until == null ? 'for good' : 'to ' + when(m.until)}</span>`);
     const f = p && S.frozenOf(p, now); if (f) out.push(`<span class="b warn" title="${esc(f.reason)}">frozen ${f.until == null ? 'for good' : 'to ' + when(f.until)}</span>`);
+    // (1.39.0: made from a VPN or hosting network; ticked "I'm not an alt" to send gold in his first day)
+    if (a.vpn) out.push(`<span class="b warn" title="Made from ${esc(a.vpn.ip || '?')} on ${when(a.vpn.at)} UTC, ${a.vpn.kind === 'vpn' ? "a VPN provider's network" : 'a data centre or hosting network (a VPN or proxy, or iCloud Private Relay)'}">${a.vpn.kind === 'vpn' ? 'VPN' : 'hosting'} sign-up</span>`);
+    if (a.notAlt?.length){ const gold = a.notAlt.reduce((t, e) => t + (e.gold || 0), 0); out.push(`<span class="b warn" title="Ticked &quot;I'm not an alt&quot; ${a.notAlt.length} time${a.notAlt.length === 1 ? '' : 's'} in his first day, for ${num(gold)} gold">not an alt? ${num(gold)} gold</span>`); }
     return out.join(' ');
   }
   // One activity line as words.
@@ -80,8 +83,9 @@ class AdminPage {
     const L = n => this.lord(n), acc = n => { const a = this.acct(n); return a ? this.who(a) : esc(n); };
     const dev = e.device ? ` <span class="dim">browser ${esc(short(e.device))}</span>` : '', ip = e.ip ? ` <span class="dim">${esc(e.ip)}${e.local ? ' (this PC)' : ''}</span>` : '';
     switch (e.type){
-      case 'signup': return `${acc(e.account)} signed up from${ip}${dev}`;
-      case 'signin': return `${acc(e.account)} signed in${ip}${dev}`;
+      case 'signup': return `${acc(e.account)} signed up from${ip}${e.vpn ? ` <span class="b warn">${e.vpn === 'vpn' ? 'VPN' : 'hosting'}</span>` : ''}${dev}${e.fp ? ` <span class="dim">device ${esc(short(e.fp))}</span>` : ''}`;
+      case 'not-alt': return `${L(e.from)} ticked <b>"I'm not an alt"</b> ${e.what === 'market' ? `to pay ${num(e.gold)} gold on the market${e.to ? ` to ${L(e.to)}` : ''}` : `to send ${num(e.gold)} gold to ${L(e.to)}`}${ip}${dev}`;
+      case 'signin': return `${acc(e.account)} signed in${ip}${e.vpn ? ` <span class="b warn">${e.vpn === 'vpn' ? 'VPN' : 'hosting'}</span>` : ''}${dev}${e.fp ? ` <span class="dim">device ${esc(short(e.fp))}</span>` : ''}`;
       case 'resume': return `${acc(e.account)} came back (reload)${ip}${dev}`;
       case 'signin-fail': return `Wrong password for ${acc(e.account)} from${ip}${dev}`;
       case 'signup-blocked': return `<span class="bad">Sign-up of ${esc(e.account)} refused</span>: the browser already has ${(e.others || []).map(acc).join(', ')}${ip}${dev}`;
@@ -319,10 +323,11 @@ class AdminPage {
     return `<div class="stats">${stat(accs.length, 'accounts', { view: 'accounts' })}${stat(this.g.online.size, 'online now', { view: 'accounts', show: 'online' })}
       ${stat(banned, 'banned', { view: 'accounts', show: 'banned' })}${stat(ps.filter(p => S.muteOf(p, now)).length, 'muted', { view: 'accounts', show: 'muted' })}
       ${stat(ps.filter(p => S.frozenOf(p, now)).length, 'frozen', { view: 'accounts', show: 'frozen' })}${stat(groups.length, 'linked groups', { view: 'alts' })}
+      ${stat(accs.filter(a => a.vpn).length, 'VPN sign-ups', { view: 'accounts', show: 'vpn' })}${stat(recent.filter(e => e.type === 'not-alt').length, '"not an alt" today', { view: 'activity', type: 'not-alt' })}
       ${stat(recent.filter(e => e.type === 'signup').length, 'sign-ups today', { view: 'activity', type: 'signup' })}${stat(fails.length, 'wrong passwords today', { view: 'activity', type: 'signin-fail' })}</div>
       <h2>Needs a look</h2>
-      ${groups.length ? `<p>${groups.filter(x => x.browsers).length} group${groups.filter(x => x.browsers).length === 1 ? '' : 's'} sharing a browser, ${groups.filter(x => !x.browsers).length} sharing only an address. ${this.link({ view: 'alts' }, 'See them')}.</p>
-        <ul>${groups.slice(0, 5).map(gr => `<li>${gr.browsers ? '<span class="b bad">same browser</span> ' : '<span class="b warn">same address</span> '}${gr.names.map(n => this.who(this.acct(n))).join(', ')}</li>`).join('')}</ul>` : '<p class="dim">No accounts share a browser or an address.</p>'}
+      ${groups.length ? `<p>${groups.filter(x => x.browsers).length} group${groups.filter(x => x.browsers).length === 1 ? '' : 's'} sharing a browser, ${groups.filter(x => !x.browsers && x.devices).length} a device, ${groups.filter(x => !x.browsers && !x.devices).length} only an address. ${this.link({ view: 'alts' }, 'See them')}.</p>
+        <ul>${groups.slice(0, 5).map(gr => `<li>${this.groupBadge(gr)} ${gr.names.map(n => this.who(this.acct(n))).join(', ')}</li>`).join('')}</ul>` : '<p class="dim">No accounts share a browser, a device or an address.</p>'}
       ${probes.length ? `<p class="bad"><b>${probes.length}</b> security scanner${probes.length === 1 ? ' was' : 's were'} banned automatically today for sending a testing service's address: ${probes.map(e => esc(e.account || e.net || e.ip || '?')).join(', ')}. ${this.link({ view: 'activity', type: 'autoban,probe' }, 'See them')}.</p>` : ''}
       ${autos.length ? `<p class="bad"><b>${autos.length}</b> network${autos.length === 1 ? ' was' : 's were'} banned automatically today for guessing account names: ${autos.map(e => esc(e.net)).join(', ')}. ${this.link({ view: 'activity', type: 'autoban,probe' }, 'See them')}.</p>` : ''}
       ${refused.length ? `<p><b>${refused.length}</b> sign-up${refused.length === 1 ? ' or sign-in was' : 's or sign-ins were'} refused today (a browser that already has an account, a throwaway e-mail, Tor). ${this.link({ view: 'activity', type: 'signup-blocked,refused' }, 'See them')}.</p>` : ''}
@@ -379,9 +384,9 @@ class AdminPage {
     return `<table><tr><th>User name</th><th>Lord</th><th>E-mail</th><th>Made (UTC)</th><th>Last in (UTC)</th><th>Last address</th><th>Linked</th><th></th></tr>${accs.map(a => {
       const p = a.playerId ? this.g.db.players[a.playerId] : null, links = S.links(a, now).filter(l => !l.allowed);
       const lastIp = Object.entries(a.seen?.ips || {}).sort((x, y) => y[1].last - x[1].last)[0]?.[0] || '';
-      const shared = links.some(l => l.browsers.length);
+      const shared = links.some(l => l.browsers.length), device = !shared && links.some(l => l.devices.length);
       return `<tr><td>${this.who(a)}</td><td>${esc(p?.name || '')}</td><td>${esc(a.email || '')}</td><td class="nw">${when(a.createdAt)}</td><td class="nw">${when(p?.lastLoginAt)}</td>
-        <td>${esc(lastIp)}</td><td>${links.length ? `<span class="b ${shared ? 'bad' : 'warn'}">${links.length}${shared ? ' (browser)' : ''}</span>` : ''}</td><td>${this.badges(a, now)}</td></tr>`;
+        <td>${esc(lastIp)}${a.seen?.ips?.[lastIp]?.vpn ? ` <span class="b warn">${a.seen.ips[lastIp].vpn === 'vpn' ? 'VPN' : 'hosting'}</span>` : ''}</td><td>${links.length ? `<span class="b ${shared || device ? 'bad' : 'warn'}">${links.length}${shared ? ' (browser)' : device ? ' (device)' : ''}</span>` : ''}</td><td>${this.badges(a, now)}</td></tr>`;
     }).join('')}</table>`;
   }
   accounts(q, now){
@@ -390,13 +395,16 @@ class AdminPage {
     if (find) accs = accs.filter(a => {
       const p = a.playerId ? this.g.db.players[a.playerId] : null;
       return a.name.toLowerCase().includes(find) || (p && p.name.toLowerCase().includes(find)) || String(a.email || '').includes(find)
-        || Object.keys(a.seen?.ips || {}).some(ip => ip.startsWith(find)) || Object.keys(a.seen?.devices || {}).some(d => d.startsWith(find));
+        || Object.keys(a.seen?.ips || {}).some(ip => ip.startsWith(find)) || Object.keys(a.seen?.devices || {}).some(d => d.startsWith(find))
+        || Object.keys(a.seen?.fps || {}).some(f => f.startsWith(find));
     });
     const P = a => a.playerId ? this.g.db.players[a.playerId] : null;
     if (show === 'online') accs = accs.filter(a => P(a) && this.g.online.has(P(a).id));
     if (show === 'banned') accs = accs.filter(a => S.banOf(a, now));
     if (show === 'muted') accs = accs.filter(a => P(a) && S.muteOf(P(a), now));
     if (show === 'frozen') accs = accs.filter(a => P(a) && S.frozenOf(P(a), now));
+    if (show === 'vpn') accs = accs.filter(a => a.vpn);
+    if (show === 'notalt') accs = accs.filter(a => a.notAlt?.length);
     accs.sort((x, y) => (P(y)?.lastLoginAt || y.createdAt || 0) - (P(x)?.lastLoginAt || x.createdAt || 0));
     return `<h2>Accounts${show ? ` (${esc(show)})` : ''}${find ? ` matching "${esc(find)}"` : ''}: ${accs.length}</h2>${this.accountsTable(accs, now)}`;
   }
@@ -406,11 +414,11 @@ class AdminPage {
     const p = a.playerId ? g.db.players[a.playerId] : null, cities = p ? g.castlesOf(p) : [], al = p && g.alliances.of(p);
     const ban = S.banOf(a, now), mute = p && S.muteOf(p, now), frozen = p && S.frozenOf(p, now), note = S.db.notes[a.name.toLowerCase()];
     const reason = '<input name="reason" placeholder="Reason (the player sees it)" size="34">';
-    const links = S.links(a, now);
+    const links = S.links(a, now), fps = Object.entries(a.seen?.fps || {}).sort((x, y) => y[1].last - x[1].last);
     const ips = Object.entries(a.seen?.ips || {}).sort((x, y) => y[1].last - x[1].last), devs = Object.entries(a.seen?.devices || {}).sort((x, y) => y[1].last - x[1].last);
     const ipRow = ([ip, e]) => { const hit = S.ipBan(ip, now), b = hit?.[1], net = netOf(ip);
       const others = Object.values(g.db.accounts).filter(o => o !== a && o.seen?.ips?.[ip]);
-      return `<tr><td>${esc(ip)}</td><td class="nw">${when(e.first)}</td><td class="nw">${when(e.last)}</td><td>${e.n}</td><td>${others.map(o => this.who(o)).join(', ')}</td>
+      return `<tr><td>${esc(ip)}${e.vpn ? ` <span class="b warn" title="${e.vpn === 'vpn' ? "A VPN provider's network" : 'A data centre or hosting network'}">${e.vpn === 'vpn' ? 'VPN' : 'hosting'}</span>` : ''}</td><td class="nw">${when(e.first)}</td><td class="nw">${when(e.last)}</td><td>${e.n}</td><td>${others.map(o => this.who(o)).join(', ')}</td>
         <td>${b ? `<span class="b bad">banned${hit[0] !== ip ? ' (' + esc(hit[0]) + ')' : ''} ${b.until == null ? 'for good' : 'to ' + when(b.until)}</span> ${this.form('unbanip', { key: hit[0], name: a.name }, '<button>Lift</button>', { inline: true })}`
         : this.form('banip', { key: ip, name: a.name }, `${this.durSelect('dur', '7d')}<input name="reason" placeholder="Reason" size="14"><button>Ban address</button>`, { inline: true, confirm: net !== ip ? `Ban ${net}, the whole network this IPv6 address is in? Everyone signing in from it is refused.` : `Ban ${ip}? Everyone signing in from it is refused.` })}</td></tr>`; };
     const devRow = ([d, e]) => { const b = S.live(S.db.bans.device[d], now) ? S.db.bans.device[d] : null, others = S.othersOn(d, a.name), allowed = !!S.db.allow['device:' + d];
@@ -446,12 +454,14 @@ class AdminPage {
           <label>item <input name="item" size="22" placeholder="item name or id"></label> <input name="in" size="5" value="1"><br>${reason.replace('the player sees it', 'for the log')} <button class="red">Take back</button>`, { confirm: 'Take these back?' })}` : ''}
       ${p ? this.lordGiftLinks(a, p, now) : ''}
       <h3>Notes</h3>${this.form('note', { name: a.name }, `<textarea name="text" rows="3" cols="90" placeholder="Only you see these.">${esc(note?.text || '')}</textarea><br><button class="ghost">Save note</button>${note ? ` <span class="dim">${when(note.at)} UTC</span>` : ''}`)}
-      <h3>Linked accounts</h3>${links.length ? `<table><tr><th>Account</th><th>Lord</th><th>Same browser</th><th>Same address (last ${this.S.rules.linkDays ?? 30} days)</th><th></th></tr>${links.map(l => {
+      <h3>Linked accounts</h3>${links.length ? `<table><tr><th>Account</th><th>Lord</th><th>Same browser</th><th>Same device</th><th>Same address (last ${this.S.rules.linkDays ?? 30} days)</th><th></th></tr>${links.map(l => {
         const lp = l.account.playerId ? g.db.players[l.account.playerId] : null;
-        return `<tr><td>${this.who(l.account)} ${this.badges(l.account, now)}</td><td>${esc(lp?.name || '')}</td><td>${l.browsers.length ? `<span class="b bad">${l.browsers.length}</span>` : ''}</td><td>${l.addresses.map(esc).join(', ')}</td>
+        return `<tr><td>${this.who(l.account)} ${this.badges(l.account, now)}</td><td>${esc(lp?.name || '')}</td><td>${l.browsers.length ? `<span class="b bad">${l.browsers.length}</span>` : ''}</td><td>${l.devices.length ? `<span class="b bad dev">${l.devices.length}</span>` : ''}</td><td>${l.addresses.map(esc).join(', ')}</td>
           <td>${this.form(l.allowed ? 'disallowpair' : 'allowpair', { a: a.name, b: l.account.name, name: a.name }, l.allowed ? '<span class="b on">allowed</span> <button class="ghost">Undo</button>' : '<input name="reason" placeholder="Why (household...)" size="16"><button class="ghost">Allow</button>', { inline: true })}</td></tr>`;
-      }).join('')}</table>` : '<p class="dim">No other account shares a browser or an address with this one.</p>'}
+      }).join('')}</table>` : '<p class="dim">No other account shares a browser, a device or an address with this one.</p>'}
+      ${a.notAlt?.length ? `<h3>Ticked "I'm not an alt"</h3><p class="dim">Gold he sent to other lords in his first ${S.rules.altCheck?.hours ?? 24} hours, after the warning.</p><table><tr><th>When (UTC)</th><th>What</th><th>To</th><th>Gold</th></tr>${a.notAlt.slice().reverse().map(e => `<tr><td class="nw">${when(e.at)}</td><td>${e.what === 'market' ? 'market trade' : 'transport'}</td><td>${e.to ? this.lord(e.to) : '<span class="dim">the market</span>'}</td><td>${num(e.gold)}</td></tr>`).join('')}</table>` : ''}
       <h3>Addresses</h3>${ips.length ? `<table><tr><th>Address</th><th>First (UTC)</th><th>Last (UTC)</th><th>Times</th><th>Other accounts</th><th></th></tr>${ips.map(ipRow).join('')}</table>` : '<p class="dim">None recorded yet (addresses are recorded from 0.1.69 on).</p>'}
+      <h3>Devices</h3>${fps.length ? `<table><tr><th>Device</th><th>What it is</th><th>First (UTC)</th><th>Last (UTC)</th><th>Times</th><th>Other accounts</th></tr>${fps.map(([f, e]) => `<tr><td title="${esc(f)}">${esc(short(f))}</td><td class="dim">${esc(e.info || S.db.fps[f]?.info || '')}</td><td class="nw">${when(e.first)}</td><td class="nw">${when(e.last)}</td><td>${e.n}</td><td>${S.othersOnFp(f, a.name).map(n => this.who(this.acct(n))).join(', ')}</td></tr>`).join('')}</table>` : '<p class="dim">None recorded yet (devices are recorded from 1.39.0 on, from the web client).</p>'}
       <h3>Browsers</h3>${devs.length ? `<table><tr><th>Browser</th><th>First (UTC)</th><th>Last (UTC)</th><th>Times</th><th>Other accounts</th><th></th></tr>${devs.map(devRow).join('')}</table>` : '<p class="dim">None recorded yet.</p>'}
       <h3>Activity</h3>${this.eventsTable(events)}`;
   }
@@ -548,12 +558,13 @@ class AdminPage {
           <td>${b.expired ? '<span class="dim">expired</span>' : b.url ? `<input readonly value="${esc(b.url)}" size="40" onclick="this.select()">` : '<span class="dim">no link until shared</span>'}</td></tr>`; }).join('')}</table>` : '<p class="dim">None in the last day or two.</p>'}
       <div class="acts">${again}</div>`;
   }
+  groupBadge(gr){ return gr.browsers ? '<span class="b bad">same browser</span>' : gr.devices ? '<span class="b bad dev">same device</span>' : '<span class="b warn">same address</span>'; }
   alts(now){
     const groups = this.S.groups(now);
     if (!groups.length) return '<h2>Linked accounts</h2><p class="dim">No accounts share a browser or an address (pairs you allowed are left out).</p>';
-    return `<h2>Linked accounts: ${groups.length} group${groups.length === 1 ? '' : 's'}</h2><p class="dim">Accounts signed into on the same browser, or from the same address in the last ${this.S.rules.linkDays ?? 30} days. A shared browser is strong evidence; a shared address can be a household, shared Wi-Fi or a mobile network. Allowed pairs are left out.</p>
-      ${groups.map(gr => `<div class="group"><p>${gr.browsers ? '<span class="b bad">same browser</span>' : '<span class="b warn">same address</span>'} ${gr.names.map(n => { const a = this.acct(n), p = a?.playerId ? this.g.db.players[a.playerId] : null; return `${this.who(a)}${p ? ` <span class="dim">(${esc(p.name)})</span>` : ''} ${this.badges(a, now)}`; }).join(' · ')}</p>
-        <table>${gr.edges.map(e => `<tr><td>${esc(this.acct(e.a)?.name)} &amp; ${esc(this.acct(e.b)?.name)}</td><td>${e.browsers ? `<span class="b bad">${e.browsers} browser${e.browsers === 1 ? '' : 's'}</span>` : ''} ${e.addresses ? `${e.addresses} address${e.addresses === 1 ? '' : 'es'}` : ''}</td>
+    return `<h2>Linked accounts: ${groups.length} group${groups.length === 1 ? '' : 's'}</h2><p class="dim">Accounts signed into on the same browser, on the same device (its fingerprint, the same in a private window or through a VPN), or from the same address in the last ${this.S.rules.linkDays ?? 30} days. A shared browser is strong evidence; a shared device nearly as strong on a computer, weaker on phones (two of one model can look alike); a shared address can be a household, shared Wi-Fi, a mobile network or a VPN. Allowed pairs are left out.</p>
+      ${groups.map(gr => `<div class="group"><p>${this.groupBadge(gr)} ${gr.names.map(n => { const a = this.acct(n), p = a?.playerId ? this.g.db.players[a.playerId] : null; return `${this.who(a)}${p ? ` <span class="dim">(${esc(p.name)})</span>` : ''} ${this.badges(a, now)}`; }).join(' · ')}</p>
+        <table>${gr.edges.map(e => `<tr><td>${esc(this.acct(e.a)?.name)} &amp; ${esc(this.acct(e.b)?.name)}</td><td>${e.browsers ? `<span class="b bad">${e.browsers} browser${e.browsers === 1 ? '' : 's'}</span>` : ''} ${e.devices ? `<span class="b bad dev">${e.devices} device${e.devices === 1 ? '' : 's'}</span>` : ''} ${e.addresses ? `${e.addresses} address${e.addresses === 1 ? '' : 'es'}` : ''}</td>
           <td>${this.form('allowpair', { a: this.acct(e.a)?.name, b: this.acct(e.b)?.name, back: 'alts' }, '<input name="reason" placeholder="Why (household...)" size="16"><button class="ghost">Allow</button>', { inline: true })}</td></tr>`).join('')}</table></div>`).join('')}`;
   }
   activity(q){
@@ -776,7 +787,7 @@ class AdminPage {
         <h3>Entrants</h3>
         ${entries.length ? `<table><tr><th>Lord</th><th>Entered (UTC)</th><th>Linked to another entrant</th><th></th></tr>${entries.map(([k, e]) => {
           const p = R.lordOf(k, e), a = p && S.accountOf(p);
-          const linked = a ? S.links(a, now).filter(l => !l.allowed && keys.has(String(l.account.name).toLowerCase())).map(l => `${esc(l.account.name)} (${l.browsers.length ? 'browser' : 'address'})`) : [];
+          const linked = a ? S.links(a, now).filter(l => !l.allowed && keys.has(String(l.account.name).toLowerCase())).map(l => `${esc(l.account.name)} (${l.browsers.length ? 'browser' : l.devices.length ? 'device' : 'address'})`) : [];
           return `<tr><td>${lordCell(k, e)}${elig.has(k) ? '' : ' <span class="dim">(can\'t win)</span>'}</td><td class="nw">${when(e.at)}</td><td>${linked.length ? `<span class="bad">${linked.join(', ')}</span>` : '<span class="dim">none</span>'}</td>
             <td>${this.form('raffleremove', { key: k }, '<button class="ghost">Take off</button>', { inline: true, confirm: `Take ${e.name} off the raffle? He can't enter it again.` })}</td></tr>`; }).join('')}</table>`
         : '<p class="dim">Nobody has entered yet.</p>'}`;

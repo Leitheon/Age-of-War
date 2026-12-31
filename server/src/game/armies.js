@@ -101,7 +101,7 @@ class ArmyLogic {
   }
 
   // ---------- sending ----------
-  send(c, p, bean, now){
+  send(c, p, bean, now, opts = {}){
     const g = this.g, mission = Number(bean.missionType), target = Number(bean.targetPoint);
     if (!(target >= 0 && target < world.SIZE * world.SIZE)) return [-18, 'That map location does not exist.'];
     if (target === c.fieldId) return [-13, 'Your army is already there.'];
@@ -239,6 +239,10 @@ class ArmyLogic {
     const campFood = Math.ceil(this.upkeepOf(troops) * (g.rules.troopUpkeep ?? 1) * campMs / 3600000);
     const food = this.foodFor(troops, ms) + campFood;
     if (c.res.food - (carry.food || 0) < food) return [-1, `This march needs ${food.toLocaleString('en-US')} food for the road.`];
+    // Gold to another lord from an account under a day old: asked first (security.altCheck, 1.39.0; opts.notAlt is
+    // the web client's "I'm not an alt" tick).
+    const goldTo = (mission === MISSION.TRANS || mission === MISSION.SEND) && destLord && destLord.id !== p.id && carry.gold > 0 ? destLord : null;
+    if (goldTo){ const no = g.security.altCheck(p, goldTo, carry.gold, opts.notAlt, now); if (no) return no; }
     // All good: take the troops, food, cargo and hero out of the city.
     for (const [k, n] of Object.entries(troops)) c.troops[k] -= n;
     for (const [k, v] of Object.entries(carry)) c.res[k] -= v;
@@ -258,6 +262,7 @@ class ArmyLogic {
     this.list()[id] = a;
     g.effort.note(p, 'miles', distance(c.fieldId, target));   // (achievements: Marching)
     g.journal?.sent(p, c, a, hero, !!bean.aowAuto);   // (the admin page's journal)
+    if (goldTo) g.security.saidNotAlt(p, goldTo, 'transport', carry.gold, opts.conn, now);
     return { army: a, hero, usedItems: useUp };
   }
 

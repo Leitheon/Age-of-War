@@ -50,7 +50,7 @@ class Market {
     return { buyers: side(BUY), sellers: side(SELL) };
   }
 
-  post(c, p, resType, tradeType, amount, priceText, now = this.g.now()){
+  post(c, p, resType, tradeType, amount, priceText, now = this.g.now(), opts = {}){
     const g = this.g, L = this.level(c), t = Number(resType), type = Number(tradeType), n = Math.floor(Number(amount)), price = Math.round(Number(priceText) * 1000) / 1000;
     if (!L) return [-1, 'Build a Marketplace to trade.'];
     const fz = g.security.frozenWhy(p, null, now); if (fz) return [-1, fz];   // (a frozen lord doesn't trade: security.js)
@@ -63,7 +63,10 @@ class Market {
     const total = round2(n * price), fee = this.fee(total), k = RES[t];
     if (type === BUY){
       if (c.res.gold < total + fee) return [-1, `Buying ${n.toLocaleString('en-US')} ${RES_NAME[t].toLowerCase()} at ${price} takes ${(total + fee).toLocaleString('en-US')} gold with the fee.`];
+      // (a bid's gold goes to whoever sells: an account under a day old is asked first, security.altCheck)
+      const no = g.security.altCheck(p, null, total, opts.notAlt, now, 'market'); if (no) return no;
       c.res.gold -= total + fee;
+      g.security.saidNotAlt(p, null, 'market', total, opts.conn, now);
     } else {
       if ((c.res[k] || 0) < n) return [-1, `This city has only ${Math.floor(c.res[k] || 0).toLocaleString('en-US')} ${RES_NAME[t].toLowerCase()}.`];
       if (c.res.gold < fee) return [-1, `The trading fee is ${fee.toLocaleString('en-US')} gold.`];
