@@ -649,6 +649,8 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Alliances of up to 10** (1.38.1, Dec 31 2026). Fox: "increase alliance member cap to 10" (`rules.alliances.memberCap`,
+  5 before). A server whose data/rules.json sets memberCap keeps its own number.
 - **Lords' valleys can be attacked without a war** (1.38.0, Dec 31 2026). Fox: "Enemy player valleys should be
   attackable and capturable without declaring war." A valley (or flat) another lord holds no longer takes a war: the
   map window shows Attack and the march goes through, as against a hostile alliance's. The rest of his protection
