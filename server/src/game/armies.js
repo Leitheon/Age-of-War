@@ -879,7 +879,7 @@ class ArmyLogic {
       dc.loyalty = Math.max(0, before - drop); dc.complaint = Math.min(100, (dc.complaint || 0) + grief);   // (grievance tops out at 100, as loyalty: Fox, Dec 20 2026)
       conquest = { drop, complaint: grief, loyalty: Math.floor(dc.loyalty) };
       if (dc.loyalty < 1){
-        const why = this.cantTakeCity(p, dp);
+        const why = this.cantTakeCity(p, dp, dc);
         if (why) conquest.problem = why;
         else conquest.city = this.takeCity(a, p, c, hero, dc, dp, now);
       }
@@ -1482,11 +1482,16 @@ class ArmyLogic {
   }
 
   // ---------- taking a lord's city ----------
-  // Why lord p can't take lord dp's city whose loyalty is 0, or null: his title needs a free city slot, and a lord
-  // keeps at least one city.
-  cantTakeCity(p, dp){
+  // Why lord p can't take lord dp's city dc whose loyalty is 0, or null: his title needs a free city slot, and a lord
+  // keeps at least one city, and one that isn't a Historic City (1.40.1; Fox, Dec 31 2026: "Players should not be able
+  // to abandon cities and make it so they only have Historic Cities. This causes a problem retail had where a player
+  // owns let's say Atlantis at 0,0 and it is their only city, so it can never be captured": his last ordinary city
+  // is kept as his last city is, so his Historic Cities can always be taken).
+  cantTakeCity(p, dp, dc = null){
     const g = this.g;
     if (g.castlesOf(dp).length <= 1) return `This is ${dp.name}'s last city, which can't be taken.`;
+    if (dc && g.isOrdinaryCity(dc) && g.ordinaryCities(dp).length <= 1)
+      return `This is ${dp.name}'s last city that isn't a Historic City, which can't be taken. His Historic Cities can be.`;
     const pending = Object.values(this.list()).filter(x => x.mission === MISSION.CONSTRUCT && x.direction === DIR.FORWARD && x.playerId === p.id).length;
     const max = g.quests.maxCities(p), have = p.castles.length + pending;
     if (have < max) return null;

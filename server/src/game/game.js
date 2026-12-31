@@ -1091,6 +1091,9 @@ class Game {
     this.store.touch(); return this.banner();
   }
   // welcome.js: the banner and the gold a coin is worth, read by the web client when it loads.
+  // An ordinary city (not a Historic City: those have a powerLevel under 4), and lord p's (1.40.1: he keeps one).
+  isOrdinaryCity(c){ return !!c && (c.powerLevel ?? 4) >= 4; }
+  ordinaryCities(p){ return this.castlesOf(p).filter(c => this.isOrdinaryCity(c)); }
   // The server rules (1.40.0; Fox, Dec 31 2026: "a popup with the rules and link to the discord whenever someone makes a
   // new account. They have to agree to the rules to make the account"): data/server-rules.md if the admin put one
   // there, else src/data/server-rules.md (Fox's Discord rules). # a title, ## a heading, - a bullet, **bold**, a

@@ -181,6 +181,10 @@ module.exports = (game, H) => {
     // (the web client asks only for a confirmation, and its accounts sign in with their own password: auth.js)
     if (!conn.web && !game.account.passwordOk(p, d.password)) return game.fail(conn, cmd, -50, 'Wrong password.');
     if (game.castlesOf(p).length < 2) return game.fail(conn, cmd, -19, "You can't abandon your only city.");
+    // ...nor the last one that isn't a Historic City (1.40.1; Fox, Dec 31 2026: a lord left with only Atlantis could
+    // never lose it, a lord's last city can't be taken: armies.cantTakeCity).
+    if (game.isOrdinaryCity(c) && game.ordinaryCities(p).length < 2)
+      return game.fail(conn, cmd, -19, "You can't abandon your last city that isn't a Historic City. Keep it, or abandon a Historic City instead.");
     const A = game.armies, out = A.fromCastle(c).length, coming = Object.values(A.list()).filter(a => a.playerId === p.id && a.target === c.fieldId && a.castleId !== c.id).length;
     if (out) return game.fail(conn, cmd, -19, `${out} of this city's armies ${out === 1 ? 'is' : 'are'} still out. Bring them home first.`);
     if (coming) return game.fail(conn, cmd, -19, 'Some of your armies are on their way to this city. Let them arrive or call them back first.');

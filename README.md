@@ -649,6 +649,15 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **A lord keeps a city that isn't a Historic City** (1.40.1, Dec 31 2026). Fox: "Players should not be able to abandon
+  cities and make it so they only have Historic Cities. This causes a problem retail had where a player owns let's say
+  Atlantis at 0,0 and it is their only city, so it can never be captured." Abandon City refuses a lord's last ordinary
+  city, and in war it's kept as his last city is (`armies.cantTakeCity`): losing his other ordinary cities can't leave
+  him with only Historic Cities either. His Historic Cities can always be taken (`game.ordinaryCities`).
+- **The admin page's Accounts sort by any column** (1.40.1, Dec 31 2026). Fox: "I also want to be able to sort the
+  columns in the admin accounts page." Each heading (User name, Lord, E-mail, Made, Last in, Last address, Linked,
+  Status) sorts by it, and again the other way (an arrow shows which); the filter and search are kept, blanks go last,
+  and it's Last in, newest first, until one is chosen. Status orders banned, frozen, muted, VPN sign-up, online.
 - **The server rules at sign-up** (1.40.0, Dec 31 2026). Fox: "make it so there is a popup with the rules and link to
   the discord whenever someone makes a new account. They have to agree to the rules to make the account." Create
   Account opens a box with the server rules and the Discord link; it makes the account only once "I have read the

@@ -4838,6 +4838,19 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       lone.close();
       ok(wrong.ok === -50 && guarded.ok === -200 && done.ok === 1 && gone && !G.db.castles[nc.id] && !me.castles.includes(nc.id) && t.type === world.T.NPC && t.level === flatWas && nc.flatLevel === flatWas && only.ok === -19,
         `Abandon City needs the password (and the Security Code when it guards it) and another city; the city is gone and its spot is a barbarian city of the flat's level (${flatWas}; Fox)`);
+      // 1.40.1 (Fox, Dec 31 2026: "Players should not be able to abandon cities and make it so they only have Historic
+      // Cities ... a player owns let's say Atlantis at 0,0 and it is their only city, so it can never be captured"): a
+      // lord keeps one city that isn't a Historic City; he can't abandon it, it can't be taken, his Historic Cities can.
+      { const acct = { name: 'HcHolder', createdAt: 0, playerId: null }; G.db.accounts.hcholder = acct;
+        const hp = G.createPlayer(acct), own = G.castlesOf(hp)[0], hc = G.createCastle(hp, { name: 'Atlantis' }); hc.powerLevel = 2;
+        const out = [], hconn = { id: 'hc-test', player: hp, web: true, ip: 'test', closed: false, send: (cmd, data) => out.push({ cmd, data }), close(){} };
+        const giveUp = id => { out.length = 0; G.handle(hconn, 'city.giveupCastle', { castleId: id, packageId: 1 }); return out.find(r => r.cmd === 'city.giveupCastle')?.data || {}; };
+        const keep = giveUp(own.id), takeOwn = G.armies.cantTakeCity(me, hp, own), takeHc = G.armies.cantTakeCity(me, hp, hc);
+        const second = G.createCastle(hp, { name: 'Second' }), takeOwn2 = G.armies.cantTakeCity(me, hp, own);
+        ok(keep.ok < 0 && /isn't a Historic City/.test(keep.errorMsg) && G.db.castles[own.id]?.playerId === hp.id && /isn't a Historic City, which can't be taken/.test(takeOwn || '')
+          && !/Historic City/.test(takeHc || '') && !/Historic City|last city/.test(takeOwn2 || ''),
+          `a lord can't abandon his last city that isn't a Historic City ("${keep.errorMsg}"), nor can it be taken; his Historic Cities can be, and with another ordinary city so can it`);
+        hc.powerLevel = 4; G.removeLord(acct); delete G.db.accounts.hcholder; void second; }
       // Saved troop settings in the march window.
       const cfg = await c.call('common.setTroopConfig', { name: 'Settings 1', config: { archer: 100, militia: 5 } });
       const bean = G.beans.player(me, G.castlesOf(me), Date.now());
@@ -6191,6 +6204,17 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
             && mine.html.includes('<a href="https://example.test/x"') && back.version === SR.version && off.includes('window.AOW_RULES=null;')
             && bundle.includes('function aowRulesAsk(') && bundle.includes('agreeRules:!!aowR&&window.aowRulesOk===aowR.version'),
             `no account without agreeing to the server rules ("${no.errorMsg}"); the sign-up form gets them with the Discord link, the agreement is kept and shown on the admin page; data/server-rules.md replaces them`);
+        }
+        // 1.40.1 (Fox, Dec 31 2026: "I also want to be able to sort the columns in the admin accounts page").
+        {
+          const pageOf = async qs => String((await get('/admin?view=accounts' + qs)).body);
+          const names = html => [...html.matchAll(/<tr><td><a href="[^"]*view=player[^"]*">([^<]+)<\/a>/g)].map(m => m[1]);
+          const byName = (x, y) => x.toLowerCase().localeCompare(y.toLowerCase(), 'en', { numeric: true }) || x.localeCompare(y, 'en');
+          const plain = await pageOf(''), up = await pageOf('&sort=name&dir=asc'), down = await pageOf('&sort=name&dir=desc'), made = await pageOf('&sort=made&show=banned');
+          const nUp = names(up), nDown = names(down);
+          ok(/Last in \(UTC\) &#9660;/.test(plain) && nUp.length > 3 && nUp.join() === [...nUp].sort(byName).join() && nDown.join() === [...nUp].reverse().join()
+            && /User name &#9650;/.test(up) && /sort=name&amp;dir=desc/.test(up) && /sort=made&amp;dir=desc/.test(plain) && /show=banned/.test(made) && /Made \(UTC\) &#9660;/.test(made),
+            'the admin page\'s Accounts table sorts by any column heading, again the other way, keeping the filter (Last in, newest first, unless one is chosen)');
         }
         const botsAt = [1, 2, 3].map(n => { const c0 = fake('192.0.2.7' + n, dev(20 + n)); reg(c0, 'DomBot' + n, `dombot${n}@botmail.example`); return c0.device; });
         const post = fields => new Promise((resolve, reject) => {

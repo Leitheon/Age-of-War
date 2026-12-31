@@ -34,6 +34,14 @@ const HOLIDAY_ITEMS = ['player.box.present.money.113', 'player.box.present.money
   'player.box.present.money.23', 'player.box.present.money.36', 'player.santa.stoptoopsupkeep', 'player.snowball.pile'];
 const TYPES = [['', 'Everything'], ['signin,resume', 'Sign-ins'], ['signin-fail', 'Wrong passwords'], ['signup', 'Sign-ups'], ['signup-blocked,refused', 'Refused sign-ups'],
   ['autoban,probe', 'Automatic bans'], ['not-alt', '"Not an alt" ticks'], ['transport', 'Transports'], ['reinforce', 'Reinforcements'], ['market', 'Market trades'], ['policy', 'Policies'], ['battle', 'Battles']];
+// The Accounts table's sortable columns (accounts): what each sorts by, and the way a first click sorts it.
+const ipKey = ip => /^\d+\.\d+\.\d+\.\d+$/.test(ip) ? ip.split('.').map(n => n.padStart(3, '0')).join('.') : ip ? 'z' + ip.toLowerCase() : '';
+const SORT_KEYS = {
+  name: r => r.a.name.toLowerCase(), lord: r => (r.p?.name || '').toLowerCase(), email: r => String(r.a.email || '').toLowerCase(),
+  made: r => r.a.createdAt || 0, last: r => r.p?.lastLoginAt || r.a.createdAt || 0, address: r => ipKey(r.lastIp),
+  linked: r => r.links.length * 4 + (r.shared ? 2 : r.device ? 1 : 0), status: r => r.status,
+};
+const SORT_FIRST = { made: 'desc', last: 'desc', linked: 'desc', status: 'desc' };
 const esc = s => String(s ?? '').replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
 const when = t => t ? new Date(t).toISOString().slice(0, 16).replace('T', ' ') : '';
 const num = n => Math.floor(Number(n) || 0).toLocaleString('en-US');
@@ -379,12 +387,24 @@ class AdminPage {
     this.S.audit('uploaded the sign-in background', path.basename(file), `${num(Math.round(body.length / 1024))} KB`);
     return { ok: true, msg: `Sign-in background saved as ${file}. Open the sign-in page in a private window to see it.` };
   }
-  accountsTable(accs, now){
-    const S = this.S;
-    return `<table><tr><th>User name</th><th>Lord</th><th>E-mail</th><th>Made (UTC)</th><th>Last in (UTC)</th><th>Last address</th><th>Linked</th><th></th></tr>${accs.map(a => {
-      const p = a.playerId ? this.g.db.players[a.playerId] : null, links = S.links(a, now).filter(l => !l.allowed);
-      const lastIp = Object.entries(a.seen?.ips || {}).sort((x, y) => y[1].last - x[1].last)[0]?.[0] || '';
-      const shared = links.some(l => l.browsers.length), device = !shared && links.some(l => l.devices.length);
+  // Each account's row values, worked out once (the table shows them, and Accounts sorts by them).
+  accountRow(a, now){
+    const S = this.S, p = a.playerId ? this.g.db.players[a.playerId] : null, links = S.links(a, now).filter(l => !l.allowed);
+    const lastIp = Object.entries(a.seen?.ips || {}).sort((x, y) => y[1].last - x[1].last)[0]?.[0] || '';
+    const shared = links.some(l => l.browsers.length), device = !shared && links.some(l => l.devices.length);
+    // (Status: banned, frozen, muted, VPN or hosting sign-up, online, the most serious first)
+    const status = S.banOf(a, now) ? 5 : p && S.frozenOf(p, now) ? 4 : p && S.muteOf(p, now) ? 3 : a.vpn ? 2 : p && this.g.online.has(p.id) ? 1 : 0;
+    return { a, p, links, lastIp, shared, device, status };
+  }
+  // The table of accounts (or of rows from accountRow); with sort (Accounts: { by, dir, q }) its headings sort it.
+  accountsTable(accs, now, sort = null){
+    const rows = accs.map(x => x.a && x.links ? x : this.accountRow(x, now));
+    const head = (key, label) => {
+      if (!sort) return `<th>${label}</th>`;
+      const on = sort.by === key, dir = on ? (sort.dir === 'asc' ? 'desc' : 'asc') : (SORT_FIRST[key] || 'asc');
+      return `<th${on ? ` aria-sort="${sort.dir === 'asc' ? 'ascending' : 'descending'}"` : ''}>${this.link({ ...sort.q, sort: key, dir }, `${label}${on ? (sort.dir === 'asc' ? ' &#9650;' : ' &#9660;') : ''}`, 'sorter')}</th>`;
+    };
+    return `<table><tr>${head('name', 'User name')}${head('lord', 'Lord')}${head('email', 'E-mail')}${head('made', 'Made (UTC)')}${head('last', 'Last in (UTC)')}${head('address', 'Last address')}${head('linked', 'Linked')}${head('status', 'Status')}</tr>${rows.map(({ a, p, links, lastIp, shared, device }) => {
       return `<tr><td>${this.who(a)}</td><td>${esc(p?.name || '')}</td><td>${esc(a.email || '')}</td><td class="nw">${when(a.createdAt)}</td><td class="nw">${when(p?.lastLoginAt)}</td>
         <td>${esc(lastIp)}${a.seen?.ips?.[lastIp]?.vpn ? ` <span class="b warn">${a.seen.ips[lastIp].vpn === 'vpn' ? 'VPN' : 'hosting'}</span>` : ''}</td><td>${links.length ? `<span class="b ${shared || device ? 'bad' : 'warn'}">${links.length}${shared ? ' (browser)' : device ? ' (device)' : ''}</span>` : ''}</td><td>${this.badges(a, now)}</td></tr>`;
     }).join('')}</table>`;
@@ -405,8 +425,19 @@ class AdminPage {
     if (show === 'frozen') accs = accs.filter(a => P(a) && S.frozenOf(P(a), now));
     if (show === 'vpn') accs = accs.filter(a => a.vpn);
     if (show === 'notalt') accs = accs.filter(a => a.notAlt?.length);
-    accs.sort((x, y) => (P(y)?.lastLoginAt || y.createdAt || 0) - (P(x)?.lastLoginAt || x.createdAt || 0));
-    return `<h2>Accounts${show ? ` (${esc(show)})` : ''}${find ? ` matching "${esc(find)}"` : ''}: ${accs.length}</h2>${this.accountsTable(accs, now)}`;
+    // Sorted by a column (1.40.1; Fox, Dec 31 2026: "I also want to be able to sort the columns in the admin accounts
+    // page"): a heading sorts by it, again the other way; Last in, newest first, unless one is chosen. Blanks go last.
+    const by = SORT_KEYS[q.get('sort')] ? q.get('sort') : 'last', dir = q.get('dir') === 'asc' || q.get('dir') === 'desc' ? q.get('dir') : (SORT_FIRST[by] || 'asc');
+    const key = SORT_KEYS[by], sign = dir === 'asc' ? 1 : -1;
+    const keyed = accs.map(a => { const r = this.accountRow(a, now); return { r, k: key(r) }; });
+    keyed.sort((x, y) => {
+      const ex = x.k === '' || x.k == null, ey = y.k === '' || y.k == null;
+      if (ex !== ey) return ex ? 1 : -1;
+      const c = typeof x.k === 'number' && typeof y.k === 'number' ? x.k - y.k : String(x.k).localeCompare(String(y.k), 'en', { numeric: true });
+      return c * sign || x.r.a.name.localeCompare(y.r.a.name, 'en');
+    });
+    const base = { view: 'accounts', ...(show ? { show } : {}), ...(find ? { q: find } : {}) };
+    return `<h2>Accounts${show ? ` (${esc(show)})` : ''}${find ? ` matching "${esc(find)}"` : ''}: ${accs.length}</h2>${this.accountsTable(keyed.map(x => x.r), now, { by, dir, q: base })}`;
   }
   player(q, now){
     const g = this.g, S = this.S, a = this.acct(q.get('name'));
@@ -891,7 +922,7 @@ class AdminPage {
       button,.btn{display:inline-block;background:#b8860b;color:#111;border:0;font-weight:bold;cursor:pointer;text-decoration:none;padding:5px 10px;border-radius:4px}button.red{background:#c0473a;color:#fff}
       button.ghost,.btn.ghost{background:#3a342c;color:#eee}.nav{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:14px 0 6px;border-bottom:1px solid #3a342c;padding-bottom:8px}
       .tab{padding:6px 11px;border-radius:4px;text-decoration:none;color:#ddd}.tab.on{background:#3a342c;color:#f0c96a}.nav form{margin-left:auto}
-      table{border-collapse:collapse;font-size:13px;margin:4px 0 8px}th,td{padding:5px 12px 5px 0;text-align:left;vertical-align:top;border-bottom:1px solid #34302a}th{color:#e6c27a;font-weight:normal}
+      table{border-collapse:collapse;font-size:13px;margin:4px 0 8px}th,td{padding:5px 12px 5px 0;text-align:left;vertical-align:top;border-bottom:1px solid #34302a}th{color:#e6c27a;font-weight:normal}th a.sorter{color:#e6c27a;white-space:nowrap}th a.sorter:hover{text-decoration:underline}
       .facts td:first-child{color:#aaa;white-space:nowrap}.nw{white-space:nowrap}.dim{color:#9a9186}.bad{color:#f29b9b}.ok{color:#9be29b}
       .b{display:inline-block;font-size:11px;padding:1px 6px;border-radius:9px;background:#4a4238;color:#eee;margin:0 2px}.b.on{background:#2f5d33}.b.bad{background:#7a2e27}.b.warn{background:#7a5a17}
       .note{background:#2f3d2c;border:1px solid #4f6b49;padding:9px 12px;border-radius:5px}.note.bad{background:#4a2723;border-color:#7a3a33}
