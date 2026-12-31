@@ -431,6 +431,7 @@ class AdminPage {
     return `<h2>${esc(a.name)}${p && p.name !== a.name ? ` <span class="dim">lord ${esc(p.name)}</span>` : ''} ${this.badges(a, now)}</h2>
       ${p ? `<p>${this.link({ view: 'investigate', name: a.name }, 'Investigate: his cities in full, research, items, armies and journal', 'btn')}</p>` : ''}
       <table class="facts"><tr><td>E-mail</td><td>${esc(a.email || '')}</td></tr><tr><td>Made</td><td>${when(a.createdAt)} UTC</td></tr>
+        <tr><td>Server rules</td><td>${a.rulesAgreed ? `agreed ${when(a.rulesAgreed.at)} UTC${(() => { const v = this.g.serverRules?.()?.version; return v && v !== a.rulesAgreed.version ? ' <span class="dim">(an earlier version of them)</span>' : ''; })()}` : '<span class="dim">not asked (made before 1.40.0)</span>'}</td></tr>
         <tr><td>Last in</td><td>${when(p?.lastLoginAt)} UTC</td></tr><tr><td>Browser</td><td class="dim">${esc(a.seen?.ua || '')}</td></tr>
         ${p ? `<tr><td>Alliance</td><td>${esc(al?.name || 'none')}</td></tr><tr><td>Prestige / honor</td><td>${num(p.prestige)} / ${num(p.honor)}</td></tr>
         <tr><td>Cities</td><td>${cities.map(c => { const { x, y } = world.xy(c.fieldId); return `<b>${esc(c.name)}</b> (${x},${y})${c.powerLevel != null && c.powerLevel < 4 ? ' <span class="b">Historic City</span>' : ''}: ${this.res(Object.fromEntries(RES.map(k => [k, c.res?.[k] || 0])))}; troops ${num(Object.values(c.troops || {}).reduce((s, n) => s + n, 0))}`; }).join('<br>') || 'none'}</td></tr>` : ''}

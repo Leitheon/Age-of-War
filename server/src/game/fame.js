@@ -112,7 +112,12 @@ class Fame {
   checkAll(now = this.g.now()){ this.prune(); for (const p of Object.values(this.db.players)) this.check(p, now); }
   // Ranked among the lords still on the server (1.34.1; Fox, Dec 28 2026: "I have since deleted that account, but now
   // the hall of fame rank numbers are skewed": a list was numbered before the missing lord was left out).
-  list(kind, key){ return (this.hall()[kind][String(key)] || []).filter(e => this.player(e.id)).map((e, i) => ({ p: this.player(e.id), at: e.at, ranking: i + 1 })); }
+  // A banned lord isn't shown either (1.40.0; Fox, Dec 31 2026: "when an account has been banned, they should be removed
+  // from the hall of fame menus"): the places below close up while the ban lasts, and he's back if it's lifted or runs out.
+  list(kind, key, now = this.g.now()){
+    const S = this.g.security, banned = new Set(Object.values(this.db.accounts || {}).filter(a => a.playerId && S?.banOf(a, now)).map(a => a.playerId));
+    return (this.hall()[kind][String(key)] || []).filter(e => this.player(e.id) && !banned.has(e.id)).map((e, i) => ({ p: this.player(e.id), at: e.at, ranking: i + 1 }));
+  }
   // A lord's entries leave every list when he is removed (an account deleted, a lord restarted: game.removeLord), and
   // any left by one already gone (prune), so the places below close up and the list has room again.
   forget(id){

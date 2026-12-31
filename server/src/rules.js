@@ -1304,7 +1304,11 @@ const DEFAULTS = {
     // that sends gold to another lord (a transport or a market trade paid in gold) is asked first; each yes is in the
     // activity log. Gold between older lords isn't asked about (Fox: "Players in alliances are giving each other gold
     // for free to help with building, and this is fine. Its just not ok to use alts for it.").
-    altCheck: { hours: 24 } },
+    altCheck: { hours: 24 },
+    // The server rules at sign-up (1.40.0, game.serverRules; Fox, Dec 31 2026: "a popup with the rules and link to the
+    // discord whenever someone makes a new account. They have to agree to the rules to make the account"): false
+    // makes accounts without them. rulesDiscord: the box's Discord link ('' uses the banner's when it's Discord's).
+    signupRules: true, rulesDiscord: '' },
   // Automatic backups (backups.js; Fox, Nov 28 2026: "backup every 3 hours, and save 3 days of backups"): a copy of
   // the world in data/backups every everyHours, those older than keepDays deleted. everyHours 0 turns them off.
   backups: { everyHours: 3, keepDays: 3 },

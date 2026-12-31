@@ -649,6 +649,18 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **The server rules at sign-up** (1.40.0, Dec 31 2026). Fox: "make it so there is a popup with the rules and link to
+  the discord whenever someone makes a new account. They have to agree to the rules to make the account." Create
+  Account opens a box with the server rules and the Discord link; it makes the account only once "I have read the
+  server rules and agree to them" is ticked (patch-signup-rules.py), and the server refuses a sign-up without it
+  (`auth.register`'s `agreeRules`). The account keeps when it agreed and to which version (the admin page's Player:
+  "Server rules"). The rules are `server/src/data/server-rules.md` (Fox's Discord rules); a `data/server-rules.md`
+  replaces them without an update: `#` the title, `##` a heading, `-` a bullet, `**bold**`, links written out, every
+  other line a paragraph. The Discord link is the banner's (when it's Discord's), or `rules.security.rulesDiscord`.
+  `rules.security.signupRules` false turns it off.
+- **Banned lords leave the Hall of Fame** (1.40.0, Dec 31 2026). Fox: "when an account has been banned, they should be
+  removed from the hall of fame menus." The Prestige, Title and Star Set lists leave out a lord whose account is banned,
+  the places below moving up; he's back if the ban is lifted or runs out (`fame.list`).
 - **Phone fixes: every city in the city list, the city you're in, corners, the X** (1.39.1, Dec 31 2026). A player on
   an iPhone: "the city switching bar would be nice if it just showed all the 10 cities", "would be nice if it highlight
   yellow the icon of the city you're currently, like capital?", "in my iphone the bottom left (all corners) as a bit

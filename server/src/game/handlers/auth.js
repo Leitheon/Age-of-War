@@ -84,6 +84,10 @@ module.exports = (game, H) => {
     if (!EMAIL.test(email) || email.length > 120) return game.fail(conn, cmd, -11, 'Enter a valid e-mail address.');
     const bad = pwdProblem(d.password);
     if (bad) return game.fail(conn, cmd, -11, bad);
+    // The server rules (1.40.0, game.serverRules): no account without agreeing to them (the form's rules box sends
+    // agreeRules; makeAccount notes which rules and when).
+    if (R.signupRules !== false && game.serverRules() && d.agreeRules !== true)
+      return game.fail(conn, cmd, -11, 'Read the server rules and tick that you agree to them to make an account.');
     const no = S.refusal(conn, null, now, true);
     if (no){ if (S.isTor(conn)) S.activity({ type: 'refused', why: 'Tor', account: name, ip: conn.ip, device: conn.device || undefined }, now); return game.fail(conn, cmd, -2, no); }
     // (throwaway e-mail: security.emailBlocked)
@@ -136,6 +140,8 @@ module.exports = (game, H) => {
   function makeAccount(conn, cmd, d, name, email, ipKey, now){
     const S = game.security;
     const a = accounts()[name.toLowerCase()] = { name, email, createdAt: now, playerId: null };
+    const SR = d.agreeRules === true ? game.serverRules() : null;
+    if (SR) a.rulesAgreed = { at: now, version: SR.version };
     setPwd(a, d.password);
     if (!conn.local) S.attempts(ipKey, DAY, now, true);
     S.seen(a, conn, 'signup', now);

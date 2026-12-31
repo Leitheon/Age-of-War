@@ -28,6 +28,26 @@ const { Friends } = require('./friends');
 const { Packages } = require('./packages');
 const { Charms } = require('./charms');
 const { Gifts } = require('./gifts');
+// The server rules' markdown as HTML (game.serverRules): everything escaped, then # / ## / - lines, **bold** and
+// links written out.
+function renderRules(text){
+  const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const inline = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+    .replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)]/g, u => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
+  const out = []; let title = '', list = false;
+  for (const raw of String(text).replace(/\r/g, '').split('\n')){
+    const l = raw.trim(), item = /^[-*] +(.*)$/.exec(l);
+    if (list && !item){ out.push('</ul>'); list = false; }
+    if (!l) continue;
+    if (item){ if (!list){ out.push('<ul>'); list = true; } out.push(`<li>${inline(item[1])}</li>`); continue; }
+    const h = /^(#{1,3}) +(.*)$/.exec(l);
+    if (h && h[1].length === 1 && !title){ title = h[2]; continue; }
+    if (h){ out.push(`<h3>${inline(h[2])}</h3>`); continue; }
+    out.push(`<p>${inline(l)}</p>`);
+  }
+  if (list) out.push('</ul>');
+  return { title: title || 'Server Rules', html: out.join(''), version: require('crypto').createHash('sha256').update(String(text)).digest('hex').slice(0, 10) };
+}
 const { GiftLinks } = require('./giftlinks');
 const { WinterEvent } = require('./winterEvent');
 const { Raffle } = require('./raffle');
@@ -1071,6 +1091,23 @@ class Game {
     this.store.touch(); return this.banner();
   }
   // welcome.js: the banner and the gold a coin is worth, read by the web client when it loads.
+  // The server rules (1.40.0; Fox, Dec 31 2026: "a popup with the rules and link to the discord whenever someone makes a
+  // new account. They have to agree to the rules to make the account"): data/server-rules.md if the admin put one
+  // there, else src/data/server-rules.md (Fox's Discord rules). # a title, ## a heading, - a bullet, **bold**, a
+  // link written out; every other line a paragraph. { title, html, version (of the text) }, read again when the file
+  // changes; null with neither file.
+  serverRules(){
+    const files = [this.dataDir && path.join(this.dataDir, 'server-rules.md'), path.join(__dirname, '..', 'data', 'server-rules.md')].filter(Boolean);
+    for (const f of files){
+      let st; try { st = fs.statSync(f); } catch (e){ continue; }
+      const key = f + ':' + st.mtimeMs + ':' + st.size;
+      if (this._rulesKey === key) return this._rules;
+      let text; try { text = fs.readFileSync(f, 'utf8'); } catch (e){ continue; }
+      this._rulesKey = key; this._rules = renderRules(text);
+      return this._rules;
+    }
+    return null;
+  }
   welcomeJs(){
     const b = this.banner();
     // (and the sign-up form's Turnstile check, when it's on: turnstile.js)
@@ -1092,6 +1129,9 @@ class Game {
       + `window.AOW_VALLEY_STORAGE=${JSON.stringify(this.valleyBonusTable('storage'))};`   // (1.36.0: the map pop-up's Storage row)
       + `window.AOW_AMULET_TIPS=${JSON.stringify(this.amuletTips()).replace(/</g, '\\u003c')};`
       + `window.AOW_INN_GOLD=${Number(this.innRefreshGold?.()) || 0};`
+      // (the sign-up form's rules box, patch-signup-rules.py: the rules, and the banner's link when it's Discord's)
+      + `window.AOW_RULES=${JSON.stringify(this.rules.security?.signupRules === false || !this.serverRules() ? null
+        : { ...this.serverRules(), discord: this.rules.security?.rulesDiscord || (/discord\.(gg|com)\//i.test(b.link) ? b.link : '') }).replace(/</g, '\\u003c')};`
       + (this.turnstile?.clientJs() || 'window.aowTurnstile=null;');
   }
   // { tile type: [[resource name, % a level], ...] } for every kind of valley (rules.valleys.bonus).

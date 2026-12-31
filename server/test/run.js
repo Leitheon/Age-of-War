@@ -93,8 +93,9 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
   // every city, startWalls, and its gold in place of cents, noCents, are off for the live checks and tested on their own;
   // so are troops eating a tenth of live's upkeep, troopUpkeep, and prestige never lost, battlePrestige.losses and
   // alliances.quitPrestigeRate. The "I'm not an alt" question for accounts under a day old, security.altCheck, is off
-  // too: the test accounts are minutes old; it's tested on its own.)
-  fs.writeFileSync(path.join(dataDir, 'rules.json'), JSON.stringify({ startWalls: 0, noCents: false, troopUpkeep: 1, battlePrestige: { losses: true }, alliances: { quitPrestigeRate: 0.1, memberCap: 0 }, heroAutoLevel: false, innRestock: false, prisonersNeedNoSeat: false, reports: { heroCapture: true, itemOpened: true, reinforcements: true, outcomeInTitle: false }, historicHeroes: { questFree: false, moveDaily: false }, draft: { undraftable: true }, war: { required: true }, policies: { targetHours: 0 }, security: { altCheck: { hours: 0 } }, npcConquest: { layout: { keepCottages: null } }, dynamiteFullDemolish: false, mayorExp: 0, start: { resources: { food: 200000, wood: 200000, stone: 200000, iron: 200000, gold: 50000 },
+  // too: the test accounts are minutes old; and so is agreeing to the server rules to sign up, security.signupRules.
+  // Both are tested on their own.)
+  fs.writeFileSync(path.join(dataDir, 'rules.json'), JSON.stringify({ startWalls: 0, noCents: false, troopUpkeep: 1, battlePrestige: { losses: true }, alliances: { quitPrestigeRate: 0.1, memberCap: 0 }, heroAutoLevel: false, innRestock: false, prisonersNeedNoSeat: false, reports: { heroCapture: true, itemOpened: true, reinforcements: true, outcomeInTitle: false }, historicHeroes: { questFree: false, moveDaily: false }, draft: { undraftable: true }, war: { required: true }, policies: { targetHours: 0 }, security: { altCheck: { hours: 0 }, signupRules: false }, npcConquest: { layout: { keepCottages: null } }, dynamiteFullDemolish: false, mayorExp: 0, start: { resources: { food: 200000, wood: 200000, stone: 200000, iron: 200000, gold: 50000 },
     population: 100, taxRate: 20, productionRate: 100, buildings: { '0': [1, 1], '1001': [7, 1], '1002': [4, 1], '1003': [5, 1], '1004': [6, 1] } } }));
   const srv = main({ ...PORTS, dataDir, cacheDir: path.join(dataDir, 'cache'), speed: 600, logLevel: 'warn', embedded: true, assetCdn: '', flashClient: true, legacyLogin: true, adminPassword: ADMIN.pw });
   ADMIN.token = srv.game.adminToken;
@@ -4130,6 +4131,19 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         delete db.players[extra.id]; F.hall().prestige['10000'] = was.filter(e => db.players[e.id]);
         ok(ranks[0] === 1 && ranks.every((r, i) => r === i + 1) && pruned >= 0 && gone && had && forgot >= 1 && left,   // (the tick may prune first)
           `the Hall of Fame ranks only the lords still on the server (${ranks.slice(0, 4).join(', ')}...), drops entries of lords gone, and a lord removed leaves every list`); }
+      // 1.40.0 (Fox, Dec 31 2026: "when an account has been banned, they should be removed from the hall of fame
+      // menus"): a banned lord leaves every list while the ban lasts, the places below closing up; lifted, he's back.
+      { const acc = { name: 'FamousAcct', createdAt: 0, playerId: star.id }; db.accounts.famousacct = acc;
+        const listed = async () => (await c.call('celeb.findPlayerByPrestige', { prestige: '10000' })).playerBean;
+        const before = await listed(), was = before.find(b => b.userName === 'Famous');
+        G.security.ban(acc, Date.now() + 86400e3, 'Alts');
+        const during = await listed(), title = await c.call('celeb.findPlayerByTitle', { title: 'Baron' });
+        G.security.unban(acc);
+        const after = await listed();
+        delete db.accounts.famousacct;
+        ok(was && !during.some(b => b.userName === 'Famous') && !title.playerBean.some(b => b.userName === 'Famous') && during.length === before.length - 1
+          && during.every((b, i) => b.ranking === i + 1) && after.some(b => b.userName === 'Famous' && b.ranking === was.ranking),
+          'a banned lord isn\'t in the Hall of Fame while the ban lasts (the places below move up), and is back once it\'s lifted'); }
       me.prestige = prestigeWas; me.title = titleWas;
     }
     // Account and profile: the Security Code, Vacation, Dream Truce, the portrait and the membership options.
@@ -6155,6 +6169,28 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           Y.ask('market.cancelOffer', { offerId: offerFood.offer?.id }); O.ask('market.cancelOffer', { offerId: forGold.offer?.id });
           if (!Array.isArray(bidTicked)) delete G.db.market.orders[bidTicked.order.id];
           R.security = { ...keep.sec };
+        }
+        // 1.40.0 (Fox, Dec 31 2026: "a popup with the rules and link to the discord whenever someone makes a new account.
+        // They have to agree to the rules to make the account."): no account without agreeing; the agreement is kept.
+        {
+          R.security = { ...keep.sec, signupRules: true };
+          const SR = G.serverRules(), wj = G.welcomeJs();
+          const no = call(fake('192.0.2.110', dev(40)), 'auth.register', { username: 'RulesNo', email: 'rules.no@example.test', password: 'secret12' });
+          const yes = call(fake('192.0.2.111', dev(41)), 'auth.register', { username: 'RulesYes', email: 'rules.yes@example.test', password: 'secret12', agreeRules: true });
+          const accY = G.db.accounts.rulesyes, page = String((await get('/admin?view=player&name=RulesYes')).body);
+          const own = path.join(G.dataDir, 'server-rules.md'); fs.writeFileSync(own, '# House Rules\n\n**Be nice.** <b>really</b> https://example.test/x.\n- one\n');
+          const mine = G.serverRules(); fs.unlinkSync(own);
+          const back = G.serverRules();
+          R.security = { ...keep.sec };
+          const off = G.welcomeJs();
+          const pubDir = path.join(__dirname, '..', 'public'), bundle = fs.readFileSync(path.join(pubDir, 'assets', fs.readFileSync(path.join(pubDir, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
+          ok(SR?.title === 'Age of War: Server Rules' && /<b>1\.1 One account per player\.<\/b>/.test(SR.html) && /<h3>5\. Terms of Play<\/h3>/.test(SR.html) && /^[0-9a-f]{10}$/.test(SR.version)
+            && wj.includes('window.AOW_RULES={"title":"Age of War: Server Rules"') && !/window\.AOW_RULES=[^;]*<script/i.test(wj) && /"discord":"https:\/\/discord\.gg\//.test(wj)
+            && no.ok < 0 && /agree to them/.test(no.errorMsg) && !G.db.accounts.rulesno && yes.ok === 1 && accY?.rulesAgreed?.version === SR.version && accY.rulesAgreed.at > 0
+            && /Server rules<\/td><td>agreed/.test(page) && mine.title === 'House Rules' && mine.version !== SR.version && mine.html.includes('&lt;b&gt;really&lt;/b&gt;')
+            && mine.html.includes('<a href="https://example.test/x"') && back.version === SR.version && off.includes('window.AOW_RULES=null;')
+            && bundle.includes('function aowRulesAsk(') && bundle.includes('agreeRules:!!aowR&&window.aowRulesOk===aowR.version'),
+            `no account without agreeing to the server rules ("${no.errorMsg}"); the sign-up form gets them with the Discord link, the agreement is kept and shown on the admin page; data/server-rules.md replaces them`);
         }
         const botsAt = [1, 2, 3].map(n => { const c0 = fake('192.0.2.7' + n, dev(20 + n)); reg(c0, 'DomBot' + n, `dombot${n}@botmail.example`); return c0.device; });
         const post = fields => new Promise((resolve, reject) => {
