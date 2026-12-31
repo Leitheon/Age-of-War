@@ -649,6 +649,11 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Lords' valleys can be attacked without a war** (1.38.0, Dec 31 2026). Fox: "Enemy player valleys should be
+  attackable and capturable without declaring war." A valley (or flat) another lord holds no longer takes a war: the
+  map window shows Attack and the march goes through, as against a hostile alliance's. The rest of his protection
+  holds: never your alliance's or a friendly one's, nor in Truce, on vacation or under Beginner's Protection (both ways).
+  `rules.war.valleyWar` (false; true: a war again), `cantAttack`'s `noWar`. His cities still take a war.
 - **The world map fills the screen after a Resolution change** (1.37.1, Dec 30 2026). Fox: "when playing on
   resolutions higher than 1440p, the map doesn't seem to load all the way". Choosing a Resolution in Settings re-lays the
   stage out without resizing the window, and the map measured itself only on a window resize, so it went on drawing the

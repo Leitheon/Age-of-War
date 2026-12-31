@@ -145,8 +145,9 @@ class War {
   // the lord's own uprising colony, which needs no war. (armies.js asks it for a valley a lord holds, with his city:
   // rules.war.valleys.) Alliances (Fox, Dec 25 2026): never your own alliance or one yours set friendly; free against
   // an alliance yours set hostile ("alliances that have declare war on each other can freely attack each other": both
-  // ways once both have); else, neutral or without an alliance, only at war (rules.war.required).
-  cantAttack(p, dc, now = this.g.now(), { suppress = false } = {}){
+  // ways once both have); else, neutral or without an alliance, only at war (rules.war.required). `noWar`: a valley
+  // or flat he holds, which takes no war (rules.war.valleyWar false), only the rest.
+  cantAttack(p, dc, now = this.g.now(), { suppress = false, noWar = false } = {}){
     const q = dc && this.player(dc.playerId);
     if (!q || q.id === p.id || suppress) return null;
     if ((dc.powerLevel ?? 4) !== 4) return null;
@@ -159,6 +160,7 @@ class War {
     if (rel === 0) return [-13, `${q.name} is in your alliance.`];
     if (rel === 1) return [-13, `${q.name}'s alliance is friendly to yours.`];
     if (rel === 3) return null;   // an alliance his own set hostile (the client enables Attack without a war); the other way round, once they set it too
+    if (noWar) return null;
     if (this.rules.enabled === false || this.rules.required === false) return null;
     const rec = this.between(p, q), st = this.phase(rec, now);
     if (st === STATUS.WAR) return null;

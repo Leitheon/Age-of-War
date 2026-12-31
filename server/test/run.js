@@ -5374,6 +5374,12 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         const req = G.rules.war.required === true, before = W.cantAttack(me, nc, t0), bean0 = G.mapBean({ player: me }, world.tileAt(srv.store, nc.fieldId));
         const vt = Object.entries(world.T).find(([k]) => !['CASTLE', 'NPC', 'FLAT'].includes(k))[1], vId = nc.fieldId + 3;
         const valley = G.mapBean({ player: me }, { id: vId, type: vt, level: 1, ownerCastle: nc.id }).canOccupy;
+        // (1.38.0, Fox, Dec 31 2026: "Enemy player valleys should be attackable and capturable without declaring war":
+        // his valley takes no war, an ally's still can't be attacked, and the march is let through and not called off)
+        const allyBorn = ally.q.createdAt; ally.q.createdAt = 0;   // (past Beginner's Protection, so it's the alliance that stops it)
+        const allyValley = G.mapBean({ player: me }, { id: vId + 1, type: vt, level: 1, ownerCastle: ally.qc.id }).canOccupy;
+        const valleySend = W.cantAttack(me, nc, t0, { noWar: G.rules.war.valleyWar === false }), allySend = W.cantAttack(me, ally.qc, t0, { noWar: true });
+        ally.q.createdAt = allyBorn;
         const decl = W.declare(me, nq, t0), prep = W.cantAttack(me, nc, t0 + 29 * MIN), bean1 = G.mapBean({ player: me }, world.tileAt(srv.store, nc.fieldId));
         const atWar = W.cantAttack(me, nc, t0 + 31 * MIN), back = W.cantAttack(nq, city, t0 + 31 * MIN), over = W.cantAttack(me, nc, t0 + 31 * MIN + 48 * 60 * MIN);
         const valleyWar = W.cantAttack(me, nc, t0 + 31 * MIN) === null;
@@ -5387,11 +5393,11 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
         for (const r of [decl.war, W.between(me, wq), recP]) if (r) delete W.list()[r.id];
         delete me.trickCd.bxez; me.items['player.trick.bxez'] = 0;
         ok(req && Array.isArray(before) && /not at war/.test(before[1]) && bean0.canOccupy === false && bean0.canDeclaredWar === true && bean0.warNeeded === true && bean0.warPrepMinutes === 30
-          && valley === false && decl.war && Array.isArray(prep) && /War begins in 1m/.test(prep[1]) && bean1.declaredWarStatus === 1 && bean1.warBeginsAt === decl.war.declaredAt + 30 * MIN && bean1.canOccupy === false
+          && valley === true && allyValley === false && valleySend === null && Array.isArray(allySend) && /in your alliance/.test(allySend[1]) && decl.war && Array.isArray(prep) && /War begins in 1m/.test(prep[1]) && bean1.declaredWarStatus === 1 && bean1.warBeginsAt === decl.war.declaredAt + 30 * MIN && bean1.canOccupy === false
           && atWar === null && back === null && Array.isArray(over) && valleyWar
           && !Array.isArray(usedW) && nowW === null && barW?.status === 2 && Math.abs(barW.endTime - barW.startTime - 48 * 60 * MIN) < 1000
           && declP.war && Array.isArray(prepP) && !Array.isArray(usedP) && nowP === null && recP?.id === declP.war.id,
-          'war.required (the default): another lord (no alliance between them) is attacked only at war: declared, it begins 30 minutes later and both can attack for 48 hours; Wage War without Declaration puts them at war at once (a war being prepared too); his valleys go by the same rules');
+          'war.required (the default): another lord (no alliance between them) is attacked only at war: declared, it begins 30 minutes later and both can attack for 48 hours; Wage War without Declaration puts them at war at once (a war being prepared too); his valleys can be attacked without a war, an ally\'s can\'t');
       }
       { // Scouting (Fox, Dec 25 2026: "You should always be able to scout someone regardless of war status. Unless they
         // are in your alliance, or an alliance that has been marked as at friendly."): no war needed; not your alliance,

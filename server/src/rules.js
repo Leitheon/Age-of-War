@@ -1146,8 +1146,11 @@ const DEFAULTS = {
   // at war with him (Declare War: in the web client's city window too), or when either alliance has set the other
   // hostile; never your alliance's or a friendly one's, nor in Truce or on vacation, nor by or against a lord under
   // Beginner's Protection. Wage War without Declaration skips the 30 minutes. (false, Nov 25 2026 to Dec 25 2026:
-  // "Attack anytime", war or not.) valleys: a valley or flat a lord holds goes by the same rules as his cities.
-  war: { enabled: true, required: true, valleys: true, prepMinutes: 30, warHours: 48 },
+  // "Attack anytime", war or not.) valleys: a valley or flat a lord holds goes by the same rules as his cities, except
+  // that with valleyWar false it takes no war (1.38.0, Fox, Dec 31 2026: "Enemy player valleys should be attackable and
+  // capturable without declaring war"): still never your alliance's or a friendly one's, nor in Truce, on vacation or
+  // under Beginner's Protection.
+  war: { enabled: true, required: true, valleys: true, valleyWar: false, prepMinutes: 30, warHours: 48 },
   // Alliances (alliances.js; AllianceConstants and the client's texts): createEmbassy and joinEmbassy the Embassy
   // levels to found and to join one, createGold what founding costs, nameMax its name's length, quitPrestigeRate
   // what quitting takes off the lord's prestige (live 0.1; Age of War 0: prestige is never lost, Fox, Nov 24
