@@ -649,6 +649,11 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **The world map fills the screen after a Resolution change** (1.37.1, Dec 30 2026). Fox: "when playing on
+  resolutions higher than 1440p, the map doesn't seem to load all the way". Choosing a Resolution in Settings re-lays the
+  stage out without resizing the window, and the map measured itself only on a window resize, so it went on drawing the
+  ground and tiles for the old size: after 1280x720 to 3840x2160 only the top-left 70% of the screen had them. The map
+  now also watches its own box (a ResizeObserver; `patch-map-resize.py`). A page reload put it right before.
 - **Twenty new historic heroes** (1.37.0, Dec 30 2026). Fox picked them from the proposals of heroes with attack 85
   to 100 or high leadership, with the pictures for their portraits: Manduhai Khatun (933), Bui Thi Xuan (934),
   Seh-Dong-Hong-Beh (935), Queen Gudit (936), Liang Hongyu (937), Joanna of Flanders (938), Rani Avantibai Lodhi (939),

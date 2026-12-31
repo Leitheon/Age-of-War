@@ -5143,6 +5143,15 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           `storage adds the resource's research, the capital's Mayor and the lord's valleys to Stockpile (Fox's city: ${got.food} food, ${got.wood} wood, ${got.stone} stone, ${got.iron} iron), shown in the Feasting Hall, the Academy and the valley pop-up`);
       }
       {
+        // 1.37.1 (Fox, Dec 30 2026: "when playing on resolutions higher than 1440p, the map doesn't seem to load all the
+        // way"): the world map re-measures itself whenever its own box changes size, so a new Resolution in Settings
+        // (which re-lays the stage out without resizing the window) sizes the ground and its tiles for the new size.
+        const pub = path.join(__dirname, '..', 'public'), js = fs.readFileSync(path.join(pub, 'assets', fs.readFileSync(path.join(pub, 'index.html'), 'utf8').match(/index-aow[0-9a-f]+\.js/)[0]), 'utf8');
+        ok(js.includes('const aowMapRO=typeof ResizeObserver<"u"&&m.current?new ResizeObserver(()=>Y()):null;aowMapRO&&aowMapRO.observe(m.current);')
+          && js.includes('return()=>{window.removeEventListener("resize",Y);aowMapRO&&aowMapRO.disconnect()}'),
+          'the world map measures itself again when its box changes size (a new Resolution in Settings), not only when the window does');
+      }
+      {
         // 1.36.1 (Fox, Dec 29 2026: "change when daily reset/hero move time is, to 00:00 server time" and "it should show
         // US Central time"): the daily reset is midnight on the server's clock, America/Chicago, through daylight saving.
         const D = require('../src/game/daily'), R = G.rules, at = (y, m, d, h) => Date.UTC(y, m - 1, d, h), iso = ms => new Date(ms).toISOString().slice(0, 16);
