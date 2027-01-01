@@ -649,6 +649,19 @@ heroes, marches and battles, valleys, NPC and Historic Cities, colonies, allianc
   the top where we have the discord link, I also want a hyperlink to the heroes webpage, the droptable webpage, and
   the calculator webpage"): Heroes, Drop Table and Battle Calculator after the Discord invite, each in a new tab, the
   line scrolling as fast as before.
+- **Whispers wait for offline lords, and are kept a day** (1.41.0, Jan 1 2027). Fox: "Remove the not online message,
+  players could use this for strategic advantage. Make is so whispers stay for 24 hours, even after refreshing client,
+  so if someone is offline gets whispered, they will see it when they log in." A whisper goes whether its lord is
+  online or not (no more "(Not sent: X is not online...)"), and both lords keep it for `rules.chat.whisperHours` (24),
+  in `db.chatLog` (so through restarts): signing in or reloading shows it again with the World and Alliance lines, all
+  in the order written (`chat.backlog`). A whisper to a lord who has you on his blocklist still never reaches him.
+- **No default defenders in a lord's valley** (1.41.0, Jan 1 2027). Fox: "If they exist, remove default defenders from
+  player owned valleys" (a player found 1,600 troops and a hero in another lord's flat that its lord hadn't put there).
+  A valley or flat a lord's city holds has no garrison or hero of its own: only the troops its lord stations there
+  defend it, and a scout finds nobody otherwise (`npc.state`). A wild valley keeps its garrison.
+- **Clear empties the whole march window** (1.41.0, Jan 1 2027). A player: "there's a clear for troops, can there be a
+  clear for resource? Or have clear hit both?"; Fox: "Make the clear button clear everything on the march screen."
+  Clear empties the troop and the resource amounts; the target, mission, hero and timing stay (patch-march-clear.py).
 - **A lord keeps a city that isn't a Historic City** (1.40.1, Dec 31 2026). Fox: "Players should not be able to abandon
   cities and make it so they only have Historic Cities. This causes a problem retail had where a player owns let's say
   Atlantis at 0,0 and it is their only city, so it can never be captured." Abandon City refuses a lord's last ordinary

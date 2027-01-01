@@ -19,7 +19,11 @@
 // text, not HTML). Its World chat needs no Speaker and is open to beginners (rules.chat.webFree), and it doesn't show
 // refusals, so a refused line comes back to the sender as a "(Not sent: ...)" line in the chat. On signing in it
 // gets the World and Alliance lines of the last rules.chat.historyHours (48; kept in db.chatLog, so through
-// restarts; whispers aren't kept). It skips lines it already shows, so a reconnect doesn't repeat them.
+// restarts) and his whispers of the last rules.chat.whisperHours (24), in the order they were written. It skips lines
+// it already shows, so a reconnect doesn't repeat them.
+// Whispers (1.40.2; Fox, Jan 1 2027: "Remove the not online message, players could use this for strategic advantage.
+// Make is so whispers stay for 24 hours, even after refreshing client, so if someone is offline gets whispered, they
+// will see it when they log in"): a whisper goes whether its lord is online or not, and both keep it for a day.
 const SPEAKER = 'consume.1.a';
 const BADGES = [['PlayerSpeakerBuf_GPAP', 6], ['PlayerSpeakerBuf_GPAP_15', 5], ['PlayerSpeakerBuf_SPAP', 4], ['PlayerSpeakerBuf_SPAP_15', 3], ['PlayerSpeakerBuf_BPAP', 2], ['PlayerSpeakerBuf_BPAP_15', 1]];
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -39,21 +43,34 @@ class Chat {
     }
   }
   // The last lines of the World channel and of each alliance's chat, for lords who sign in later.
-  historySince(now = this.g.now()){ return now - (this.rules.historyHours ?? 48) * 3600e3; }
-  remember(key, line){
+  historySince(now = this.g.now(), hours = this.rules.historyHours ?? 48){ return now - hours * 3600e3; }
+  whisperSince(now = this.g.now()){ return this.historySince(now, this.rules.whisperHours ?? 24); }
+  remember(key, line, since = this.historySince(line.time)){
     const log = (this.g.db.chatLog ??= {}), list = (log[key] ??= []), max = this.rules.historyMax ?? 2000;
-    list.push({ fromUser: line.fromUser, msg: line.msg, time: line.time });
-    const since = this.historySince(line.time);
+    list.push({ fromUser: line.fromUser, ...(line.toUser ? { toUser: line.toUser } : {}), msg: line.msg, time: line.time });
     let drop = Math.max(0, list.length - max);
     while (drop < list.length && list[drop].time < since) drop++;
     if (drop) list.splice(0, drop);
     this.g.store.touch();
   }
   backlog(conn){
-    const p = conn.player, log = this.g.db.chatLog || {}, a = p && this.g.alliances.of(p), since = this.historySince();
+    const p = conn.player, log = this.g.db.chatLog || {}, a = p && this.g.alliances.of(p), now = this.g.now(), since = this.historySince(now), wsince = this.whisperSince(now);
     if (!p || !conn.web) return;
-    for (const l of log.world || []) if (l.time >= since) conn.send('server.ChannelChatMsg', { ok: 1, packageId: 0, channel: 'world', ...l });
-    if (a) for (const l of log['alliance:' + a.id] || []) if (l.time >= since) conn.send('server.AllianceChatMsg', { ok: 1, packageId: 0, ...l });
+    this.sweep(now);
+    // (all together in the order they were written: a whisper shows in both tabs)
+    const lines = [
+      ...(log.world || []).filter(l => l.time >= since).map(l => ['server.ChannelChatMsg', { channel: 'world', ...l }]),
+      ...(a ? log['alliance:' + a.id] || [] : []).filter(l => l.time >= since).map(l => ['server.AllianceChatMsg', l]),
+      ...(log['whisper:' + p.id] || []).filter(l => l.time >= wsince).map(l => ['server.PrivateChatMessage', { chatType: 0, ...l }]),
+    ].sort((x, y) => x[1].time - y[1].time);
+    for (const [cmd, l] of lines) conn.send(cmd, { ok: 1, packageId: 0, ...l });
+  }
+  // A lord's kept whispers, once the newest is a day old: gone.
+  sweep(now = this.g.now()){
+    const log = this.g.db.chatLog || {}, wsince = this.whisperSince(now);
+    let gone = 0;
+    for (const k of Object.keys(log)) if (k.startsWith('whisper:') && !(log[k].at?.(-1)?.time >= wsince)){ delete log[k]; gone++; }
+    if (gone) this.g.store.touch();
   }
   // A refused line, back to a web sender (the client drops the refusal itself): in the tab he wrote in.
   refused(conn, where, why){
@@ -124,10 +141,13 @@ class Chat {
     if (to.id === p.id) return [-1, 'Unable talk to yourself'];
     const text = this.clean(msg); if (!text) return [-1, 'You cannot send a blank message.'];
     const mw = this.mutedWhy(p, now); if (mw) return [-1, mw];
-    if (!this.g.online.has(to.id)) return [-3, `${to.name} is not online. Send a letter instead.`];
+    // (whether he's online or not, 1.40.2: it waits for him, below)
     const line = { fromUser: p.name, msg: text, chatType: 0, ownitemid: this.badge(p, now) };
-    const ids = this.g.friends.blocked(to, p) ? [p.id] : [to.id, p.id];   // (on his blocklist: it never reaches him)
-    this.deliver(ids, p.id, ['server.PrivateChatMessage', line], ['server.PrivateChatMessage', { ...line, toUser: to.name, time: now }]);
+    const blocked = this.g.friends.blocked(to, p), ids = blocked ? [p.id] : [to.id, p.id];   // (on his blocklist: it never reaches him)
+    this.deliver(ids.filter(id => this.g.online.has(id)), p.id, ['server.PrivateChatMessage', line], ['server.PrivateChatMessage', { ...line, toUser: to.name, time: now }]);
+    // Kept a day for both (for the sender only when it doesn't reach him), shown again when each next signs in.
+    const kept = { fromUser: p.name, toUser: to.name, msg: text, time: now }, wsince = this.whisperSince(now);
+    for (const id of ids) this.remember('whisper:' + id, kept, wsince);
     return {};
   }
   // The Governor's mute (the client asks for 30 minutes).

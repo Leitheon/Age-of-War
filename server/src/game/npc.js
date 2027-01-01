@@ -90,6 +90,10 @@ class NpcLogic {
   // slower, about 10% an hour (Fox; rules.npcFortRegen.historicPerHour).
   state(db, tile, now){
     db.npc = db.npc || {};
+    // A valley or flat a lord's city holds has no garrison of its own (1.40.2; Fox, Jan 1 2027: "If they exist,
+    // remove default defenders from player owned valleys"; a player found 1,600 troops and a hero defending another
+    // lord's flat that its lord hadn't put there): only what its lord stations there defends it (armies.valleyGuests).
+    if (this.lordsValley(db, tile)){ if (db.npc[tile.id]) delete db.npc[tile.id]; return { troops: {}, forts: {}, res: null, loyalty: null, owned: true }; }
     const full = { ...this.full(tile, now), loyalty: this.topLoyalty(tile) }, s = db.npc[tile.id];
     if (!s) return { ...full, fresh: true };
     const secs = Math.max(0, (now - s.hitAt) / 1000 * this.speed), slow = Math.min(1, secs / (this.rules.npcRecoverHours * 3600));
@@ -121,6 +125,8 @@ class NpcLogic {
     }
     return { troops, forts, res, ruler: full.ruler, loyalty };
   }
+  // A valley or flat that one of the lords' cities holds (state).
+  lordsValley(db, tile){ return !!tile && tile.type !== world.T.NPC && tile.type !== world.T.CASTLE && tile.ownerCastle != null && !!db.castles?.[tile.ownerCastle]; }
   // An NPC or Historic City's loyalty when untouched (its survey's), or null for a valley.
   topLoyalty(tile){ return tile.type === world.T.NPC ? this.survey(tile).support : null; }
   // What Scouts see besides the garrison (rules.npcSurvey; Fox's live scout reports, Oct 22 2026).

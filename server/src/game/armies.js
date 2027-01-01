@@ -641,7 +641,8 @@ class ArmyLogic {
       const st = g.npc.state(this.db, tile, now), npcCity = tile.type === world.T.NPC;
       // (an ordinary NPC hero is shown without a portrait in a scout report, as live: heroUrl="")
       const plainHero = h => (h ? { name: h.name, level: h.level } : null);
-      const defender = npcCity ? g.hh.asRuler(tile.id, st.ruler) || (!tile.historic ? g.hh.defender(tile.id, now) || plainHero(g.npc.hero(tile, now)) : null) : plainHero(g.npc.hero(tile, now));
+      // (1.40.2: a lord's valley has no hero or garrison of its own, npc.state)
+      const defender = npcCity ? g.hh.asRuler(tile.id, st.ruler) || (!tile.historic ? g.hh.defender(tile.id, now) || plainHero(g.npc.hero(tile, now)) : null) : st.owned ? null : plainHero(g.npc.hero(tile, now));
       // Live (Informatics 7, one Scout): an NPC city compares against its level; a Historic City against its own.
       const scouts = a.troops.scouter || 0, level = npcCity ? (tile.historic ? tile.historic.level : g.npc.techLevel(tile)) : tile.level || 0;
       const d = this.wildInformatics(p, c) - level + (npcCity ? this.scoutBonus(scouts) : 0);
@@ -649,7 +650,7 @@ class ArmyLogic {
       // and a valley's report has no defenses or stores.
       // (1.34.0) A lord's troops stationed in his valley are what the Scouts find there, and their hero.
       const vgs = npcCity ? [] : this.valleyGuests(tile.id), shown = vgs.length ? this.valleyDefender(vgs, now) : defender;
-      const all = vgs.length ? this.merged({}, vgs) : { ...Object.fromEntries(Object.keys(g.npc.full(tile, now).troops || {}).map(k => [k, 0])), ...st.troops };
+      const all = vgs.length ? this.merged({}, vgs) : st.owned ? {} : { ...Object.fromEntries(Object.keys(g.npc.full(tile, now).troops || {}).map(k => [k, 0])), ...st.troops };
       view = this.scoutView(d, { troops: this.byType(all, true), forts: npcCity ? this.fortsByType(st.forts) : null, res: npcCity ? st.res : null,
         hero: shown ? { name: shown.name, level: shown.level, face: shown.face } : null,
         survey: npcCity ? { ...g.npc.survey(tile), support: Math.floor(st.loyalty ?? g.npc.survey(tile).support) } : null, buildings: npcCity ? g.npc.buildings(tile) : null },

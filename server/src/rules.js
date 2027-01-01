@@ -82,7 +82,8 @@ const DEFAULTS = {
   // lets lords under beginner's protection talk there too. webFree: the web client's World chat needs no Speaker and
   // is open to beginners (it has no Beginners' channel to send in). historyHours: the World and Alliance lines
   // kept (in world.json, so through restarts) and shown to a lord signing in; historyMax: at most this many a channel.
-  chat: { speakers: true, beginnersInWorld: false, maxLength: 300, webFree: true, historyHours: 48, historyMax: 2000 },
+  // whisperHours: a lord's whispers, sent and received, kept as long and shown to him signing in (1.40.2).
+  chat: { speakers: true, beginnersInWorld: false, maxLength: 300, webFree: true, historyHours: 48, historyMax: 2000, whisperHours: 24 },
   // Achievements (effort.js): enabled false hides them and their bonuses.
   achievements: { enabled: true },
   // Stratagems (stratagems.js): the effects are the item texts; wageWarMinutes is how long after Wage War without

@@ -3847,6 +3847,26 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
           && page.includes("can turn up these items for both sides, regardless of victor") && page.includes('Battles between lords') && !/20,000,000|20 million|20000000/.test(page),
           `each 20 million destroyed is a roll at the PvP treasure (40,000 Cavalry 4, 21,052 Archers none, 28,572 Traps 1, mixed 3); troops stationed in a lord's valley defend it: 40,000 Cavalry against 200,000 Catapults and Scouts gave its lord 4 of each item and its attacker none (${JSON.stringify(d1)}), 500,000 Archers beat them but lost ${archersLost.toLocaleString('en-US')}, so the beaten attacker rolled too (${JSON.stringify(d2)}, want ${JSON.stringify(want2)}); no resources to a valley, not to another's; given up, its troops go home; the drop table explains it without the amount`);
       }
+      { // 1.40.2 (Fox, Jan 1 2027: "If they exist, remove default defenders from player owned valleys"; a player found
+        // 1,600 troops and a hero in another lord's flat that he hadn't put there): a lord's valley without his troops in
+        // it has nobody defending it; a wild valley keeps its garrison and hero.
+        const Wd = require('../src/game/world'), { VALLEY_RES } = require('../src/game/armies');
+        let vt = null; const { x: fx, y: fy } = Wd.xy(fc.fieldId);
+        for (let d = 3; d < 60 && !vt; d++) for (let dx = -d; dx <= d && !vt; dx++){ const t = Wd.tileAt(srv.store, Wd.idOf((fx + dx + 800) % 800, (fy - d + 800) % 800)); if (VALLEY_RES[t.type] && !t.ownerCastle) vt = t; }
+        // (the reports show everything here, whatever the tester's Informatics against the valley's level)
+        const scoutIt = () => { const was = G.rules.scouting; G.rules.scouting = { ...was, reveal: { troops: -99, hero: -99 } };
+          const x = army(0, { scouter: 50 }, vt.id, 3); A.arrive(x, Date.now()); delete db.armies[x.id]; G.rules.scouting = was; return (me.reports || [])[0]?.content || ''; };
+        const wildState = G.npc.state(db, Wd.tileAt(srv.store, vt.id), Date.now()), wildScout = scoutIt();
+        db.npc[vt.id] = { troops: { warrior: 500 }, forts: {}, hitAt: Date.now() };   // (the wild garrison, part beaten, as it was taken)
+        const capt = A.capture(fc, vt, Date.now()), owned = Wd.tileAt(srv.store, vt.id);
+        const ownState = G.npc.state(db, owned, Date.now()), leftover = !!db.npc[vt.id], ownScout = scoutIt();
+        const hit = army(0, { lightCavalry: 5 }, vt.id); A.arrive(hit, Date.now()); delete db.armies[hit.id];
+        const taken = Wd.tileAt(srv.store, vt.id).ownerCastle === city.id;
+        if (taken) A.giveUp(city, vt.id); else A.giveUp(fc, vt.id);
+        ok(Object.values(wildState.troops).some(n => n > 0) && /troopStrType/.test(wildScout) && /heroName="/.test(wildScout) && capt && ownState.owned && !Object.keys(ownState.troops).length && !leftover
+          && !/heroName="/.test(ownScout) && !/troopStrType/.test(ownScout) && (hit.troops.lightCavalry || 0) === 5,
+          `a lord's valley has no garrison or hero of its own: scouted, nobody's there; 5 Cavalry win there without a loss (a wild valley: ${Object.entries(wildState.troops).map(([k, n]) => n + ' ' + k).join(', ')}, and a hero)`);
+      }
       { // Fox (Nov 24 2026): "Honor/prestige should not be able to go negative".
         const was = [me.honor, foe.honor, me.prestige], rows = o => Object.entries(o).map(([t, l]) => ({ typeId: Number(t), lose: l }));
         me.honor = 100; foe.honor = 100;
@@ -4712,8 +4732,8 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       const away = await c.call('common.privateChat', { targetName: 'Ghost', msg: 'x' });
       const ally = await c.call('common.allianceChat', { msg: 'x', languageType: 0 });
       ok(F.isGovernor(me) && gw.ok === 1 && /^Govern(or|ess) /.test(gheard?.fromUser || '') && wh.ok === 1 && pm?.fromUser === 'Talker' && pm.msg === 'psst' && back.ok === 1 && pm2?.msg === 'yes?'
-        && self.ok < 0 && nobody.ok === -3 && away.ok === -3 && /not online/.test(away.errorMsg) && ally.ok < 0 && /not in an alliance/.test(ally.errorMsg),
-        'the Governor talks in the World channel without Speakers as "Governor <name>"; whispers reach the lord named (the Governor by his chat name too), not yourself, nobody or a lord offline');
+        && self.ok < 0 && nobody.ok === -3 && away.ok === 1 && (G.db.chatLog?.['whisper:' + G.mail.playerByName('Ghost')?.id] || []).some(l => l.msg === 'x') && ally.ok < 0 && /not in an alliance/.test(ally.errorMsg),
+        'the Governor talks in the World channel without Speakers as "Governor <name>"; whispers reach the lord named (the Governor by his chat name too), not yourself or nobody; one offline keeps it for later (1.40.2)');
       const notGov = await t.call('common.denyPlayerSpeak', { playername: me.name, time: 30 });
       const mute = await c.call('common.denyPlayerSpeak', { playername: 'Talker', time: 30 });
       const told = await t.wait('server.SystemInfoMsg', 3000, d => /muted/.test(d.msg)).then(() => true, () => false);
@@ -6549,9 +6569,9 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       await C.call('common.step', { clientTime: Date.now() }); await C.call('common.step', { clientTime: Date.now() });
       await sleep(150);
       const back = C.heard('server.ChannelChatMsg', d => d.msg === said);
-      ok(before === 0 && back.length === 1 && back[0].data.fromUser === 'Chatter' && Number.isFinite(back[0].data.time) && !C.heard('server.PrivateChatMessage', () => true).length
-        && !JSON.stringify(srv.game.db.chatLog || {}).includes('psst'),
-        'signing in again brings the recent World lines once, after the first heartbeat (whispers aren\'t kept)');
+      const backWh = C.heard('server.PrivateChatMessage', d => d.msg === 'psst');
+      ok(before === 0 && back.length === 1 && back[0].data.fromUser === 'Chatter' && Number.isFinite(back[0].data.time) && backWh.length === 1 && backWh[0].data.fromUser === 'Chatter' && backWh[0].data.time === whB[0].data.time,
+        'signing in again brings the recent World lines and his whispers once, after the first heartbeat');
       // 48 hours of it: older lines aren't sent, and go when the next line is kept.
       srv.game.db.chatLog.world.unshift({ fromUser: 'Old', msg: 'two days ago', time: srv.game.now() - 49 * 3600e3 });
       const D = await open();
@@ -6561,6 +6581,32 @@ const sha1 = s => crypto.createHash('sha1').update(s).digest('hex');
       await D.call('common.worldChat', { msg: 'later', languageType: '' });
       ok(oldSent === 0 && keptSent === 1 && !srv.game.db.chatLog.world.some(l => l.msg === 'two days ago') && srv.game.db.chatLog.world.some(l => l.msg === 'later'),
         'the chat history is the last 48 hours: older lines aren\'t sent on signing in, and are dropped when the next line is kept');
+      // 1.40.2 (Fox, Jan 1 2027: "Remove the not online message, players could use this for strategic advantage. Make is
+      // so whispers stay for 24 hours, even after refreshing client, so if someone is offline gets whispered, they will
+      // see it when they log in"): no "not online"; the offline lord gets it when he signs in; a day later it's gone.
+      {
+        const E = await open();
+        await E.call('auth.register', { username: 'Sleeper', email: 'sleeper@example.test', password: 'secret12' });
+        const le = await E.call('auth.login', { username: 'Sleeper', password: 'secret12' }); E.ws.close(); await sleep(150);
+        const sp = srv.game.db.players[le.data.player.id], offline = !srv.game.online.has(sp.id);
+        const toSleeper = await D.call('common.privateChat', { targetName: sp.name, msg: 'are you there?' }); await sleep(150);
+        const note = D.heard('server.ChannelChatMsg', d => /Not sent/.test(d.msg) && /online/.test(d.msg)).length, mine = D.heard('server.PrivateChatMessage', d => d.msg === 'are you there?');
+        const F = await open();
+        await F.call('auth.login', { username: 'Sleeper', password: 'secret12' });
+        await F.call('common.step', { clientTime: Date.now() }); await F.call('common.step', { clientTime: Date.now() }); await sleep(150);
+        const got = F.heard('server.PrivateChatMessage', d => d.msg === 'are you there?');
+        F.ws.close();
+        const list = srv.game.db.chatLog['whisper:' + sp.id];
+        list.forEach(l => { l.time -= 25 * 3600e3; });
+        const G2 = await open();
+        await G2.call('auth.login', { username: 'Sleeper', password: 'secret12' });
+        await G2.call('common.step', { clientTime: Date.now() }); await sleep(150);
+        const stale = G2.heard('server.PrivateChatMessage', () => true).length;
+        G2.ws.close();
+        ok(offline && toSleeper.data.ok === 1 && note === 0 && mine.length === 1 && mine[0].data.toUser === sp.name && got.length === 1 && got[0].data.fromUser === 'Chatter'
+          && stale === 0 && !srv.game.db.chatLog['whisper:' + sp.id],
+          'a whisper to a lord who is offline goes through without saying so; he sees it when he signs in, and whispers are kept 24 hours');
+      }
       D.ws.close();
       A.ws.close(); B.ws.close(); C.ws.close();
     }
